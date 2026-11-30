@@ -458,13 +458,16 @@
 
     var HS = f.history;
     if (HS && HS.dates.length > 1) {
-      h += '<div class="sect"><span>Rating history <span class="muted" style="font-weight:400">· ' + HS.dates.length + ' CMS releases, ' + monthLabel(HS.dates[0]) + ' to ' + monthLabel(HS.dates[HS.dates.length - 1]) + '</span></span></div><div class="rgrid four">' +
+      h += '<div class="sect"><span>History <span class="muted" style="font-weight:400">· ratings, Special Focus status, abuse icon, and serious citations · ' + HS.dates.length + ' CMS releases, ' + monthLabel(HS.dates[0]) + ' to ' + monthLabel(HS.dates[HS.dates.length - 1]) + '</span></span></div><div class="rgrid four">' +
         historyChart('Overall', HS.dates, HS.overall) + historyChart('Health inspection', HS.dates, HS.health) + historyChart('Staffing', HS.dates, HS.staffing) + historyChart('Quality measures', HS.dates, HS.qm) + '</div>' +
-        '<details style="margin-top:10px"><summary class="small">View rating history as a table</summary><div class="card" style="margin-top:10px"><div class="scroll tall"><table><thead><tr><th>CMS release</th><th class="n">Overall</th><th class="n">Health inspection</th><th class="n">Staffing</th><th class="n">Quality measures</th></tr></thead><tbody>' +
+        (HS.sff ? '<div class="rgrid four" style="margin-top:12px">' + levelChart('Special Focus status', HS.dates, HS.sff, ['None', 'Candidate', 'SFF']) + levelChart('Abuse icon', HS.dates, HS.abuse.map(function (v) { return v == null ? null : v ? 1 : 0; }), ['No', 'Yes']) +
+          trendChart('Immediate jeopardy citations', HS.dates, HS.ij, 0) + trendChart('Actual harm citations', HS.dates, HS.harm, 0) + '</div>' : '') +
+        '<details style="margin-top:10px"><summary class="small">View rating history as a table</summary><div class="card" style="margin-top:10px"><div class="scroll tall"><table><thead><tr><th>CMS release</th><th class="n">Overall</th><th class="n">Health inspection</th><th class="n">Staffing</th><th class="n">Quality measures</th>' + (HS.sff ? '<th>Special Focus status</th><th>Abuse icon</th><th class="n">IJ citations</th><th class="n">Harm citations</th>' : '') + '</tr></thead><tbody>' +
         HS.dates.map(function (d, i) { return [d, i]; }).reverse().map(function (x) {
-          var c = function (v) { return '<td class="n">' + (v == null ? '<span class="na">NR</span>' : v) + '</td>'; };
-          return '<tr><td>' + fdate(x[0]) + '</td>' + c(HS.overall[x[1]]) + c(HS.health[x[1]]) + c(HS.staffing[x[1]]) + c(HS.qm[x[1]]) + '</tr>';
-        }).join('') + '</tbody></table></div><p class="src">Published ratings from each CMS monthly release. NR means not rated or not in that release. Source: CMS Provider Information archives.</p></div></details>';
+          var c = function (v) { return '<td class="n">' + (v == null ? '<span class="na">NR</span>' : v) + '</td>'; }, k = x[1];
+          return '<tr><td>' + fdate(x[0]) + '</td>' + c(HS.overall[k]) + c(HS.health[k]) + c(HS.staffing[k]) + c(HS.qm[k]) +
+            (HS.sff ? '<td>' + (HS.sff[k] == null ? '<span class="na">NR</span>' : ['None', 'SFF candidate', 'SFF'][HS.sff[k]]) + '</td><td>' + (HS.abuse[k] == null ? '<span class="na">NR</span>' : HS.abuse[k] ? 'Yes' : 'No') + '</td>' + c(HS.ij[k]) + c(HS.harm[k]) : '') + '</tr>';
+        }).join('') + '</tbody></table></div><p class="src">Published values from each CMS monthly release. NR means not rated or not in that release. Citation counts are CMS\'s totals for the three most recent inspection cycles at each release. Source: CMS Provider Information and Health Deficiencies archives.</p></div></details>';
     }
     h += '<div class="grid2" style="margin-top:12px"><div class="card"><h2>How the overall rating is built</h2>';
     if (f.star_steps) {
@@ -1420,7 +1423,8 @@
     var x = function (i) { return L + (W - L - R) * (n > 1 ? (Date.parse(dates[i]) - t0) / (t1 - t0) : 0.5); };
     var y = function (v) { return T + (H - T - B) * (hi - v) / (hi - lo); };
     var show = function (v) { return v == null ? 'not available' : Number(v).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (suffix || ''); };
-    var grid = [lo, (lo + hi) / 2, hi].map(function (v) {
+    var ticks = dec === 0 ? [Math.ceil(lo), Math.round((lo + hi) / 2), Math.floor(hi)].filter(function (v, i, a) { return a.indexOf(v) === i; }) : [lo, (lo + hi) / 2, hi];
+    var grid = ticks.map(function (v) {
       return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" class="hc-grid"/><text x="' + (L - 5) + '" y="' + (y(v) + 3).toFixed(1) + '" class="hc-tick" text-anchor="end">' + Number(v).toLocaleString('en-US', { maximumFractionDigits: dec }) + '</text>';
     }).join('');
     var path = '', pen = false, last = -1;
@@ -1434,6 +1438,29 @@
     }).join('');
     return '<div class="card hcard"><div class="hc-head"><span>' + esc(label) + '</span><b>' + (last >= 0 ? show(values[last]) : 'Not available') + '</b></div>' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label + ' from ' + monthLabel(dates[0]) + ' to ' + monthLabel(dates[n - 1]) + (have.length ? ': first ' + show(have[0]) + ', latest ' + show(have[have.length - 1]) : '')) + '">' +
+      grid + '<path d="' + path + '" class="hc-line"/>' + (last >= 0 ? '<circle cx="' + x(last).toFixed(1) + '" cy="' + y(values[last]).toFixed(1) + '" r="4" class="hc-dot"/>' : '') +
+      '<text x="' + L + '" y="' + (H - 6) + '" class="hc-tick">' + monthLabel(dates[0]) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" class="hc-tick" text-anchor="end">' + monthLabel(dates[n - 1]) + '</text>' + hits + '</svg></div>';
+  }
+  /* A status that moves between a few named levels (for example None, SFF candidate, SFF). */
+  function levelChart(label, dates, values, names) {
+    var W = 280, H = 118, L = 58, R = 10, T = 8, B = 22, n = dates.length, top = names.length - 1;
+    var t0 = Date.parse(dates[0]), t1 = Date.parse(dates[n - 1]) || t0 + 1;
+    var x = function (i) { return L + (W - L - R) * (n > 1 ? (Date.parse(dates[i]) - t0) / (t1 - t0) : 0.5); };
+    var y = function (v) { return T + 6 + (H - T - B - 12) * (top - v) / (top || 1); };
+    var grid = names.map(function (nm, v) { return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" class="hc-grid"/><text x="' + (L - 6) + '" y="' + (y(v) + 3) + '" class="hc-tick" text-anchor="end">' + esc(nm) + '</text>'; }).join('');
+    var path = '', pen = false, last = -1;
+    values.forEach(function (v, i) {
+      if (v == null) { pen = false; return; }
+      path += (pen ? ' H' + x(i).toFixed(1) + ' V' + y(v).toFixed(1) : ' M' + x(i).toFixed(1) + ' ' + y(v).toFixed(1)); pen = true; last = i;
+    });
+    var show = function (v) { return v == null ? 'not in this release' : names[v]; };
+    var hits = values.map(function (v, i) {
+      var left = i === 0 ? L : (x(i - 1) + x(i)) / 2, right = i === n - 1 ? W - R : (x(i) + x(i + 1)) / 2;
+      return '<rect x="' + left.toFixed(1) + '" y="' + T + '" width="' + Math.max(1, right - left).toFixed(1) + '" height="' + (H - T - B) + '" class="hc-hit" tabindex="-1" data-tip="' + esc(label + ', ' + monthLabel(dates[i]) + ': ' + show(v)) + '"/>';
+    }).join('');
+    var ever = values.filter(function (v) { return v > 0; }).length;
+    return '<div class="card hcard"><div class="hc-head"><span>' + esc(label) + '</span><b>' + (last >= 0 ? esc(names[values[last]]) : 'Not available') + '</b></div>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label + ' from ' + monthLabel(dates[0]) + ' to ' + monthLabel(dates[n - 1]) + ': ' + (ever ? 'above ' + names[0] + ' in ' + ever + ' of ' + n + ' releases' : names[0] + ' in every release') + ', latest ' + (last >= 0 ? names[values[last]] : 'not available')) + '">' +
       grid + '<path d="' + path + '" class="hc-line"/>' + (last >= 0 ? '<circle cx="' + x(last).toFixed(1) + '" cy="' + y(values[last]).toFixed(1) + '" r="4" class="hc-dot"/>' : '') +
       '<text x="' + L + '" y="' + (H - 6) + '" class="hc-tick">' + monthLabel(dates[0]) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" class="hc-tick" text-anchor="end">' + monthLabel(dates[n - 1]) + '</text>' + hits + '</svg></div>';
   }
@@ -1567,18 +1594,18 @@
   }
 
   /* ---------- Portfolio trend and lender narrative table ---------- */
-  var HEAVY = 60;   // above this many facilities, per-facility detail loads only on request
+  var HEAVY = 400;   // above this many facilities, per-facility detail loads only on request
   function portfolioTrend(fs) {
     var dates = null;
     fs.forEach(function (f) { if (f.history && (!dates || f.history.dates.length > dates.length)) dates = f.history.dates; });
     if (!dates || dates.length < 2) return '<p class="muted" style="margin:0">Release history is not available.</p>';
     var at = function (f, key, d) { var i = f.history ? f.history.dates.indexOf(d) : -1; return i === -1 ? null : f.history[key][i]; };
-    var series = function (fn) { return dates.map(function (d) { return fn(fs.map(function (f) { return { o: at(f, 'overall', d), h: at(f, 'health', d), s: at(f, 'staffing', d), q: at(f, 'qm', d), sff: at(f, 'sff', d), ij: at(f, 'ij', d), harm: at(f, 'harm', d) }; })); }); };
+    var series = function (fn) { return dates.map(function (d) { return fn(fs.map(function (f) { return { o: at(f, 'overall', d), h: at(f, 'health', d), s: at(f, 'staffing', d), q: at(f, 'qm', d), sff: at(f, 'sff', d), ab: at(f, 'abuse', d), ij: at(f, 'ij', d), harm: at(f, 'harm', d) }; })); }); };
     var avgOf = function (k) { return function (rows) { var v = rows.map(function (r) { return r[k]; }).filter(function (x) { return x != null; }); return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null; }; };
     var sumOf = function (k) { return function (rows) { var v = rows.map(function (r) { return r[k]; }).filter(function (x) { return x != null; }); return v.length ? v.reduce(function (a, b) { return a + b; }, 0) : null; }; };
     var count = function (test) { return function (rows) { var v = rows.filter(function (r) { return r.o != null || r.sff != null; }); return v.length ? v.filter(test).length : null; }; };
     var M = [['Average overall rating', series(avgOf('o')), 2], ['Average health inspection rating', series(avgOf('h')), 2], ['Average staffing rating', series(avgOf('s')), 2], ['Average quality measure rating', series(avgOf('q')), 2],
-      ['Facilities at 1 star overall', series(count(function (r) { return r.o === 1; })), 0], ['SFF and SFF candidates', series(count(function (r) { return r.sff > 0; })), 0],
+      ['Facilities at 1 star overall', series(count(function (r) { return r.o === 1; })), 0], ['Special Focus Facilities', series(count(function (r) { return r.sff === 2; })), 0], ['SFF candidates', series(count(function (r) { return r.sff === 1; })), 0], ['Facilities with the abuse icon', series(count(function (r) { return !!r.ab; })), 0],
       ['Immediate jeopardy citations', series(sumOf('ij')), 0], ['Actual harm citations', series(sumOf('harm')), 0]];
     var inRel = dates.map(function (d) { return fs.filter(function (f) { return at(f, 'overall', d) != null || at(f, 'sff', d) != null; }).length; });
     var first = function (v) { for (var i = 0; i < v.length; i++) if (v[i] != null) return v[i]; return null; };
