@@ -345,6 +345,17 @@ table.cmp tr.grp th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06
   .ptable td.pick::before{max-width:none}
 }
 
+.drillcard{position:relative;min-width:0}
+.drillcard .hcard{height:100%}
+.drillcard.on .hcard{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.drillcard .hc-hit{cursor:pointer}
+.hc-hit.sel{fill:var(--accent);fill-opacity:.18}
+.drillbtn{position:absolute;right:10px;bottom:8px;padding:1px 8px;font-size:11.5px;border-radius:999px;color:var(--accent)}
+.drillcard .hcard{padding-bottom:30px}
+.drill{margin-top:14px;padding:16px 18px;border:1px solid var(--accent);border-radius:12px;background:var(--bg)}
+.drillhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.drill .scroll.tall{max-height:420px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+
 /* ---------- Print and PDF ----------
    A purpose-built report layout. Colors are forced to the light values so a
    PDF looks the same whatever the viewer's screen setting. The page footer
@@ -419,6 +430,12 @@ table.cmp tr.grp th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06
   .tl-main{font-size:11pt}
   .seg{height:20px;margin-top:8px}
   .hcard{padding:8px 10px 4px}
+  .drillcard .hcard{padding-bottom:2px;height:auto}
+  #pdetail .rgrid.four{grid-template-columns:repeat(5,1fr)!important;gap:6px}
+  #pdetail .hc-head{font-size:7pt}
+  #pdetail .hc-head b{font-size:9pt}
+  .hcard svg{margin-top:2px}
+  .drill{background:#fff;padding:10px 12px;break-inside:auto}
   .hcard svg{max-height:.78in}
   #pdetail .src{margin-top:4px}
   .hc-head{font-size:8pt}
