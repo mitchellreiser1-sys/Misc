@@ -34,6 +34,21 @@ INFO_AVERAGES = [
     "Case-Mix Total Nurse Staffing Hours per Resident per Day",
     "Case-Mix Weekend Total Nurse Staffing Hours per Resident per Day",
 ]
+# CMS recomputes state staffing averages every month but carries the national
+# staffing averages forward between its quarterly staffing updates, while a few
+# facility staffing records are corrected in between. The national figure can
+# therefore sit a hair away from the mean of the current facility records. A
+# difference inside this band is reported, not failed; anything larger still
+# stops the release. The tool always shows CMS's published average.
+NATIONAL_STAFFING_COLUMNS = {
+    "Reported Nurse Aide Staffing Hours per Resident per Day",
+    "Reported LPN Staffing Hours per Resident per Day",
+    "Reported RN Staffing Hours per Resident per Day",
+    "Reported Licensed Staffing Hours per Resident per Day",
+    "Reported Total Nurse Staffing Hours per Resident per Day",
+    "Total number of nurse staff hours per resident per day on the weekend",
+}
+NATIONAL_STAFFING_BAND = 0.005   # 0.5% of the published value
 PROVIDER_COUNT_RANGE = (13000, 17000)
 MAX_PROVIDER_COUNT_CHANGE = 0.05
 
@@ -93,7 +108,10 @@ def check_orphans(data):
     return _result("orphans", "Detail files tie to the facility list", "gate", not bad, detail)
 
 
-def _average_misses(providers, averages, column):
+def _average_misses(providers, averages, column, carried=None):
+    """Areas whose published average does not tie to the facility records.
+    `carried`, when given, collects (area, relative difference) for national
+    staffing averages that sit inside the carried-forward band."""
     by_state = defaultdict(list)
     for r in providers:
         v = num(r.get(column))
@@ -109,22 +127,31 @@ def _average_misses(providers, averages, column):
         decimals = len(published.split(".")[1]) if "." in published else 0
         tolerance = 0.5 * 10 ** -decimals + 2e-5
         compared += 1
-        if abs(statistics.fmean(by_state[area]) - pub) > tolerance:
-            misses.append(area)
+        diff = abs(statistics.fmean(by_state[area]) - pub)
+        if diff > tolerance:
+            if (carried is not None and area == "NATION" and column in NATIONAL_STAFFING_COLUMNS
+                    and pub and diff / abs(pub) <= NATIONAL_STAFFING_BAND):
+                carried.append((column, diff / abs(pub)))
+            else:
+                misses.append(area)
     return misses, compared
 
 
 def check_averages(providers, averages):
     results = []
-    failed, compared_total = {}, 0
+    failed, compared_total, carried = {}, 0, []
     for col in GATE_AVERAGES:
-        misses, compared = _average_misses(providers, averages, col)
+        misses, compared = _average_misses(providers, averages, col, carried)
         compared_total += compared
         if misses:
             failed[col] = misses
     detail = (f"{len(GATE_AVERAGES)} metrics recomputed from facility records for every state and the "
               f"nation ({compared_total:,} comparisons); all tie to CMS's published averages.") if not failed else \
         "Do not tie: " + "; ".join(f"{c} ({', '.join(m)})" for c, m in failed.items())
+    if carried:
+        detail += (f" {len(carried)} national staffing {'average is' if len(carried) == 1 else 'averages are'} carried forward by CMS "
+                   f"from its last quarterly staffing update and {'differs' if len(carried) == 1 else 'differ'} from the current facility records by at most "
+                   f"{max(d for _, d in carried):.3%}. The published figure is shown.")
     results.append(_result("averages", "State and national averages tie to CMS", "gate", not failed, detail))
     notes = []
     for col in INFO_AVERAGES:

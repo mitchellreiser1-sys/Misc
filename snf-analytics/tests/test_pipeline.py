@@ -88,6 +88,17 @@ class Gates(unittest.TestCase):
         avg[0]["Overall Rating"] = "3.1"
         self.assertEqual(validate.check_averages(rows, avg)[0]["status"], "fail")
 
+    def test_national_staffing_average_carried_forward(self):
+        col = "Reported RN Staffing Hours per Resident per Day"
+        rows = [provider(**{col: "0.70000"}), provider(**{CCN: "000002", col: "0.68300"})]   # mean 0.69150
+        nation = lambda v: [{"State or Nation": "AL", col: "0.69150"}, {"State or Nation": "NATION", col: v}]
+        inside = validate.check_averages(rows, nation("0.69164"))[0]      # 0.02% away: carried forward
+        self.assertEqual(inside["status"], "pass")
+        self.assertIn("carried forward", inside["detail"])
+        self.assertEqual(validate.check_averages(rows, nation("0.72000"))[0]["status"], "fail")   # 4% away
+        state_off = [{"State or Nation": "AL", col: "0.69164"}, {"State or Nation": "NATION", col: "0.69150"}]
+        self.assertEqual(validate.check_averages(rows, state_off)[0]["status"], "fail")   # states must still tie
+
     def test_chain_rollup_gate(self):
         base = {"Chain ID": "7", "Number of Facilities in Chain": "2", "Chain Average Overall 5-star Rating": "2.5",
                 "Chain Average Health Inspection Rating": "2.0", "Chain Average Staffing Rating": "4.0",
