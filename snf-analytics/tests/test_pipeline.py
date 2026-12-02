@@ -88,6 +88,15 @@ class Gates(unittest.TestCase):
         avg[0]["Overall Rating"] = "3.1"
         self.assertEqual(validate.check_averages(rows, avg)[0]["status"], "fail")
 
+    def test_average_gate_allows_for_rounded_facility_values(self):
+        col = "Total nursing staff turnover"
+        rows = [provider(**{col: "45.1"}), provider(**{CCN: "000002", col: "45.2"}), provider(**{CCN: "000003", col: "45.2"})]   # mean 45.1667
+        avg = lambda v: [{"State or Nation": "AL", col: v}]
+        self.assertEqual(validate.check_averages(rows, avg("45.1"))[0]["status"], "pass")   # across a rounding boundary
+        self.assertEqual(validate.check_averages(rows, avg("45.0"))[0]["status"], "fail")   # a real difference
+        stars = [provider(**{"Overall Rating": "2"}), provider(**{CCN: "000002", "Overall Rating": "3"})]
+        self.assertEqual(validate.check_averages(stars, [{"State or Nation": "AL", "Overall Rating": "2.6"}])[0]["status"], "fail")
+
     def test_national_staffing_average_carried_forward(self):
         col = "Reported RN Staffing Hours per Resident per Day"
         rows = [provider(**{col: "0.70000"}), provider(**{CCN: "000002", col: "0.68300"})]   # mean 0.69150

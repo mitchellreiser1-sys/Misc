@@ -113,11 +113,21 @@ def _average_misses(providers, averages, column, carried=None):
     `carried`, when given, collects (area, relative difference) for national
     staffing averages that sit inside the carried-forward band."""
     by_state = defaultdict(list)
+    in_decimals = 0
     for r in providers:
         v = num(r.get(column))
         if v is not None:
             by_state[r["State"]].append(v)
             by_state["NATION"].append(v)
+            text_value = str(r.get(column)).strip()
+            if "." in text_value:
+                in_decimals = max(in_decimals, len(text_value.split(".")[1]))
+    # Facility values that CMS publishes already rounded (turnover, residents per
+    # day) can each be off by half a unit in their last decimal, so an average
+    # rebuilt from them can land on the other side of a rounding boundary from
+    # the average CMS computed before rounding. Whole-number values (star
+    # ratings) are exact and get no such allowance.
+    input_allowance = 0.5 * 10 ** -in_decimals if in_decimals else 0.0
     misses, compared = [], 0
     for row in averages:
         area, published = row["State or Nation"], row.get(column, "")
@@ -125,7 +135,7 @@ def _average_misses(providers, averages, column, carried=None):
         if pub is None or not by_state.get(area):
             continue
         decimals = len(published.split(".")[1]) if "." in published else 0
-        tolerance = 0.5 * 10 ** -decimals + 2e-5
+        tolerance = 0.5 * 10 ** -decimals + input_allowance + 2e-5
         compared += 1
         diff = abs(statistics.fmean(by_state[area]) - pub)
         if diff > tolerance:
@@ -209,8 +219,10 @@ def check_penalties(providers, penalties):
     bad = 0
     for r in providers:
         c = r[CCN]
+        # CMS can publish each fine in whole dollars while the facility total keeps
+        # cents, so the allowed difference grows by 50 cents per fine.
         if (num(r["Number of Fines"]) or 0) != fines[c] or (num(r["Number of Payment Denials"]) or 0) != denials[c] \
-                or abs((num(r["Total Amount of Fines in Dollars"]) or 0) - amount[c]) > 1:
+                or abs((num(r["Total Amount of Fines in Dollars"]) or 0) - amount[c]) > 1 + 0.5 * fines[c]:
             bad += 1
     return _result("penalties", "Penalty detail ties to facility penalty totals", "gate", bad == 0,
                    f"Fine counts, fine dollars, and payment denials compared for {len(providers):,} facilities; {bad} do not tie.")
