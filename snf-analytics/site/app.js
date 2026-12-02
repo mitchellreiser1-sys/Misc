@@ -1846,12 +1846,12 @@
       var stateRows = Object.keys(states).map(function (k) { return [k, states[k]]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0]); });
       var who = function (x, lim) {
         if (!x.names.length) return '<span class="na">Not reported</span>';
-        return x.names.slice(0, lim).map(function (n) { return '<a href="#/owner/' + encodeURIComponent(n[0]) + '">' + esc(n[0]) + '</a>'; }).join('<br>') + (x.total > lim ? '<div class="muted small">and ' + (x.total - lim) + ' more</div>' : '');
+        return x.names.slice(0, lim).map(function (n) { return '<span class="nm"><a href="#/owner/' + encodeURIComponent(n[0]) + '">' + esc(n[0]) + '</a></span>'; }).join('') + (x.total > lim ? '<span class="nm muted">and ' + (x.total - lim) + ' more</span>' : '');
       };
       var pick = function (kind, value, label) { return '<button class="linkbtn" data-pick="' + kind + '" data-value="' + esc(value) + '">' + esc(label) + '</button>'; };
       var nameList = function () {
         var rows = C.names.filter(function (n) { return F.people || n[1] === 'O'; });
-        return rows.length ? '<div class="scroll tall" style="max-height:330px"><table><thead><tr><th>Name on the ownership records</th><th>Type</th><th class="n">Changes</th></tr></thead><tbody>' + rows.map(function (n) {
+        return rows.length ? '<div class="scroll tall chsum" style="max-height:330px"><table><thead><tr><th>Name on the ownership records</th><th>Type</th><th class="n">Changes</th></tr></thead><tbody>' + rows.map(function (n) {
           return '<tr><td>' + pick('name', n[0], n[0]) + '</td><td>' + (n[1] === 'O' ? 'Company' : 'Person') + '</td><td class="n strong">' + n[2] + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="muted" style="margin:0">No ' + (F.people ? 'name' : 'company') + ' appears on more than one change.</p>';
       };
@@ -1861,10 +1861,11 @@
         '<div class="grid2"><div class="card"><h2>When the changes took effect</h2>' + (mk.length ? '<table class="tiertable"><tbody>' + mk.slice().reverse().map(function (k) {
           return '<tr><td style="white-space:nowrap">' + pick('month', k, monthLabel(k + '-01')) + '</td><td class="n strong">' + months[k] + '</td><td style="width:60%"><div class="tbar"><i style="width:' + (100 * months[k] / mmax).toFixed(1) + '%;background:var(--meter)"></i></div></td></tr>';
         }).join('') + '</tbody></table>' : '<p class="muted" style="margin:0">No dates reported.</p>') + (undated ? '<p class="muted small" style="margin:10px 0 0">' + undated + ' flagged ' + (undated === 1 ? 'facility has' : 'facilities have') + ' no recent date in the ownership records.</p>' : '') + '</div>' +
-        '<div class="card"><h2>Where the activity is</h2><div class="scroll tall" style="max-height:330px"><table><thead><tr><th>State</th><th class="n">Ownership changes</th></tr></thead><tbody>' + stateRows.map(function (s) { return '<tr><td>' + pick('state', s[0], s[0]) + '</td><td class="n strong">' + s[1] + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
+        '<div class="card"><h2>Where the activity is</h2><div class="scroll tall chsum" style="max-height:330px"><table><thead><tr><th>State</th><th class="n">Ownership changes</th></tr></thead><tbody>' + stateRows.map(function (s) { return '<tr><td>' + pick('state', s[0], s[0]) + '</td><td class="n strong">' + s[1] + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
+        '<p class="src printonly" style="margin:-6px 0 0">State, operator, and name lists show the top 10 in print. The full lists are on screen and in the Excel download.</p>' +
         '<div class="sect"><span>Who is buying <span class="muted" style="font-weight:400">· two ways of looking at the same changes</span></span></div><div class="grid2">' +
         '<div class="card"><h2>Operators (CMS chains)</h2><p class="muted small" style="margin:-6px 0 10px">The simplest answer to who is active. A chain is CMS\'s name for a group of facilities run by the same operator. This counts the changed facilities that are in each chain today.</p>' +
-        (chainRows.length ? '<div class="scroll tall" style="max-height:330px"><table><thead><tr><th>Operator</th><th class="n">Changes</th><th class="n">Facilities it runs</th></tr></thead><tbody>' + chainRows.map(function (c) {
+        (chainRows.length ? '<div class="scroll tall chsum" style="max-height:330px"><table><thead><tr><th>Operator</th><th class="n">Changes</th><th class="n">Facilities it runs</th></tr></thead><tbody>' + chainRows.map(function (c) {
           return '<tr><td>' + pick('chain', c[0], c[0]) + '</td><td class="n strong">' + c[1] + '</td><td class="n">' + (chainTotal[c[0]] || '') + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="muted" style="margin:0">None of these facilities is in a CMS chain.</p>') +
         '<p class="muted small" style="margin:10px 0 0">' + all.filter(function (x) { return !x.r[IX.chain]; }).length + ' of the ' + all.length + ' changed facilities are not in any CMS chain, so they do not appear here.</p></div>' +
