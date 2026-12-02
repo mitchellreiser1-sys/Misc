@@ -54,6 +54,28 @@ class Extras(unittest.TestCase):
         self.assertIsNone(extras.pbj_metrics(None))
         self.assertIsNone(extras.pbj_metrics(dict(a, hours=0)))
 
+    def test_chow_list(self):
+        flag = extras.CHOW_FLAG
+        prov = [{CCN: "000001", flag: "Y"}, {CCN: "000002", flag: "N"}, {CCN: "000003", flag: "Y"}, {CCN: "000004", flag: "Y"}]
+        def own(ccn, name, typ, role, date):
+            return {CCN: ccn, "Owner Name": name, "Owner Type": typ, "Role played by Owner or Manager in Facility": role, "Association Date": "since " + date}
+        rows = [own("000001", "NEWCO LLC", "Organization", "5% OR GREATER DIRECT OWNERSHIP INTEREST", "03/01/2026"),
+                own("000001", "SMITH, A", "Individual", "CORPORATE OFFICER", "03/01/2026"),
+                own("000001", "SMITH, A", "Individual", "5% OR GREATER INDIRECT OWNERSHIP INTEREST", "03/01/2026"),
+                own("000001", "LATE HIRE", "Individual", "W-2 MANAGING EMPLOYEE", "06/15/2026"),
+                own("000001", "OLD OWNER", "Individual", "CORPORATE OFFICER", "01/01/2015"),
+                own("000002", "NEWCO LLC", "Organization", "5% OR GREATER DIRECT OWNERSHIP INTEREST", "03/01/2026"),
+                own("000003", "NEWCO LLC", "Organization", "OPERATIONAL/MANAGERIAL CONTROL", "09/01/2026"),
+                own("000004", "OLD OWNER", "Individual", "CORPORATE OFFICER", "01/01/2015")]
+        out = extras.chow_list(prov, rows, "2026-11-01")
+        self.assertEqual([i[0] for i in out["items"]], ["000003", "000001", "000004"])            # newest first, undated last
+        first = [i for i in out["items"] if i[0] == "000001"][0]
+        self.assertEqual(first[1], "2026-03-01")                                                   # the most common recent date
+        self.assertEqual([n[0] for n in first[2]], ["NEWCO LLC", "SMITH, A"])                      # organizations with ownership first
+        self.assertEqual(first[2][1][2], "5% OR GREATER INDIRECT OWNERSHIP INTEREST")              # a name's strongest role
+        self.assertEqual([i for i in out["items"] if i[0] == "000004"][0][1:], ["", [], 0])
+        self.assertEqual(out["names"], [["NEWCO LLC", "O", 2]])                                    # only flagged facilities count
+
     def test_vbp_years(self):
         seed = {"2025": {"000001": 0.98, "000002": 0.99}, "2026": {"000001": 0.981}}
         saved = {"2026": {"000001": 0.985, "000002": 0.97}}

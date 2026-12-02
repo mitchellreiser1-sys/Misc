@@ -229,7 +229,7 @@
         var share = total ? tcAll[i] / total : 0;
         return '<tr><td><span class="chip tier t' + i + '">' + esc(t[2]) + '</span></td><td class="n strong">' + tcAll[i].toLocaleString() + '</td><td class="n">' + fmt(share * 100, 1) + '%</td><td style="width:36%"><div class="tbar"><i class="tsw t' + i + '" style="width:' + (share * 100).toFixed(1) + '%"></i></div></td></tr>';
       }).join('') + '</tbody></table><p style="margin:14px 0 0"><a href="#/risk">How the screening score works</a></p></div>' +
-      '<div class="card"><h2>Shortcuts</h2><ul class="links"><li><a href="#/owners">Look up an owner or operator</a></li><li><a href="#/changes">See everything that changed in this release</a></li><li><a href="#/portfolios">Create a portfolio</a></li><li><a href="#/status">Check when the data was last refreshed</a></li></ul></div></div>';
+      '<div class="card"><h2>Shortcuts</h2><ul class="links"><li><a href="#/owners">Look up an owner or operator</a></li><li><a href="#/chow">See which facilities changed ownership</a></li><li><a href="#/changes">See everything that changed in this release</a></li><li><a href="#/portfolios">Create a portfolio</a></li><li><a href="#/status">Check when the data was last refreshed</a></li></ul></div></div>';
     getChanges().then(function (ch) {
       var box = document.getElementById('dashchg');
       if (!box) return;
@@ -1826,6 +1826,89 @@
     }
   }
 
+  /* ---------- Ownership changes (CHOW) ---------- */
+  function renderChow() {
+    app.innerHTML = '<p class="muted">Loading ownership changes…</p>';
+    if (!S.chow) S.chow = getJSON('data/chow.json');
+    S.chow.then(function (C) {
+      var map = byCcn(), T = S.lookups.risk.tiers, F = S.chowF = S.chowF || { state: '', q: '' };
+      var all = C.items.map(function (x) { return { r: map[x[0]], date: x[1], names: x[2], total: x[3] }; }).filter(function (x) { return x.r; });
+      var states = {};
+      all.forEach(function (x) { states[x.r[IX.state]] = (states[x.r[IX.state]] || 0) + 1; });
+      var chains = {};
+      all.forEach(function (x) { var c = x.r[IX.chain]; if (c) { chains[c] = chains[c] || { n: 0, id: x.r[IX.chainId] }; chains[c].n++; } });
+      var chainRows = Object.keys(chains).map(function (c) { return [c, chains[c].n, chains[c].id]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0]); });
+      var chainTotal = {};
+      S.index.forEach(function (r) { if (r[IX.chain]) chainTotal[r[IX.chain]] = (chainTotal[r[IX.chain]] || 0) + 1; });
+      var months = {};
+      all.forEach(function (x) { if (x.date) months[x.date.slice(0, 7)] = (months[x.date.slice(0, 7)] || 0) + 1; });
+      var mk = Object.keys(months).sort(), mmax = Math.max.apply(null, mk.map(function (k) { return months[k]; }).concat([1]));
+      var undated = all.filter(function (x) { return !x.date; }).length;
+      var stateRows = Object.keys(states).map(function (k) { return [k, states[k]]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0]); });
+      var who = function (x, lim) {
+        if (!x.names.length) return '<span class="na">Not reported</span>';
+        return x.names.slice(0, lim).map(function (n) { return '<a href="#/owner/' + encodeURIComponent(n[0]) + '">' + esc(n[0]) + '</a>'; }).join('<br>') + (x.total > lim ? '<div class="muted small">and ' + (x.total - lim) + ' more</div>' : '');
+      };
+      app.innerHTML = printHead('Ownership changes') + '<div class="phead"><div><h1>Ownership changes</h1><div class="sub">' + all.length + ' facilities CMS flags as having changed ownership in the last 12 months · CMS data as of ' + fdate(S.manifest.processing_date) + '</div></div>' +
+        '<div class="controls"><a class="btn primary" href="#/p/' + all.slice(0, 300).map(function (x) { return x.r[0]; }).join(',') + '">Open as portfolio</a><button id="cxlsx">Download Excel</button><button onclick="window.print()">Print / PDF</button></div></div>' +
+        '<div class="grid2"><div class="card"><h2>When the changes took effect</h2>' + (mk.length ? '<table class="tiertable"><tbody>' + mk.slice().reverse().map(function (k) {
+          return '<tr><td style="white-space:nowrap">' + monthLabel(k + '-01') + '</td><td class="n strong">' + months[k] + '</td><td style="width:60%"><div class="tbar"><i style="width:' + (100 * months[k] / mmax).toFixed(1) + '%;background:var(--meter)"></i></div></td></tr>';
+        }).join('') + '</tbody></table>' : '<p class="muted" style="margin:0">No dates reported.</p>') + (undated ? '<p class="muted small" style="margin:10px 0 0">' + undated + ' flagged ' + (undated === 1 ? 'facility has' : 'facilities have') + ' no recent date in the ownership records.</p>' : '') + '</div>' +
+        '<div class="card"><h2>Where the activity is</h2><div class="scroll tall" style="max-height:330px"><table><thead><tr><th>State</th><th class="n">Ownership changes</th></tr></thead><tbody>' + stateRows.map(function (s) { return '<tr><td>' + esc(s[0]) + '</td><td class="n strong">' + s[1] + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
+        '<div class="sect"><span>Most active <span class="muted" style="font-weight:400">· parties behind more than one change</span></span></div><div class="grid2">' +
+        '<div class="card"><h2>By CMS chain</h2>' + (chainRows.length ? '<div class="scroll tall" style="max-height:360px"><table><thead><tr><th>Chain the facility is in now</th><th class="n">Changes</th><th class="n">Facilities in chain</th></tr></thead><tbody>' + chainRows.map(function (c) {
+          return '<tr><td><a href="#/chain/' + esc(c[2]) + '">' + esc(c[0]) + '</a></td><td class="n strong">' + c[1] + '</td><td class="n">' + (chainTotal[c[0]] || '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="muted" style="margin:0">None of these facilities is in a CMS chain.</p>') + '</div>' +
+        '<div class="card"><h2>By owner or manager name</h2>' + (C.names.length ? '<div class="scroll tall" style="max-height:360px"><table><thead><tr><th>Name</th><th>Type</th><th class="n">Changes</th></tr></thead><tbody>' + C.names.map(function (n) {
+          return '<tr><td><a href="#/owner/' + encodeURIComponent(n[0]) + '">' + esc(n[0]) + '</a></td><td>' + (n[1] === 'O' ? 'Organization' : 'Individual') + '</td><td class="n strong">' + n[2] + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="muted" style="margin:0">No name appears on more than one change.</p>') + '</div></div>' +
+        '<div class="sect noprint"><span>Map</span></div><div class="card noprint"><div class="controls" style="margin:0"><button id="chowmapbtn">' + (S.chowMap ? 'Hide map' : 'Show map') + '</button>' + mapLegend() + '</div><div id="chowmap" class="pmap"></div></div>' +
+        '<div class="sect"><span>All ownership changes <span class="muted" style="font-weight:400">· most recent first</span></span></div>' +
+        '<div class="card" style="padding:6px 8px"><div class="controls noprint" style="padding:8px 6px 4px;margin:0"><input id="chq" type="search" placeholder="Filter by facility, city, chain, or owner name" value="' + esc(F.q) + '"><select id="chst" aria-label="State"><option value="">All states</option>' +
+        Object.keys(states).sort().map(function (s) { return '<option' + (s === F.state ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select><span id="chn" class="muted small"></span></div><div class="scroll" id="chowtable"></div></div>' +
+        '<p class="src">CMS flags a facility whose ownership changed in the last 12 months but does not publish the date. The date shown is the most common recent date on which the facility\'s current owners and managers took their roles, from CMS\'s ownership file. The names are the parties with that date, listed with owning organizations first. CMS does not publish the prior owner. A facility leaves this list when CMS removes the flag. Source: CMS Provider Information and Ownership, processing date ' + fdate(S.manifest.processing_date) + '.</p>';
+      var shown = all;
+      function draw() {
+        var terms = F.q.toLowerCase().split(/\s+/).filter(Boolean);
+        shown = all.filter(function (x) {
+          if (F.state && x.r[IX.state] !== F.state) return false;
+          if (!terms.length) return true;
+          var hay = (x.r[0] + ' ' + x.r[IX.name] + ' ' + (x.r[IX.legal] || '') + ' ' + x.r[IX.city] + ' ' + (x.r[IX.chain] || '') + ' ' + x.names.map(function (n) { return n[0]; }).join(' ')).toLowerCase();
+          return terms.every(function (t) { return hay.indexOf(t) !== -1; });
+        });
+        document.getElementById('chn').textContent = shown.length + ' of ' + all.length + ' shown';
+        var el = document.getElementById('chowtable');
+        el.innerHTML = shown.length ? '<table class="cards"><thead><tr><th>Change date</th><th style="min-width:230px">Facility</th><th>State</th><th class="n">Beds</th><th class="n">Overall ★</th><th>Tier</th><th>Chain now</th><th>New owners and managers</th></tr></thead><tbody>' + shown.map(function (x) {
+          var r = x.r, ti = Rollup.tierOf(r, T);
+          return '<tr><td style="white-space:nowrap">' + (x.date ? fdate(x.date) : '<span class="na">Not reported</span>') + '</td><td>' + nameCell(r) + '</td><td>' + esc(r[IX.state]) + '</td><td class="n">' + fmt(r[IX.beds], 0) + '</td><td class="n">' + (r[IX.overall] == null ? '<span class="na">NR</span>' : '<i class="sw s' + r[IX.overall] + '"></i>' + r[IX.overall]) +
+            '</td><td>' + (ti == null ? '' : '<span class="chip tier t' + ti + '">' + esc(T[ti][2]) + '</span>') + '</td><td class="small">' + (r[IX.chain] ? '<a href="#/chain/' + esc(r[IX.chainId]) + '">' + esc(r[IX.chain]) + '</a>' : '<span class="muted">None</span>') + '</td><td class="small">' + who(x, 3) + '</td></tr>';
+        }).join('') + '</tbody></table>' : '<p class="muted" style="padding:10px">No ownership change matches.</p>';
+        labelCells(el);
+        if (S.chowMap) showMap(document.getElementById('chowmap'), shown.map(function (x) { return x.r; }));
+      }
+      var cq = document.getElementById('chq'), cs = document.getElementById('chst');
+      cq.addEventListener('input', function () { F.q = cq.value; draw(); });
+      cs.addEventListener('change', function () { F.state = cs.value; draw(); });
+      document.getElementById('chowmapbtn').addEventListener('click', function () { S.chowMap = !S.chowMap; renderChow(); });
+      document.getElementById('cxlsx').addEventListener('click', function () {
+        exportXlsx('Ownership_changes_' + S.manifest.processing_date + '.xlsx', [
+          { name: 'Ownership changes', title: 'Facilities CMS flags as having changed ownership in the last 12 months',
+            columns: [{ header: 'Change date (from CMS ownership records)', width: 20 }, { header: 'CCN', width: 9 }, { header: 'Facility', width: 44 }, { header: 'Legal name', width: 36 }, { header: 'City', width: 18 }, { header: 'State', width: 7 }, { header: 'Certified beds', width: 10, fmt: '#,##0' }, { header: 'Overall rating', width: 9, fmt: '0' }, { header: 'Regulatory screening score', width: 12, fmt: '0' }, { header: 'Chain now', width: 34 }, { header: 'New owners and managers (up to 8)', width: 80 }, { header: 'Names on that date', width: 10, fmt: '0' }],
+            rows: all.map(function (x) { var r = x.r; return [x.date, r[0], r[IX.name], r[IX.legal] || '', r[IX.city], r[IX.state], r[IX.beds], r[IX.overall], r[IX.risk], r[IX.chain] || '', x.names.map(function (n) { return n[0]; }).join('; '), x.total]; }) },
+          { name: 'Most active names', title: 'Owner and manager names on more than one ownership change',
+            columns: [{ header: 'Name', width: 50 }, { header: 'Type', width: 14 }, { header: 'Ownership changes', width: 12, fmt: '0' }],
+            rows: C.names.map(function (n) { return [n[0], n[1] === 'O' ? 'Organization' : 'Individual', n[2]]; }) },
+          { name: 'By chain', title: 'Ownership changes by the CMS chain the facility is in now',
+            columns: [{ header: 'Chain', width: 50 }, { header: 'Ownership changes', width: 12, fmt: '0' }, { header: 'Facilities in chain', width: 12, fmt: '0' }],
+            rows: chainRows.map(function (c) { return [c[0], c[1], chainTotal[c[0]] || null]; }) }
+        ], this);
+      });
+      setPrintFooter('Bravo Capital · SNF Analytics · Ownership changes · CMS data as of ' + fdate(S.manifest.processing_date));
+      draw();
+      if (!S.chowKeep) window.scrollTo(0, 0);
+    }).catch(function (e) { S.chow = null; app.innerHTML = '<div class="card"><h1>Ownership changes</h1><p>' + esc(e.message) + '</p></div>'; });
+  }
+
   /* ---------- Screening list ---------- */
   function renderScreen() {
     var T = S.lookups.risk.tiers, F = S.screen = S.screen || { state: '', bedsMin: '', bedsMax: '', star: '', occ: '', tiers: T.map(function (t, i) { return i < 2; }), noSff: true, noAbuse: false, chain: '', sort: 'risk' };
@@ -2344,7 +2427,7 @@
   function route() {
     var h = location.hash.replace(/^#\/?/, '');
     tip.style.display = 'none';
-    var section = h === 'status' ? 'status' : /^(portfolios|portfolio\/|p\/|chain\/|shared\/|import\/)/.test(h) ? 'portfolios' : /^owner/.test(h) ? 'owners' : h === 'changes' ? 'changes' : h === 'risk' ? 'risk' : h === 'screen' ? 'screen' : 'search';
+    var section = h === 'status' ? 'status' : /^(portfolios|portfolio\/|p\/|chain\/|shared\/|import\/)/.test(h) ? 'portfolios' : /^owner/.test(h) ? 'owners' : h === 'changes' ? 'changes' : h === 'risk' ? 'risk' : h === 'screen' ? 'screen' : h === 'chow' ? 'chow' : 'search';
     setPrintFooter('Bravo Capital · SNF Analytics · CMS data as of ' + fdate(S.manifest.processing_date));
     Array.prototype.forEach.call(document.querySelectorAll('.top nav a'), function (a) { a.className = a.dataset.nav === section ? 'on' : ''; });
     if (/^f\/[^/]+\/summary$/.test(h)) renderSummary(decodeURIComponent(h.slice(2, -8)));
@@ -2362,6 +2445,7 @@
     else if (h === 'changes') renderChanges();
     else if (h === 'risk') renderRisk();
     else if (h === 'screen') renderScreen();
+    else if (h === 'chow') renderChow();
     else renderSearch();
   }
 
