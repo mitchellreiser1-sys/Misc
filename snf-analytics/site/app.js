@@ -882,8 +882,8 @@
     var US = S.lookups.benchmarks.NATION;
     function avg(m, dec) { return m.avg == null ? NA : fmt(m.avg, dec); }
     function pct(n) { return s.facilities ? fmt(100 * n / s.facilities, 1) + '%' : ''; }
-    var h = printHead('Portfolio report') + '<a class="back" href="#/portfolios">← All portfolios</a>' +
-      '<div class="phead"><div><h1>' + esc(o.title) + '</h1><div class="sub">' + (o.chain ? 'CMS chain · ' : o.shared ? 'Portfolio · ' : o.savedId ? (sharedByName(o.title) ? 'Unsaved changes on this device · ' : 'On this device only until saved for everyone · ') : 'Unsaved list · ') +
+    var h = printHead(o.owner ? 'Owner report' : 'Portfolio report') + (o.owner ? '<a class="back" href="#/owners">← Owner lookup</a>' : '<a class="back" href="#/portfolios">← All portfolios</a>') +
+      '<div class="phead"><div><h1>' + esc(o.title) + '</h1><div class="sub">' + (o.owner ? o.owner.kind + ' in CMS ownership records · ' : o.chain ? 'CMS chain · ' : o.shared ? 'Portfolio · ' : o.savedId ? (sharedByName(o.title) ? 'Unsaved changes on this device · ' : 'On this device only until saved for everyone · ') : 'Unsaved list · ') +
       s.facilities.toLocaleString() + (s.facilities === 1 ? ' facility' : ' facilities') +
       (o.chain && o.chain.count != null && o.chain.count !== s.facilities ? ' (CMS reports ' + o.chain.count + ')' : '') + ' · CMS data as of ' + fdate(S.manifest.processing_date) + '</div></div>' +
       '<div class="controls">' + (o.savedId ? (canShare() ? '<button id="pshare" class="primary"' + (o.ccns.length ? '' : ' disabled') + '>Save for everyone</button>' : '') + '<button id="prename">Rename</button>' :
@@ -998,6 +998,14 @@
       '<p class="src printonly">The printed table shows the main columns. Average residents, staffing hours, turnover, weighted survey score, repeat tags, and fine and denial counts are on screen and in the Excel download.</p>' +
       '<div class="sect"><span>Trend <span class="muted" style="font-weight:400">· the facilities in this portfolio today, since ' + monthLabel((S.lookups.history_first || '2023-10-01')) + '</span></span></div><div class="card" id="pdetail"></div>' +
       (o.savedId || o.shared ? notesCard('p:' + pslug(o.title)) : '') +
+      (o.owner ? '<div class="sect"><span>Role at each facility <span class="muted" style="font-weight:400">· as CMS reports it</span></span></div><div class="card" style="padding:6px 8px"><div class="scroll tall"><table class="cards"><thead><tr><th>Facility</th><th>State</th><th>Role at this facility</th><th class="n">Ownership</th><th>Associated since</th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          var roles = o.owner.roles[r[0]] || [];
+          return '<tr><td>' + nameCell(r) + '</td><td>' + esc(r[IX.state]) + '</td><td class="small">' + roles.map(function (x) { return esc(x[0]); }).join('<br>') + '</td><td class="n small">' + roles.map(function (x) { return esc(x[1]) || '&nbsp;'; }).join('<br>') +
+            '</td><td>' + (o.owner.since[r[0]] ? fdate(o.owner.since[r[0]]) : '<span class="na">Not reported</span>') + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>' +
+        '<div class="sect"><span>Track record <span class="muted" style="font-weight:400">· ratings when this name became associated, and now</span></span></div><div class="card" id="otrack"></div>' +
+        '<p class="src">A name can appear for ownership, management, or governance roles; the role column shows which. Names are matched exactly as published, so check the Owner lookup for other spellings. Source: CMS Ownership, processing date ' + fdate(S.manifest.processing_date) + '.</p>' : '') +
       '<p class="src">Portfolio figures are derived from published facility values. Averages are simple averages of facilities with a published value, the method CMS uses for chain averages; the pipeline confirms that method against every CMS chain at each refresh. Source: CMS Provider Information and Health Deficiencies, processing date ' + fdate(S.manifest.processing_date) + '.</p>';
     app.innerHTML = h;
 
@@ -1164,8 +1172,17 @@
       });
 
       document.getElementById('pxlsx').addEventListener('click', function () {
-        exportXlsx(fileSafe(o.title) + '_portfolio_' + S.manifest.processing_date + '.xlsx', portfolioSheets(o.title, rows, s, missing), this);
+        var sheets = portfolioSheets(o.title, rows, s, missing);
+        if (o.owner) {
+          var out = [];
+          rows.forEach(function (r) { (o.owner.roles[r[0]] || []).forEach(function (x) { out.push([r[0], r[IX.name], r[IX.city], r[IX.state], x[0], x[1], o.owner.since[r[0]] || '']); }); });
+          sheets.push({ name: 'Roles', title: o.title + ': role at each facility, as CMS reports it',
+            columns: [{ header: 'CCN', width: 9 }, { header: 'Facility', width: 44 }, { header: 'City', width: 18 }, { header: 'State', width: 7 }, { header: 'Role at this facility', width: 46 }, { header: 'Ownership', width: 12 }, { header: 'Associated since (earliest role)', width: 22 }],
+            rows: out });
+        }
+        exportXlsx(fileSafe(o.title) + (o.owner ? '_owner_' : '_portfolio_') + S.manifest.processing_date + '.xlsx', sheets, this);
       });
+      if (o.owner) { ownerTrack(rows, o.owner.since); labelCells(app); }
       setPrintFooter('Bravo Capital · SNF Analytics · ' + o.title + ' · ' + s.facilities + ' facilities · CMS data as of ' + fdate(S.manifest.processing_date));
     }
   }
@@ -2145,51 +2162,20 @@
       draw();
     }).catch(function (e) { document.getElementById('ohits').innerHTML = '<p>' + esc(e.message) + '</p>'; });
   }
+  /* An owner or manager opens in the same view as a portfolio, with its CMS roles and track record added. */
   function renderOwner(name) {
     app.innerHTML = '<p class="muted">Loading ownership records…</p>';
     getOwners().then(function (O) {
       var i = O.names.indexOf(name);
       if (i === -1) { app.innerHTML = '<a class="back" href="#/owners">← Owner lookup</a><div class="card"><h1>Name not found</h1><p>No owner or manager named ' + esc(name) + ' is in the current CMS release.</p></div>'; return; }
-      var by = {}, order = [], sinceBy = {};
+      var roles = {}, since = {}, ccns = [];
       O.links[i].forEach(function (l) {
-        if (!by[l[0]]) { by[l[0]] = []; order.push(l[0]); }
-        by[l[0]].push([O.roles[l[1]], l[2]]);
         var c = S.index[l[0]][0];
-        if (l[3] && (!sinceBy[c] || l[3] < sinceBy[c])) sinceBy[c] = l[3];
+        if (!roles[c]) { roles[c] = []; ccns.push(c); }
+        roles[c].push([O.roles[l[1]], l[2]]);
+        if (l[3] && (!since[c] || l[3] < since[c])) since[c] = l[3];
       });
-      var rows = order.map(function (fi) { return S.index[fi]; }).sort(function (a, b) { return a[3].localeCompare(b[3]) || a[1].localeCompare(b[1]); });
-      var ccns = rows.map(function (r) { return r[0]; });
-      var pos = {};
-      S.index.forEach(function (r, k) { pos[r[0]] = k; });
-      var s = Rollup.summarize(rows);
-      function tile(k, v, sub) { return '<div class="tile"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>'; }
-      app.innerHTML = printHead('Owner report') + '<a class="back" href="#/owners">← Owner lookup</a>' +
-        '<div class="phead"><div><h1>' + esc(name) + '</h1><div class="sub">' + (O.types[i] === 'I' ? 'Individual' : O.types[i] === 'O' ? 'Organization' : 'Owner or manager') + ' · reported at ' + rows.length + (rows.length === 1 ? ' facility' : ' facilities') + ' · CMS data as of ' + fdate(S.manifest.processing_date) + '</div></div>' +
-        '<div class="controls"><a class="btn primary" href="#/p/' + ccns.join(',') + '">Open as portfolio</a><button id="oxlsx">Download Excel</button><button onclick="window.print()">Print / PDF</button></div></div>' +
-        '<div class="tiles">' + tile('Facilities', rows.length) + tile('Certified beds', fmt(s.beds, 0)) + tile('Average overall rating', s.ratings.overall.avg == null ? NA : fmt(s.ratings.overall.avg, 2), s.ratings.overall.n + ' rated') +
-        tile('SFF / candidates', s.sff + ' / ' + s.sffCandidates) + tile('Abuse icon', s.abuse, 'facilities') + tile('Average screening score', s.risk.avg == null ? NA : fmt(s.risk.avg, 0), 'Regulatory screening score, 0 to 100') + '</div>' +
-        '<div class="card" style="padding:6px 8px"><div class="scroll ptable"><table><thead><tr><th>Facility</th><th>State</th><th>Role at this facility</th><th class="n">Ownership</th><th class="n">Beds</th><th class="n">Overall ★</th><th class="n">Screening score</th><th>Flags</th></tr></thead><tbody>' +
-        rows.map(function (r) {
-          var roles = by[pos[r[0]]];
-          return '<tr><td><a class="fname" href="#/f/' + esc(r[0]) + '">' + esc(r[1]) + '</a><div class="muted small">' + esc(r[0]) + ' · ' + esc(r[2]) + '</div></td><td>' + esc(r[3]) + '</td><td class="small">' + roles.map(function (x) { return esc(x[0]); }).join('<br>') +
-            '</td><td class="n small">' + roles.map(function (x) { return esc(x[1]) || '&nbsp;'; }).join('<br>') + '</td><td class="n">' + fmt(r[IX.beds], 0) + '</td><td class="n">' + (r[IX.overall] == null ? '<span class="na">NR</span>' : '<i class="sw s' + r[IX.overall] + '"></i>' + r[IX.overall]) +
-            '</td><td class="n">' + fmt(r[IX.risk], 0) + '</td><td>' + (r[IX.sff] ? '<span class="chip ' + (r[IX.sff] === 'SFF' ? 'bad' : 'warn') + '">' + esc(r[IX.sff]) + '</span> ' : '') + (r[IX.abuse] ? '<span class="chip bad">Abuse</span>' : '') + '</td></tr>';
-        }).join('') + '</tbody></table></div></div>' +
-        '<div class="sect"><span>Track record <span class="muted" style="font-weight:400">· ratings when this name became associated, and now</span></span></div><div class="card" id="otrack"></div>' +
-        '<p class="src">A name can appear for ownership, management, or governance roles; the role column shows which. Names are matched exactly as published, so check the Owner lookup for other spellings. Source: CMS Ownership, processing date ' + fdate(S.manifest.processing_date) + '.</p>';
-      ownerTrack(rows, sinceBy);
-      setPrintFooter('Bravo Capital · SNF Analytics · Owner report · ' + name + ' · CMS data as of ' + fdate(S.manifest.processing_date));
-      document.getElementById('oxlsx').addEventListener('click', function () {
-        var out = [];
-        rows.forEach(function (r) { by[pos[r[0]]].forEach(function (x) { out.push([r[0], r[1], r[2], r[3], x[0], x[1], r[IX.beds], r[IX.overall], r[IX.risk], r[IX.sff] || '', r[IX.abuse] ? 'Y' : 'N']); }); });
-        exportXlsx(fileSafe(name) + '_facilities_' + S.manifest.processing_date + '.xlsx', [{
-          name: 'Facilities', title: name + ': facilities reported by CMS',
-          columns: [{ header: 'CCN', width: 9 }, { header: 'Facility', width: 42 }, { header: 'City', width: 18 }, { header: 'State', width: 7 }, { header: 'Role at this facility', width: 44 }, { header: 'Ownership', width: 12 },
-            { header: 'Certified beds', width: 10, fmt: '#,##0' }, { header: 'Overall rating', width: 9, fmt: '0' }, { header: 'Regulatory screening score', width: 12, fmt: '0' }, { header: 'Special focus status', width: 16 }, { header: 'Abuse icon', width: 8 }],
-          rows: out
-        }], this);
-      });
-      window.scrollTo(0, 0);
+      drawPortfolio({ title: name, ccns: ccns, owner: { kind: O.types[i] === 'I' ? 'Individual' : O.types[i] === 'O' ? 'Organization' : 'Owner or manager', roles: roles, since: since } });
     }).catch(function (e) { app.innerHTML = '<div class="card"><h1>Owner lookup</h1><p>' + esc(e.message) + '</p></div>'; });
   }
 
