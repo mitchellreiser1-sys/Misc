@@ -54,6 +54,19 @@ class Extras(unittest.TestCase):
         self.assertIsNone(extras.pbj_metrics(None))
         self.assertIsNone(extras.pbj_metrics(dict(a, hours=0)))
 
+    def test_vbp_years(self):
+        seed = {"2025": {"000001": 0.98, "000002": 0.99}, "2026": {"000001": 0.981}}
+        saved = {"2026": {"000001": 0.985, "000002": 0.97}}
+        cur = {"000001": {"multiplier": 0.99, "score": 40, "ranking": 5}, "000003": {"multiplier": None, "score": None, "ranking": None}}
+        y = extras.merge_vbp_years(seed, saved, cur, 2027)
+        self.assertEqual(y["2026"], {"000001": 0.985, "000002": 0.97})          # saved state wins over the seed
+        self.assertEqual(y["2027"], {"000001": 0.99})                            # no multiplier, not stored
+        self.assertEqual(extras.vbp_series(y, "000001"), [[2025, 0.98], [2026, 0.985], [2027, 0.99]])
+        self.assertEqual(extras.vbp_series(y, "000002"), [[2025, 0.99], [2026, 0.97]])
+        self.assertEqual(extras.vbp_series(y, "999999"), [])
+        many = {str(k): {"000001": 1.0} for k in range(2010, 2030)}
+        self.assertEqual(len(extras.merge_vbp_years(many, None, None, None)), extras.MAX_VBP_YEARS)
+
     def test_owner_index(self):
         rows = [{CCN: "000002", "Owner Name": "SMITH, A", "Owner Type": "Individual", "Ownership Percentage": "5%",
                  "Role played by Owner or Manager in Facility": "DIRECT", "Association Date": "since 02/14/2020"},

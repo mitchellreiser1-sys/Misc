@@ -224,6 +224,13 @@ def main(argv=None):
         snap = history.snapshot(data["provider"], data["health_def"], data["penalties"])
         results.append(validate.check_history_seed(snap, hist["snapshots"].get(date)))
         history.add_release(hist, date, snap)
+        # Incentive payment multipliers by fiscal year, kept so a facility's
+        # multiplier can be compared with the year before. Prior years come from
+        # the saved state, backed by the seed built from CMS's archives.
+        vbp_years = extras.merge_vbp_years(extras.load_vbp_seed(os.path.join(HERE, "seed", "vbp_history.json.gz")), hist.get("vbp"),
+                                           extra.get("vbp"), extra.get("vbp_fy"))
+        hist["vbp"] = vbp_years
+        extra["vbp_years"] = vbp_years
         extra["history"] = hist
         prev_date = history.previous_date(hist, date)
         if prev_date:

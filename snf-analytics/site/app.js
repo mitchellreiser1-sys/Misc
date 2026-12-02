@@ -577,14 +577,26 @@
 
     /* value-based purchasing */
     if (S.lookups.vbp_fy) {
-      var vb = f.vbp, fy = S.lookups.vbp_fy;
-      h += '<div class="sect"><span>Medicare value-based purchasing <span class="muted" style="font-weight:400">· fiscal year ' + fy + '</span></span></div>' +
-        (vb ? '<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">' +
-          '<div class="tile"><div class="k">Incentive payment multiplier</div><div class="v">' + (vb.multiplier == null ? NA : vb.multiplier.toFixed(4)) + '</div><div class="s">' + (vb.multiplier == null ? '' : vb.multiplier > 1 ? 'Above 1.0: Medicare Part A rates are increased by ' + ((vb.multiplier - 1) * 100).toFixed(2) + '%' : vb.multiplier === 1 ? 'Exactly 1.0: no net change to Medicare Part A rates' : 'Below 1.0: Medicare Part A rates are reduced by ' + ((1 - vb.multiplier) * 100).toFixed(2) + '%') + '</div></div>' +
+      var vb = f.vbp, fy = S.lookups.vbp_fy, VY = f.vbp_years || [], med = S.lookups.vbp_median;
+      var pctOff = function (m) { return m > 1 ? ((m - 1) * 100).toFixed(2) + '% above' : m === 1 ? 'equal to' : ((1 - m) * 100).toFixed(2) + '% below'; };
+      var prior = null;
+      VY.forEach(function (y) { if (y[0] === fy - 1) prior = y[1]; });
+      var eff = vb && vb.multiplier != null && prior != null ? (vb.multiplier / prior - 1) * 100 : null;
+      var effTxt = function (e) { var r = Math.round(e * 100) / 100; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(2) + '%'; };
+      h += '<div class="sect"><span>Medicare value-based purchasing <span class="muted" style="font-weight:400">· fiscal year ' + fy + ' (October ' + (fy - 1) + ' to September ' + fy + ')</span></span></div>' +
+        (vb ? '<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">' +
+          '<div class="tile"><div class="k">Change from FY ' + (fy - 1) + '</div><div class="v"' + (eff == null ? '' : ' style="color:var(--' + (eff > 0 ? 'good' : eff < 0 ? 'bad' : 'ink') + ')"') + '>' + (eff == null ? NA : effTxt(eff)) + '</div><div class="s">' +
+            (eff == null ? 'This facility has no FY ' + (fy - 1) + ' multiplier to compare with.' : 'Multiplier went from ' + prior.toFixed(4) + ' to ' + vb.multiplier.toFixed(4) + '. This is the program\'s effect on the Medicare Part A rate compared with last year, before CMS\'s annual rate update.') + '</div></div>' +
+          '<div class="tile"><div class="k">Incentive payment multiplier</div><div class="v">' + (vb.multiplier == null ? NA : vb.multiplier.toFixed(4)) + '</div><div class="s">' + (vb.multiplier == null ? '' : 'Part A payments are ' + pctOff(vb.multiplier) + ' the rate with no program.' + (med ? ' The typical facility is ' + pctOff(med) + '.' : '')) + '</div></div>' +
           '<div class="tile"><div class="k">Performance score</div><div class="v">' + fmt(vb.score, 1) + '</div><div class="s">Out of 100</div></div>' +
           '<div class="tile"><div class="k">National ranking</div><div class="v">' + fmt(vb.ranking, 0) + '</div><div class="s">1 is the best performer</div></div></div>' :
           '<div class="card"><p style="margin:0">This facility is not in the CMS value-based purchasing file for fiscal year ' + fy + '.</p></div>') +
-        '<p class="src" style="margin-top:-6px">Source: CMS FY ' + fy + ' SNF VBP Facility-Level Dataset. The multiplier is applied to the facility\'s Medicare Part A payments for the fiscal year.</p>';
+        (VY.length > 1 ? '<div class="card" style="padding:6px 8px"><div class="scroll"><table class="cards"><thead><tr><th>Fiscal year</th><th class="n">Incentive payment multiplier</th><th class="n">Against the rate with no program</th><th class="n">Program effect on the rate from the year before</th></tr></thead><tbody>' +
+          VY.slice().reverse().map(function (y, k, arr) {
+            var before = arr[k + 1] && arr[k + 1][0] === y[0] - 1 ? arr[k + 1][1] : null, e = before == null ? null : (y[1] / before - 1) * 100;
+            return '<tr><td>FY ' + y[0] + '</td><td class="n strong">' + y[1].toFixed(4) + '</td><td class="n">' + effTxt((y[1] - 1) * 100) + '</td><td class="n">' + (e == null ? '<span class="na">No prior year</span>' : '<span class="dir ' + (e > 0 ? 'good' : e < 0 ? 'bad' : '') + '">' + effTxt(e) + '</span>') + '</td></tr>';
+          }).join('') + '</tbody></table></div></div>' : '') +
+        '<p class="src" style="margin-top:-6px">Source: CMS SNF VBP Facility-Level Datasets, FY ' + (VY.length ? VY[0][0] : fy) + ' to FY ' + fy + '. CMS withholds 2% of Medicare Part A payments and pays a portion back based on performance; the multiplier is the net result. The year-over-year figure is this year\'s multiplier divided by last year\'s. It covers traditional Medicare Part A only, not Medicare Advantage or Medicaid, and it does not include the annual rate update CMS applies to every facility.' + (VY.some(function (y) { return y[0] === 2023; }) ? ' In FY 2023 CMS gave every facility the same multiplier.' : '') + '</p>';
     }
 
     /* penalties */
@@ -1260,6 +1272,7 @@
       ['Regulatory screening score (not a CMS figure)', f.risk.score], ['Screening score risk tier', f.risk.tier], ['Screening score national percentile', f.risk.pct_us], ['Screening score state percentile', f.risk.pct_state]
     ];
     if (f.pbj) summary.push(['Contract staff share of nurse hours (derived, ' + L.pbj.quarter + ')', Math.round(f.pbj.contract_share * 10000) / 10000], ['Days with no RN hours reported (' + L.pbj.quarter + ')', f.pbj.zero_rn_days]);
+    (f.vbp_years || []).forEach(function (y) { if (y[0] !== L.vbp_fy) summary.push(['FY ' + y[0] + ' VBP incentive payment multiplier', y[1]]); });
     if (f.vbp) summary.push(['FY ' + L.vbp_fy + ' VBP incentive payment multiplier', f.vbp.multiplier], ['FY ' + L.vbp_fy + ' VBP performance score', f.vbp.score], ['FY ' + L.vbp_fy + ' VBP national ranking', f.vbp.ranking]);
     var sheets = [{ name: 'Summary', title: who, noFilter: true, boldFirst: true, columns: [{ header: 'Item', width: 52 }, { header: 'Value', width: 46, wrap: true }], rows: summary }];
     sheets.push({ name: 'Screening score', title: who + ': regulatory screening score ' + f.risk.score + ' of 100 (' + f.risk.tier + ')', note: 'A Bravo screening aid for regulatory risk, not a CMS figure.', noFilter: true,

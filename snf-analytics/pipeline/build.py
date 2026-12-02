@@ -242,6 +242,7 @@ def build(data, meta, results, site_src, out_dir, built_at, pipeline_version, ex
                     "pos": extras.band_position(num(p["Total Weighted Health Survey Score"]), thresholds)} if thresholds else None,
             "pbj": pm,
             "vbp": vbp.get(ccn) if vbp else None,
+            "vbp_years": extras.vbp_series(extra.get("vbp_years") or {}, ccn),
             "risk": {"score": rscore, "parts": rparts, "tier": risk_mod.tier(rscore, sff_code),
                      "tier_by_status": risk_mod.tier_set_by_status(rscore, sff_code),
                      "survey_pct": round(100 * survey_share[weighted]) if weighted is not None else None},
@@ -327,6 +328,7 @@ def build(data, meta, results, site_src, out_dir, built_at, pipeline_version, ex
                      "us_percentiles": us_pct, "validation": _risk_validation(site_src)},
             "pbj": {"quarter": extra.get("pbj_quarter"), "period": extra.get("pbj_period")} if pbj else None,
             "vbp_fy": extra.get("vbp_fy"),
+            "vbp_median": (lambda v: (sorted(v)[len(v) // 2] if v else None))([m["multiplier"] for m in (vbp or {}).values() if m.get("multiplier") is not None]),
             "history_releases": len(history_mod.dates(hist)) if hist else 0,
             "history_first": history_mod.dates(hist)[0] if hist and history_mod.dates(hist) else None})
     with open(os.path.join(out_dir, "data", "manifest.json"), "w", encoding="utf-8") as f:
