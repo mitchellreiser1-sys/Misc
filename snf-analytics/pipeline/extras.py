@@ -280,7 +280,7 @@ def chow_list(providers, ownership_rows, release_date):
         ordered = sorted(best, key=lambda n: (best[n][0], n))
         for n in ordered:
             tally[(n, best[n][1])].add(ccn)
-        items.append([ccn, date, [[n, best[n][1], best[n][2]] for n in ordered[:8]], len(ordered)])
+        items.append([ccn, date, [[n, best[n][1], best[n][2]] for n in ordered[:80]], len(ordered)])
     items.sort(key=lambda x: (x[1] == "", x[1]), reverse=False)
     items.sort(key=lambda x: x[1], reverse=True)
     names = sorted(([n, t, len(c)] for (n, t), c in tally.items() if len(c) > 1), key=lambda x: (-x[2], x[0]))[:60]
