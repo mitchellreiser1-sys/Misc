@@ -74,7 +74,7 @@ class Extras(unittest.TestCase):
         self.assertEqual([n[0] for n in first[2]], ["NEWCO LLC", "SMITH, A"])                      # organizations with ownership first
         self.assertEqual(first[2][1][2], "5% OR GREATER INDIRECT OWNERSHIP INTEREST")              # a name's strongest role
         self.assertEqual([i for i in out["items"] if i[0] == "000004"][0][1:], ["", [], 0])
-        self.assertEqual(out["names"], [["NEWCO LLC", "O", 2]])                                    # only flagged facilities count
+        self.assertEqual(out["names"], [["NEWCO LLC", "O", 2], ["SMITH, A", "I", 1]])              # every name; only flagged facilities count
 
     def test_vbp_years(self):
         seed = {"2025": {"000001": 0.98, "000002": 0.99}, "2026": {"000001": 0.981}}

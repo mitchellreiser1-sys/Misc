@@ -81,6 +81,27 @@ class Gates(unittest.TestCase):
         self.assertEqual(validate.check_provider_count(rows, 16000)["status"], "fail")
         self.assertEqual(validate.check_provider_count(rows[:100], None)["status"], "fail")
 
+    def test_unexpected_file_shape_stops_cleanly(self):
+        from pipeline.sources import DATASETS
+        headers = {k: list(v["required"]) for k, v in DATASETS.items()}
+        meta = {k: {"modified": "2026-01-01"} for k in DATASETS}
+        data = {k: [] for k in DATASETS}
+        data["provider"] = [{"State": "AL"}]          # a facility row with almost every field missing
+        results = validate.run_all(headers, meta, data)
+        self.assertFalse(validate.passed(results))
+        self.assertTrue(any("could not be completed" in r["detail"] for r in results))
+
+    def test_loader_ignores_blank_rows_and_fills_short_ones(self):
+        import tempfile, os
+        from pipeline import run
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "x.csv")
+            with open(p, "w", newline="") as f:
+                f.write("a,b,c\r\n1,2,3\r\n,,\r\n4,5\r\n6,7,8,9\r\n")
+            head, rows = run.load(p)
+        self.assertEqual(head, ["a", "b", "c"])
+        self.assertEqual(rows, [{"a": "1", "b": "2", "c": "3"}, {"a": "4", "b": "5", "c": ""}, {"a": "6", "b": "7", "c": "8"}])
+
     def test_average_gate(self):
         rows = [provider(**{"Overall Rating": "2"}), provider(**{CCN: "000002", "Overall Rating": "3"})]
         avg = [{"State or Nation": "AL", "Overall Rating": "2.5"}, {"State or Nation": "NATION", "Overall Rating": "2.5"}]

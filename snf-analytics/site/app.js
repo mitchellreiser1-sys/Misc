@@ -1843,6 +1843,7 @@
       var chainRows = Object.keys(chains).map(function (c) { return [c, chains[c].n, chains[c].id]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0]); });
       var mk = Object.keys(months).sort(), mmax = Math.max.apply(null, mk.map(function (k) { return months[k]; }).concat([1]));
       var undated = all.filter(function (x) { return !x.date; }).length;
+      var latest = all.reduce(function (a, x) { return x.date > a ? x.date : a; }, '');
       var stateRows = Object.keys(states).map(function (k) { return [k, states[k]]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0]); });
       var who = function (x, lim) {
         if (!x.names.length) return '<span class="na">Not reported</span>';
@@ -1850,13 +1851,23 @@
       };
       var pick = function (kind, value, label) { return '<button class="linkbtn" data-pick="' + kind + '" data-value="' + esc(value) + '">' + esc(label) + '</button>'; };
       var nameList = function () {
-        var rows = C.names.filter(function (n) { return F.people || n[1] === 'O'; });
-        return rows.length ? '<div class="scroll tall chsum" style="max-height:330px"><table><thead><tr><th>Name on the ownership records</th><th>Type</th><th class="n">Changes</th></tr></thead><tbody>' + rows.map(function (n) {
+        var want = (F.nq || '').toLowerCase().split(/\s+/).filter(Boolean);
+        var rows = C.names.filter(function (n) { return (F.people || want.length || n[1] === 'O') && want.every(function (t) { return n[0].toLowerCase().indexOf(t) !== -1; }); });
+        return '<p class="muted small" style="margin:0 0 6px">' + rows.length.toLocaleString() + ' of ' + C.names.length.toLocaleString() + ' names' + (want.length ? ' match' : F.people ? '' : ' (companies)') + '</p>' + (rows.length ? '<div class="scroll tall chsum" style="max-height:330px"><table><thead><tr><th>Name on the ownership records</th><th>Type</th><th class="n">Changes</th></tr></thead><tbody>' + rows.map(function (n) {
           return '<tr><td>' + pick('name', n[0], n[0]) + '</td><td>' + (n[1] === 'O' ? 'Company' : 'Person') + '</td><td class="n strong">' + n[2] + '</td></tr>';
-        }).join('') + '</tbody></table></div>' : '<p class="muted" style="margin:0">No ' + (F.people ? 'name' : 'company') + ' appears on more than one change.</p>';
+        }).join('') + '</tbody></table></div>' : '<p class="muted" style="margin:0">No name on these ownership changes matches. A person or company appears here only if CMS lists them as taking a role on the change date at a facility CMS has flagged.</p>');
+      };
+      var chainList = function () {
+        var want = (F.cq || '').toLowerCase().split(/\s+/).filter(Boolean);
+        var rows = chainRows.filter(function (c) { return want.every(function (t) { return c[0].toLowerCase().indexOf(t) !== -1; }); });
+        return rows.length ? '<div class="scroll tall chsum" style="max-height:330px"><table><thead><tr><th>Operator</th><th class="n">Changes</th><th class="n">Facilities it runs</th></tr></thead><tbody>' + rows.map(function (c) {
+          return '<tr><td>' + pick('chain', c[0], c[0]) + '</td><td class="n strong">' + c[1] + '</td><td class="n">' + (chainTotal[c[0]] || '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="muted" style="margin:0">' + (chainRows.length ? 'No operator on this list matches.' : 'None of these facilities is in a CMS chain.') + '</p>';
       };
       app.innerHTML = printHead('Ownership changes') + '<div class="phead"><div><h1>Ownership changes</h1><div class="sub">' + all.length + ' facilities CMS flags as having changed ownership in the last 12 months · CMS data as of ' + fdate(S.manifest.processing_date) + '</div></div>' +
         '<div class="controls"><button id="copen" class="primary">Open as portfolio</button><button id="cxlsx">Download Excel</button><button onclick="window.print()">Print / PDF</button></div></div>' +
+        '<div class="callout"><strong>This list runs several months behind.</strong> ' + (latest ? 'The most recent change on file took effect ' + fdate(latest) + '. ' : '') +
+          'New ownership records take months to reach CMS\'s public files, and CMS updates this flag only a few times a year, so a recent sale may not appear yet.</div>' +
         '<p class="muted small noprint" style="margin:-6px 0 14px">Select any month, state, chain, or name below to see just those changes in the list at the bottom.</p>' +
         '<div class="grid2"><div class="card"><h2>When the changes took effect</h2>' + (mk.length ? '<table class="tiertable"><tbody>' + mk.slice().reverse().map(function (k) {
           return '<tr><td style="white-space:nowrap">' + pick('month', k, monthLabel(k + '-01')) + '</td><td class="n strong">' + months[k] + '</td><td style="width:60%"><div class="tbar"><i style="width:' + (100 * months[k] / mmax).toFixed(1) + '%;background:var(--meter)"></i></div></td></tr>';
@@ -1865,12 +1876,10 @@
         '<p class="src printonly" style="margin:-6px 0 0">State, operator, and name lists show the top 10 in print. The full lists are on screen and in the Excel download.</p>' +
         '<div class="sect"><span>Who is buying <span class="muted" style="font-weight:400">· two ways of looking at the same changes</span></span></div><div class="grid2">' +
         '<div class="card"><h2>Operators (CMS chains)</h2><p class="muted small" style="margin:-6px 0 10px">The simplest answer to who is active. A chain is CMS\'s name for a group of facilities run by the same operator. This counts the changed facilities that are in each chain today.</p>' +
-        (chainRows.length ? '<div class="scroll tall chsum" style="max-height:330px"><table><thead><tr><th>Operator</th><th class="n">Changes</th><th class="n">Facilities it runs</th></tr></thead><tbody>' + chainRows.map(function (c) {
-          return '<tr><td>' + pick('chain', c[0], c[0]) + '</td><td class="n strong">' + c[1] + '</td><td class="n">' + (chainTotal[c[0]] || '') + '</td></tr>';
-        }).join('') + '</tbody></table></div>' : '<p class="muted" style="margin:0">None of these facilities is in a CMS chain.</p>') +
+        '<div class="controls noprint" style="margin:0 0 8px"><input id="chcq" type="search" placeholder="Search operators" value="' + esc(F.cq || '') + '" style="min-width:0"></div><div id="chchains">' + chainList() + '</div>' +
         '<p class="muted small" style="margin:10px 0 0">' + all.filter(function (x) { return !x.r[IX.chain]; }).length + ' of the ' + all.length + ' changed facilities are not in any CMS chain, so they do not appear here.</p></div>' +
-        '<div class="card"><h2>Names on the paperwork</h2><p class="muted small" style="margin:-6px 0 10px">The legal detail behind each change: the companies' + (F.people ? ' and people' : '') + ' CMS lists as taking an ownership or management role on the change date. One deal lists many names (holding companies, trusts, consultants), so a single change is counted under each of them. Use this to trace buyers that are not in a chain.</p>' +
-        '<div class="controls noprint" style="margin:0 0 8px"><button id="chpeople">' + (F.people ? 'Show companies only' : 'Also show people') + '</button></div><div id="chnames">' + nameList() + '</div></div></div>' +
+        '<div class="card"><h2>Names on the paperwork</h2><p class="muted small" style="margin:-6px 0 10px">The legal detail behind each change: every company and person CMS lists as taking an ownership or management role on the change date. Companies show first; search finds anyone. One deal lists many names (holding companies, trusts, consultants), so a single change is counted under each of them. Use this to trace buyers that are not in a chain.</p>' +
+        '<div class="controls noprint" style="margin:0 0 8px"><input id="chnq" type="search" placeholder="Search every name, company or person" value="' + esc(F.nq || '') + '" style="min-width:0"><button id="chpeople">' + (F.people ? 'Show companies only' : 'Also show people') + '</button></div><div id="chnames">' + nameList() + '</div></div></div>' +
         '<div class="sect noprint"><span>Map</span></div><div class="card noprint"><div class="controls" style="margin:0"><button id="chowmapbtn">' + (S.chowMap ? 'Hide map' : 'Show map') + '</button>' + mapLegend() + '</div><div id="chowmap" class="pmap"></div></div>' +
         '<div class="sect" id="chowlist"><span>Ownership changes <span class="muted" style="font-weight:400">· most recent first</span></span></div>' +
         '<div class="card" style="padding:6px 8px"><div class="controls noprint" style="padding:8px 6px 4px;margin:0"><input id="chq" type="search" placeholder="Filter by facility, city, chain, or owner name" value="' + esc(F.q) + '"><select id="chst" aria-label="State"><option value="">All states</option>' +
@@ -1927,6 +1936,8 @@
         F.people = !F.people; this.textContent = F.people ? 'Show companies only' : 'Also show people';
         var box = document.getElementById('chnames'); box.innerHTML = nameList(); wirePicks(box); draw();
       });
+      document.getElementById('chnq').addEventListener('input', function () { F.nq = this.value; var box = document.getElementById('chnames'); box.innerHTML = nameList(); wirePicks(box); draw(); });
+      document.getElementById('chcq').addEventListener('input', function () { F.cq = this.value; var box = document.getElementById('chchains'); box.innerHTML = chainList(); wirePicks(box); draw(); });
       document.getElementById('copen').addEventListener('click', function () { location.hash = '#/p/' + shown.slice(0, 300).map(function (x) { return x.r[0]; }).join(','); });
       document.getElementById('chowmapbtn').addEventListener('click', function () { S.chowMap = !S.chowMap; renderChow(); });
       document.getElementById('cxlsx').addEventListener('click', function () {
@@ -1937,7 +1948,10 @@
           { name: 'Operators', title: 'Ownership changes by operator (the CMS chain the facility is in now)',
             columns: [{ header: 'Operator', width: 50 }, { header: 'Ownership changes', width: 12, fmt: '0' }, { header: 'Facilities it runs', width: 12, fmt: '0' }],
             rows: chainRows.map(function (c) { return [c[0], c[1], chainTotal[c[0]] || null]; }) },
-          { name: 'Names on the paperwork', title: 'Companies and people named on more than one ownership change',
+          { name: 'Every name by facility', title: 'Each company and person CMS lists as taking a role on the change date, one row per facility and name',
+            columns: [{ header: 'Change date', width: 14 }, { header: 'CCN', width: 9 }, { header: 'Facility', width: 44 }, { header: 'State', width: 7 }, { header: 'Name', width: 50 }, { header: 'Type', width: 12 }, { header: 'Role (the strongest one reported)', width: 48 }],
+            rows: [].concat.apply([], shown.map(function (x) { return x.names.map(function (n) { return [x.date, x.r[0], x.r[IX.name], x.r[IX.state], n[0], n[1] === 'O' ? 'Company' : 'Person', n[2]]; }); })) },
+          { name: 'Names on the paperwork', title: 'Every company and person CMS lists as taking a role on the change date, with the number of ownership changes',
             columns: [{ header: 'Name', width: 50 }, { header: 'Type', width: 14 }, { header: 'Ownership changes', width: 12, fmt: '0' }],
             rows: C.names.map(function (n) { return [n[0], n[1] === 'O' ? 'Company' : 'Person', n[2]]; }) }
         ], this);

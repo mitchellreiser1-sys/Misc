@@ -76,7 +76,7 @@ def check_release_consistency(meta, data):
     dates = set()
     for key, rows in data.items():
         # one CMS file writes the date as 20261001, the rest as 2026-10-01
-        dates |= {r["Processing Date"].replace("-", "") for r in rows if "Processing Date" in r}
+        dates |= {r["Processing Date"].replace("-", "") for r in rows if r.get("Processing Date")}
     ok = len(mods) == 1 and len(dates) == 1
     detail = f"CMS release dates: {sorted(mods)}; processing dates in files: {sorted(d[:4] + "-" + d[4:6] + "-" + d[6:] for d in dates)}."
     return _result("release", "All files come from the same CMS release", "gate", ok, detail)
@@ -345,15 +345,24 @@ def run_all(headers, meta, data, previous_manifest=None):
     if results[0]["status"] == "fail":
         return results  # nothing else can be trusted if the layout changed
     prev_count = (previous_manifest or {}).get("facility_count")
-    results.append(check_release_consistency(meta, data))
-    results.append(check_provider_count(data["provider"], prev_count))
-    results.append(check_orphans(data))
-    results.extend(check_averages(data["provider"], data["averages"]))
-    results.append(check_star_rebuild(data["provider"]))
-    results.append(check_weighted_score(data["provider"]))
-    results.append(check_penalties(data["provider"], data["penalties"]))
-    results.append(check_chain_rollups(data["provider"]))
-    results.append(check_cycle1_counts(data["provider"], data["health_def"]))
+    checks = [
+        ("release", "All files come from the same CMS release", lambda: check_release_consistency(meta, data)),
+        ("count", "Facility count is plausible and CCNs are unique", lambda: check_provider_count(data["provider"], prev_count)),
+        ("orphans", "Detail files tie to the facility list", lambda: check_orphans(data)),
+        ("averages", "State and national averages tie to CMS", lambda: check_averages(data["provider"], data["averages"])),
+        ("stars", "Overall star ratings rebuild to the published value", lambda: check_star_rebuild(data["provider"])),
+        ("weighted", "Weighted health survey scores tie to cycle scores", lambda: check_weighted_score(data["provider"])),
+        ("penalties", "Penalty detail ties to facility penalty totals", lambda: check_penalties(data["provider"], data["penalties"])),
+        ("chains", "Portfolio rollup method ties to CMS chain averages", lambda: check_chain_rollups(data["provider"])),
+        ("cycle1", "Cycle 1 deficiency counts versus the deficiency detail (informational)", lambda: check_cycle1_counts(data["provider"], data["health_def"])),
+    ]
+    for cid, name, run in checks:
+        try:
+            out = run()
+        except Exception as e:   # a file CMS has never shaped this way: stop the release with a clear reason
+            out = _result(cid, name, "gate", False, f"This check could not be completed ({type(e).__name__}: {e}). "
+                          "The file is in a form the pipeline has not seen, so the release is held until it is reviewed.")
+        results.extend(out if isinstance(out, list) else [out])
     return results
 
 

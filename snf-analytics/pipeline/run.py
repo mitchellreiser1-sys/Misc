@@ -119,8 +119,12 @@ def fetch_supplementary(kind, finder, raw, supp):
 
 def load(path):
     with open(path, encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
-        rows = list(reader)
+        reader = csv.DictReader(f, restval="")
+        rows = []
+        for row in reader:
+            row.pop(None, None)                      # cells beyond the header
+            if any((v or "").strip() for v in row.values()):
+                rows.append(row)                     # a row of nothing but blanks is not a record
         return reader.fieldnames or [], rows
 
 
