@@ -1591,18 +1591,33 @@
     if (!el || !me) return;
     var mode = S.peerMode || '10', hasXY = me[IX.lat] != null && me[IX.lon] != null;
     if (!hasXY && mode !== 'county') mode = 'county';
-    var peers = S.index.filter(function (r) { return r[0] !== ccn; }).map(function (r) {
+    var others = S.index.filter(function (r) { return r[0] !== ccn; }).map(function (r) {
       var d = hasXY && r[IX.lat] != null && r[IX.lon] != null ? milesBetween([me[IX.lat], me[IX.lon]], [r[IX.lat], r[IX.lon]]) : null;
       return { r: r, d: d };
-    }).filter(function (p) {
-      return mode === 'county' ? p.r[IX.state] === me[IX.state] && p.r[IX.county] === me[IX.county] : p.d != null && p.d <= +mode;
-    }).sort(function (a, b) { return (a.d == null ? 1e9 : a.d) - (b.d == null ? 1e9 : b.d) || a.r[IX.name].localeCompare(b.r[IX.name]); });
+    });
+    var inScope = function (m) { return function (p) { return m === 'county' ? p.r[IX.state] === me[IX.state] && p.r[IX.county] === me[IX.county] : p.d != null && p.d <= +m; }; };
+    /* Market occupancy for each area: total residents divided by total certified beds across the other
+       facilities that report both. Larger facilities count for more, unlike the median in the table. */
+    var myOcc = pval(me, 'occ');
+    var market = [['10', 'Within 10 miles'], ['25', 'Within 25 miles'], ['county', (me[IX.county] || 'Same') + ' County']].map(function (m) {
+      var list = !hasXY && m[0] !== 'county' ? [] : others.filter(inScope(m[0])).filter(function (p) { return p.r[IX.beds] && p.r[IX.residents] != null; });
+      var beds = list.reduce(function (a, p) { return a + p.r[IX.beds]; }, 0), res = list.reduce(function (a, p) { return a + p.r[IX.residents]; }, 0);
+      return { key: m[0], label: m[1], n: list.length, beds: beds, res: res, occ: beds ? res / beds : null };
+    });
+    var marketHtml = '<div class="mkt">' + market.map(function (k) {
+      var gap = k.occ == null || myOcc == null ? null : (myOcc - k.occ) * 100;
+      return '<button class="mktcard' + (mode === k.key ? ' on' : '') + '" data-peer="' + k.key + '"' + (!hasXY && k.key !== 'county' ? ' disabled' : '') + ' aria-pressed="' + (mode === k.key) + '">' +
+        '<span class="k">Market occupancy · ' + esc(k.label) + '</span><span class="v">' + (k.occ == null ? 'Not available' : fmt(k.occ * 100, 1) + '%') + '</span>' +
+        '<span class="s">' + (k.n ? k.n + (k.n === 1 ? ' other facility' : ' other facilities') + ' · ' + fmt(k.res, 0) + ' residents in ' + fmt(k.beds, 0) + ' beds' : 'No other facility reports beds and residents') + '</span>' +
+        '<span class="s strong">' + (gap == null ? '&nbsp;' : 'This facility at ' + fmt(myOcc * 100, 1) + '% is ' + (Math.abs(gap) < 0.05 ? 'in line with the market' : fmt(Math.abs(gap), 1) + ' points ' + (gap > 0 ? 'above' : 'below') + ' the market')) + '</span></button>';
+    }).join('') + '</div>';
+    var peers = others.filter(inScope(mode)).sort(function (a, b) { return (a.d == null ? 1e9 : a.d) - (b.d == null ? 1e9 : b.d) || a.r[IX.name].localeCompare(b.r[IX.name]); });
     var where = mode === 'county' ? 'in ' + esc(me[IX.county] || 'the same') + ' County, ' + esc(me[IX.state]) : 'within ' + mode + ' miles';
     var show = function (v, c) { return v == null ? NA : c[2] === 'p' ? fmt(v * 100, 1) + '%' : fmt(v, c[2]); };
     var h = '<div class="controls" style="margin-bottom:14px">' + [['10', 'Within 10 miles'], ['25', 'Within 25 miles'], ['county', 'Same county']].map(function (m) {
       return '<button data-peer="' + m[0] + '" aria-pressed="' + (mode === m[0]) + '"' + (!hasXY && m[0] !== 'county' ? ' disabled' : '') + ' class="' + (mode === m[0] ? 'primary' : '') + '">' + m[1] + '</button>';
     }).join('') + '<span class="muted small">' + peers.length + (peers.length === 1 ? ' other facility ' : ' other facilities ') + where + '</span>' +
-      (peers.length ? '<span style="flex:1"></span><a class="btn" href="#/p/' + [ccn].concat(peers.slice(0, 200).map(function (p) { return p.r[0]; })).join(',') + '">Open as portfolio</a>' : '') + '</div>';
+      (peers.length ? '<span style="flex:1"></span><a class="btn" href="#/p/' + [ccn].concat(peers.slice(0, 200).map(function (p) { return p.r[0]; })).join(',') + '">Open as portfolio</a>' : '') + '</div>' + marketHtml;
     if (!peers.length) { el.innerHTML = h + '<p class="muted" style="margin:0">CMS lists no other nursing home ' + where + '.</p>'; wirePeers(ccn); return; }
     h += '<div class="scroll"><table class="cards"><thead><tr><th>Measure</th><th class="n">This facility</th><th class="n">Nearby median</th><th class="n">Rank</th><th>Position</th></tr></thead><tbody>' + PEER_METRICS.map(function (c) {
       var mine = pval(me, c[1]), others = peers.map(function (p) { return pval(p.r, c[1]); }).filter(function (v) { return v != null; });
@@ -1617,7 +1632,7 @@
         return '<tr><td>' + nameCell(r) + '</td><td class="n">' + (p.d == null ? NA : fmt(p.d, 1)) + '</td><td class="n">' + fmt(r[IX.beds], 0) + '</td><td class="n">' + (o == null ? NA : fmt(o * 100, 1) + '%') + '</td><td class="n">' + st(r[IX.overall]) + '</td><td class="n">' + st(r[IX.health]) + '</td><td class="n">' + st(r[IX.staffing]) + '</td><td class="n">' + st(r[IX.qm]) + '</td><td class="n">' + fmt(r[IX.risk], 0) + '</td></tr>';
       }).join('') + '</tbody></table></div></details>' +
       '<div class="noprint" style="margin-top:14px"><div class="controls" style="margin:0"><button id="peermapbtn">' + (S.peerMap ? 'Hide map' : 'Show map') + '</button>' + mapLegend(true) + '</div><div id="peermap" class="pmap"></div></div>' +
-      '<p class="src">Distance is a straight line between the coordinates CMS publishes, not driving distance. Rank 1 is the best of this facility and the nearby facilities that report the measure. The median covers the nearby facilities only. This is not a market study.</p>';
+      '<p class="src">Distance is a straight line between the coordinates CMS publishes, not driving distance. Rank 1 is the best of this facility and the nearby facilities that report the measure. The median covers the nearby facilities only. Market occupancy is derived: total average residents divided by total certified beds across the other facilities in the area that report both, so it excludes this facility and larger facilities count for more. This is not a market study.</p>';
     el.innerHTML = h;
     labelCells(el);
     wirePeers(ccn);
