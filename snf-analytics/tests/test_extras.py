@@ -706,6 +706,37 @@ class OwnershipMatching(unittest.TestCase):
         self.assertNotIn("contradicted", state4[tag])
         self.assertEqual((counts["supported"], counts["kept_from_cache"]), (8, 0))
 
+    def test_an_incomplete_enrollment_address_is_judged_on_the_parts_it_has(self):
+        seed = self.link()[1]
+        tag = "475020B|2024-12-18"
+        def saved_for_next(state):
+            x = dict(seed); x.update({k: v for k, v in state.items() if "buyer" in v}); return x
+        contradicting = {"blank street, another city and ZIP": ("", "MONTPELIER", "VT", "05602"),
+                         "street with no house number, another city and ZIP": ("HOSPITALITY DR", "MONTPELIER", "VT", "05602"),
+                         "blank street, another city, state and ZIP": ("", "CONCORD", "NH", "03301"),
+                         "blank street, another state only": ("", "BARRE", "NH", "05641")}
+        for name, (a, ci, st, z) in contradicting.items():
+            rows = [{"ENROLLMENT ID": i, "CCN": c, "ADDRESS LINE 1": ad, "CITY": cy, "STATE": s_, "ZIP CODE": zp} for i, c, ad, cy, s_, zp in self.ENROLL if i != "E1"]
+            rows.append({"ENROLLMENT ID": "E1", "CCN": "475020B", "ADDRESS LINE 1": a, "CITY": ci, "STATE": st, "ZIP CODE": z})
+            out, state, counts = self.link(enroll=extras.read_enrollments(rows), saved=seed)
+            self.assertNotIn("475020", out, name)
+            self.assertEqual((counts["supported"], counts["possible"]), (7, 1), name)
+            self.assertEqual(state[tag]["contradicted"], "2026-11-01", name)          # set aside ...
+            out, _, counts = self.link(enroll=None, saved=saved_for_next(state))     # ... and stays set aside in a later outage
+            self.assertNotIn("475020", out, name)
+            self.assertIn("was set aside in the release of 2026-11-01", out["475020B"][0][10], name)
+        self.assertIn("enrollment address has no house number or street and the city and ZIP code differ", self.link(
+            enroll=self.enrollment_for_berlin("", "MONTPELIER", "05602"), saved=seed)[0]["475020B"][0][10])
+        # nothing contradicts the saved match: a blank address, or an incomplete one with a single difference
+        for name, (a, ci, z) in {"blank address": ("", "", ""), "blank street, same city and ZIP": ("", "BARRE", "05641"),
+                                 "no house number, ZIP only differs": ("HOSPITALITY DR", "BARRE", "05602")}.items():
+            out, state, counts = self.link(enroll=self.enrollment_for_berlin(a, ci, z), saved=seed)
+            self.assertIn("as validated in the release of 2026-11-01", out["475020"][0][9], name)
+            self.assertNotIn("contradicted", state[tag], name)
+            # but an incomplete address never creates a new match
+            out, _, counts = self.link(enroll=self.enrollment_for_berlin(a, ci, z))
+            self.assertNotIn("475020", out, name)
+
     def test_a_saved_match_is_dropped_when_cms_revises_the_transaction(self):
         _, links, _ = self.link()
         saved = links["475020B|2024-12-18"]
@@ -762,7 +793,11 @@ class OwnershipMatching(unittest.TestCase):
         self.assertEqual(extras.compare_addresses(A("98 Hospitality Dr.", "Barre", "VT", "05641"), A("98 HOSPITALITY DRIVE", "BARRE", "VT", "05641-5360")), ("full", []))
         self.assertEqual(extras.compare_addresses(A("98 HOSPITALITY DR", "BARRE", "VT", "05641"), A("99 HOSPITALITY DR", "BARRE", "VT", "05641"))[0], "different")
         self.assertEqual(extras.compare_addresses(A("98 HOSPITALITY DR", "BARRE", "VT", "05641"), A("98 MAIN ST", "BARRE", "VT", "05641"))[0], "different")
-        self.assertEqual(extras.compare_addresses(A("PO BOX 12", "BARRE", "VT", "05641"), A("98 MAIN ST", "BARRE", "VT", "05641"))[0], None)
+        # no house number or no street: cannot confirm a match, but what is there is still compared
+        self.assertEqual(extras.compare_addresses(A("PO BOX 12", "BARRE", "VT", "05641"), A("98 MAIN ST", "BARRE", "VT", "05641")), ("incomplete", []))
+        self.assertEqual(extras.compare_addresses(A("", "MONTPELIER", "VT", "05602"), A("98 MAIN ST", "BARRE", "VT", "05641")), ("incomplete", ["city", "ZIP code"]))
+        self.assertEqual(extras.compare_addresses(A("HOSPITALITY DR", "BARRE", "NH", "05641"), A("98 HOSPITALITY DR", "BARRE", "VT", "05641"))[0], "different")
+        self.assertEqual(extras.compare_addresses(A("", "", "", ""), A("98 MAIN ST", "BARRE", "VT", "05641")), (None, []))
 
 
 if __name__ == "__main__":

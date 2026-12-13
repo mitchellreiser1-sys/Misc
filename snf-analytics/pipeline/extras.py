@@ -454,14 +454,25 @@ def compare_addresses(a, b):
     ("minor", [what])   house number, street name and state agree; what differs is listed and is only
                         the street type (ST against DR, or left off), the city, or the ZIP code
     ("different", [])   the house number, street name or state differs
-    (None, [])          either address has no house number or street to compare"""
-    if not a or not b or not a["number"] or not b["number"] or not a["street"] or not b["street"]:
+    ("incomplete", [what])  either address has no house number or no street, so it cannot confirm a
+                        match; the parts present on both are still compared and any city or ZIP that
+                        differs is listed (a differing state or house number is "different")
+    (None, [])          no address to compare"""
+    if not a or not b:
         return None, []
     def core(x):
         words = x["street"].split()
         while len(words) > 1 and words[-1] in _STREET_TYPES:
             words = words[:-1]
         return "".join(words)
+    if not a["number"] or not b["number"] or not a["street"] or not b["street"]:
+        if not any(a.values()) or not any(b.values()):
+            return None, []
+        # A street with no house number is often a mailing line (PO BOX 12), so street names are not
+        # compared here; a house number or state present on both and differing is a different address.
+        if any(a[k] and b[k] and a[k] != b[k] for k in ("state", "number")):
+            return "different", []
+        return "incomplete", [label for label, k in (("city", "city"), ("ZIP code", "zip")) if a[k] and b[k] and a[k] != b[k]]
     if a["number"] != b["number"] or a["state"] != b["state"] or core(a) != core(b):
         return "different", []
     differs = [label for label, same in (("street type", a["street"].replace(" ", "") == b["street"].replace(" ", "")),
@@ -514,7 +525,8 @@ def link_chow(official, providers, ownership_rows, enrollments=None, saved=None,
     ID and the enrollment address. A saved link is kept when this release cannot re-check it (the
     Enrollments file is unavailable, or the enrollment has left it), unless something now contradicts
     it: the base CCN is no longer listed, an enrollment address on hand is a different address or
-    differs in two or more of street type, city and ZIP, or CMS has revised the transaction's buyer
+    differs in two or more of street type, city and ZIP (an address with no house number or street is
+    judged on the state, city and ZIP it does have), or CMS has revised the transaction's buyer
     or buyer enrollment. A later change to the facility's own legal name does not contradict it.
     A contradicted link is returned marked "contradicted" and is never used again as a saved match;
     only a fresh validation against the Enrollments file replaces it.
@@ -561,8 +573,10 @@ def link_chow(official, providers, ownership_rows, enrollments=None, saved=None,
                               "enrollment_address": ", ".join(e[1:5]) if e else ""}
             elif (was and not was.get("contradicted") and was.get("ccn") == base
                   # no enrollment address on hand (file unavailable, or the enrollment has left it), or the
-                  # address still agrees with at most one of street type, city or ZIP differing
-                  and (addr is None or addr == "full" or (addr == "minor" and len(differs) <= 1))
+                  # address still agrees with at most one of street type, city or ZIP differing. An incomplete
+                  # address (no house number or street) is judged on what it has: a different state, or a
+                  # different city and ZIP, contradicts the saved match.
+                  and (addr is None or addr == "full" or (addr in ("minor", "incomplete") and len(differs) <= 1))
                   # the transaction itself must still be the one that was validated: same buyer and same
                   # buyer enrollment. If CMS has revised either, the saved match is dropped and the
                   # transaction is judged afresh. A later change to the facility's own legal name is not
@@ -578,6 +592,7 @@ def link_chow(official, providers, ownership_rows, enrollments=None, saved=None,
             else:
                 why = [w for w, ok in (("exact legal name", legal), ("ownership date", dated)) if ok]
                 why.append("no enrollment address on hand" if addr is None else "enrollment address differs" if addr == "different"
+                           else "enrollment address has no house number or street" + (" and the " + " and ".join(differs) + " differ" if differs else "") if addr == "incomplete"
                            else "enrollment address agrees except the " + " and ".join(differs) if differs else "enrollment address agrees")
                 if was and "buyer" in was and (_name_key(was["buyer"]) != _name_key(t[1]) or (was.get("enrollment_id") or "") != (t[6] if len(t) > 6 else "")):
                     why.append("CMS has revised the buyer since this was matched in the release of " + str(was.get("validated")))
