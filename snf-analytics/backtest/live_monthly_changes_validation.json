@@ -1,128 +1,158 @@
 {
- "site": "https://mitchellreiser1-sys.github.io/Misc/",
- "pipeline_version": "d3a769a",
- "checked_at": "2026-12-13",
- "cms_release": "2026-11-01",
- "engine_checks": {
-  "ok": true,
-  "problems": [],
-  "releases": 33,
-  "last_release": "2026-11-01",
-  "previous_release": {
-   "from": "2026-10-01",
-   "changes_json_from": "2026-10-01",
-   "engine": 4015,
-   "changes_json": 4015,
-   "differences": 0,
-   "examples": [],
-   "changes_json_event_level": true
+  "site": "https://mitchellreiser1-sys.github.io/Misc/",
+  "pipeline_version": "d36e6d6",
+  "checked_at": "2026-12-13",
+  "cms_release": "2026-11-01",
+  "engine_checks": {
+    "ok": true,
+    "problems": [],
+    "releases": 33,
+    "last_release": "2026-11-01",
+    "previous_release": {
+      "from": "2026-10-01",
+      "changes_json_from": "2026-10-01",
+      "engine": 4015,
+      "changes_json": 4015,
+      "differences": 0,
+      "examples": [],
+      "changes_json_event_level": true
+    },
+    "presets": {
+      "prev": {
+        "from": "2026-10-01",
+        "items": 4063,
+        "duplicates": 0,
+        "gaps": 0
+      },
+      "3m": {
+        "from": "2026-08-01",
+        "items": 50386,
+        "duplicates": 0,
+        "gaps": 0
+      },
+      "6m": {
+        "from": "2026-05-01",
+        "items": 65034,
+        "duplicates": 0,
+        "gaps": 0
+      },
+      "12m": {
+        "from": "2025-11-01",
+        "items": 84618,
+        "duplicates": 0,
+        "gaps": 1
+      },
+      "ytd": {
+        "from": "2025-12-01",
+        "items": 82612,
+        "duplicates": 0,
+        "gaps": 1
+      },
+      "24m": {
+        "from": "2024-11-01",
+        "items": 107143,
+        "duplicates": 0,
+        "gaps": 4
+      },
+      "all": {
+        "from": "2023-10-01",
+        "items": 122043,
+        "duplicates": 0,
+        "gaps": 5
+      }
+    }
   },
-  "presets": {
-   "prev": {
-    "from": "2026-10-01",
-    "items": 4063,
-    "duplicates": 0,
-    "gaps": 0
-   },
-   "3m": {
-    "from": "2026-08-01",
-    "items": 50270,
-    "duplicates": 0,
-    "gaps": 0
-   },
-   "6m": {
-    "from": "2026-05-01",
-    "items": 64371,
-    "duplicates": 0,
-    "gaps": 0
-   },
-   "12m": {
-    "from": "2025-11-01",
-    "items": 82923,
-    "duplicates": 0,
-    "gaps": 1
-   },
-   "ytd": {
-    "from": "2025-12-01",
-    "items": 81161,
-    "duplicates": 0,
-    "gaps": 1
-   },
-   "24m": {
-    "from": "2024-11-01",
-    "items": 103848,
-    "duplicates": 0,
-    "gaps": 4
-   },
-   "all": {
-    "from": "2023-10-01",
-    "items": 117065,
-    "duplicates": 0,
-    "gaps": 5
-   }
+  "page_cards": {
+    "all": [
+      "Facilities with changes: 2,375 (unique facilities · 2,336 with original-category changes)",
+      "Total changes: 4,063 (one per facility and type · 4,015 original + 48 additional)"
+    ],
+    "portfolios": [
+      "Facilities with changes: 20 (unique facilities · 18 with original-category changes)",
+      "Total changes: 30 (one per facility and type · 28 original + 2 additional)"
+    ],
+    "Michigan 12x SNF Portfolio 2026": [
+      "Facilities with changes: 0 (unique facilities)",
+      "Total changes: 0 (one per facility and type)"
+    ],
+    "Hill Valley": [
+      "Facilities with changes: 20 (unique facilities · 18 with original-category changes)",
+      "Total changes: 30 (one per facility and type · 28 original + 2 additional)"
+    ],
+    "material6m": [
+      "Facilities with changes: 92 (unique facilities · 91 with original-category changes)",
+      "Total changes: 309 (one per facility and type · 263 original + 46 additional)"
+    ],
+    "adverse6m": [
+      "Facilities with changes: 90 (unique facilities · 73 with original-category changes)",
+      "Total changes: 245 (one per facility and type · 168 original + 77 additional)"
+    ],
+    "all_adverse_facilities": "Facilities with adverse changes: 1,352 (including downgrades during the period · 99 mixed, also counted as positive)"
+  },
+  "page_script_errors": [],
+  "named_cases": {
+    "106151 all history": "Added to CMS list kept; compared 01/01/2024 to 11/01/2026 (partial coverage stated); $17,345 fine, staffing 7.62 to 5.03 hours (from the first quarter CMS reported) shown",
+    "106151 Oct 2025 to Mar 2026": "$17,345 fine shown with no Fine ID (none published by the end release)",
+    "495102 Mar 2026 to Nov 2026, Adverse changes only": "overall rating 1 to 2 stars kept, with history 1>2>1>2 and a downgrade-during-the-period label; facility Mixed",
+    "245596 Last 6 months, Material changes": "existing payment denial (penalty date 12/12/2024, starting 01/10/2025) extended from 4 to 28 days (+24 days), CMS release of 06/01/2026, published 06/24/2026",
+    "245596 All available history, Material and Adverse changes only": "one new payment denial, first published at 4 days in the CMS release of 05/01/2026 (published 05/27/2026), now 28 days; extension 4 to 28 days (+24 days) published 06/24/2026 listed separately under Payment denial length revised; Fine ID 138414 counted once under New fines, revision $216,000 to $107,550 (06/01/2026 release) listed under Fine amount revised"
+  },
+  "layout": {
+    "views_checked": 45,
+    "views_with_problems": 0,
+    "script_errors": []
+  },
+  "exports": {
+    "excel_sheets": [
+      "Executive Summary",
+      "Facility Summary",
+      "Detailed Changes",
+      "Methodology"
+    ],
+    "excel_rows_portfolios_last_6_months": {
+      "Executive Summary": 28,
+      "Facility Summary": 103,
+      "Detailed Changes": 475,
+      "Methodology": 19
+    },
+    "pdf_pages_portfolios_last_6_months": 60,
+    "phone_horizontal_overflow_px": 0
+  },
+  "unchanged_features": {
+    "site_pages_opened_without_script_errors": 21,
+    "hud_screening_defaults_facilities": 10913,
+    "sff_only": 88,
+    "ownership_supported_pages_correct": "48 of 48",
+    "ownership_transactions": 5340,
+    "ownership_register": {
+      "exact": 5285,
+      "supported": 48,
+      "not_matched": 7
+    },
+    "facility_pdf_pages_six_and_twelve_facility": [
+      2,
+      2
+    ]
+  },
+  "previous_release_adverse_facilities": {
+    "facilities_under_adverse_changes": 1352,
+    "with_a_net_adverse_change": 1348,
+    "explanation": "The other four are listed for an individual fine increase within an aggregate fine reduction, not for intervening rating downgrades.",
+    "facilities": {
+      "365879 Cityview Healthcare and Rehabilitation": "Fine ID 138907 $17,345 to $17,610; revised fines $33,695 to $28,238",
+      "675127 Focused Care at Humble": "Fine ID 141067 $35,550 to $39,240; revised fines $78,605 to $67,226",
+      "145654 Landmark of Lincoln Park": "Fine ID 137879 $10,868 to $11,038; revised fines $63,723 to $45,394",
+      "675229 Woodland Manor Nursing and Rehabilitation": "Fine ID 138333 $13,605 to $13,848; revised fines $36,525 to $28,746"
+    }
+  },
+  "backtest_counts": {
+    "entries_in_results_json": 17,
+    "successful_builds": 15,
+    "successful_builds_detail": "14 archives (July 2025 through October 2026) and the November 2026 files",
+    "item_for_item_comparisons_with_changes_json": 14,
+    "differences": 0,
+    "blocked": "June 2025 archive (2025-06-25.zip), validation",
+    "skipped": "August 6, 2026 partial archive (2026-08-06.zip)",
+    "not_compared_item_for_item": "July 2025: no saved event history before it, so changes.json compares fine and citation totals only"
   }
- },
- "page_cards": {
-  "all": [
-   "Facilities with changes: 2,375 (unique facilities \u00b7 2,336 with original-category changes)",
-   "Total changes: 4,063 (one per facility and type \u00b7 4,015 original + 48 additional)"
-  ],
-  "portfolios": [
-   "Facilities with changes: 20 (unique facilities \u00b7 18 with original-category changes)",
-   "Total changes: 30 (one per facility and type \u00b7 28 original + 2 additional)"
-  ],
-  "Michigan 12x SNF Portfolio 2026": [
-   "Facilities with changes: 0 (unique facilities)",
-   "Total changes: 0 (one per facility and type)"
-  ],
-  "Hill Valley": [
-   "Facilities with changes: 20 (unique facilities \u00b7 18 with original-category changes)",
-   "Total changes: 30 (one per facility and type \u00b7 28 original + 2 additional)"
-  ],
-  "material6m": [
-   "Facilities with changes: 92 (unique facilities \u00b7 91 with original-category changes)",
-   "Total changes: 305 (one per facility and type \u00b7 259 original + 46 additional)"
-  ],
-  "adverse6m": [
-   "Facilities with changes: 90 (unique facilities \u00b7 73 with original-category changes)",
-   "Total changes: 243 (one per facility and type \u00b7 166 original + 77 additional)"
-  ]
- },
- "page_script_errors": [],
- "named_cases": {
-  "106151 all history": "Added to CMS list kept; compared 01/01/2024 to 11/01/2026 (partial coverage stated); 7,345 fine, staffing 7.62 to 5.03 hours (from the first quarter CMS reported) shown",
-  "106151 Oct 2025 to Mar 2026": "7,345 fine shown with no Fine ID (none published by the end release)",
-  "495102 Mar 2026 to Nov 2026, Adverse changes only": "overall rating 1 to 2 stars kept, with history 1>2>1>2 and a downgrade-during-the-period label; facility Mixed"
- },
- "layout": {
-  "views_checked": 45,
-  "views_with_problems": 0,
-  "script_errors": []
- },
- "exports": {
-  "excel_sheets": [
-   "Executive Summary (29 rows)",
-   "Facility Summary (104)",
-   "Detailed Changes (470)",
-   "Methodology (20)"
-  ],
-  "pdf_pages_portfolios_last_6_months": 58,
-  "phone_horizontal_overflow_px": 0
- },
- "unchanged_features": {
-  "site_pages_opened_without_script_errors": 21,
-  "hud_screening_defaults_facilities": 10913,
-  "sff_only": 88,
-  "ownership_supported_pages_correct": "48 of 48",
-  "ownership_transactions": 5340,
-  "ownership_register": {
-   "exact": 5285,
-   "supported": 48,
-   "not_matched": 7
-  },
-  "facility_pdf_pages_six_and_twelve_facility": [
-   2,
-   2
-  ]
- }
 }
