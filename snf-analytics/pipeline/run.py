@@ -18,7 +18,7 @@ import re
 
 from . import build as builder
 from . import changes as changes_mod
-from . import extras, history, validate
+from . import extras, history, ledger as ledger_mod, validate
 from .metrics import num
 from .sources import API, CATALOG, CHOW_TITLE, ENROLL_TITLE, DATA_JSON, DATASETS, PBJ_TITLE, VBP_TITLE
 
@@ -279,6 +279,7 @@ def main(argv=None):
         if r["status"] == "pass":
             extra["chow_official"] = official
             extra["chow_version"] = supp["chow"].get("version")
+            extra["chow_raw"] = official
 
         extra["cut_points"] = extras.parse_cut_points(data["cutpoints"])
         results.append(validate.check_cut_points(data["provider"], extra["cut_points"]))
@@ -355,6 +356,24 @@ def main(argv=None):
         pen_before = extras.normalize_penalty_events(prior("pen_events", "pen_events.json.gz"))
         cite_now = extras.citation_events(data["health_def"])
         cite_before = prior("cite_events", "cite_events.json.gz")
+        # Event ledger for Monthly Changes: each citation, fine and denial recorded once, with the release
+        # it first appeared in. Extended from this release's files; it cannot stop a release.
+        try:
+            led = hist.get("ledger")
+            if not ledger_mod.usable(led):
+                led = extras.load_json_gz(os.path.join(HERE, "seed", "ledger.json.gz"))
+            if not ledger_mod.usable(led):
+                led = ledger_mod.empty()
+            released = meta["provider"].get("released")
+            ledger_mod.add_release(led, date, released, "CMS catalog release date" if released else None,
+                                   extras.staffing_quarter(data["intervals"]), data["provider"], cite_now, pen_now)
+            if extra.get("chow_raw") and supp.get("chow", {}).get("version"):
+                ledger_mod.add_chow_version(led, supp["chow"]["version"], ledger_mod.chow_version_of(supp["chow"].get("file")),
+                                            supp["chow"].get("modified"), extra["chow_raw"])
+            hist["ledger"] = led
+            extra["ledger"] = led
+        except Exception as e:
+            print(f"Event ledger skipped: {type(e).__name__}: {e}")
         hist["pen_events"], hist["pen_events_date"] = pen_now, date
         hist["cite_events"], hist["cite_events_date"] = cite_now, date
         hist.pop("pen_latest", None); hist.pop("pen_latest_date", None)

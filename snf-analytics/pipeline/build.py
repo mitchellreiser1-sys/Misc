@@ -68,7 +68,7 @@ def build(data, meta, results, site_src, out_dir, built_at, pipeline_version, ex
     with open(index_path, encoding="utf-8") as f:
         html = f.read()
     stamp = f"{pipeline_version}-{built_at}".replace(":", "")
-    for asset in ("styles.css", "rollup.js", "app.js"):
+    for asset in ("styles.css", "rollup.js", "monthly.js", "app.js"):
         html = html.replace(f'"{asset}"', f'"{asset}?v={stamp}"')
     with open(index_path, "w", encoding="utf-8") as f:
         f.write(html)
@@ -290,7 +290,17 @@ def build(data, meta, results, site_src, out_dir, built_at, pipeline_version, ex
     position = {row[0]: i for i, row in enumerate(index)}
     _write(os.path.join(out_dir, "data", "owners.json"), extras.owner_index(data["ownership"], position))
     _write(os.path.join(out_dir, "data", "occ.json"), extras.quarters_for_site(extra.get("quarters") or {}, [row[0] for row in index], extra.get("history"), extra.get("places")))
-    _write(os.path.join(out_dir, "data", "transactions.json"), extras.transactions_for_site(extra.get("chow_official"), position, release_date, extra.get("places")))
+    tx_site = extras.transactions_for_site(extra.get("chow_official"), position, release_date, extra.get("places"))
+    _write(os.path.join(out_dir, "data", "transactions.json"), tx_site)
+    # History for Monthly Changes, loaded by the page only when a longer period is chosen. A failure
+    # here leaves the page on the latest release comparison; it cannot stop a release.
+    if extra.get("ledger") and hist:
+        try:
+            from . import ledger as ledger_mod
+            keys = [[t[5] or index[t[0]][0], t[1], t[2]] for t in tx_site.get("rows", [])]
+            _write(os.path.join(out_dir, "data", "timeline.json"), ledger_mod.for_site(extra["ledger"], hist["snapshots"], release_date, keys))
+        except Exception as e:
+            print(f"Monthly Changes history skipped: {type(e).__name__}: {e}")
     _write(os.path.join(out_dir, "data", "chow.json"), extras.chow_list(providers, data["ownership"], release_date, extra.get("chow_official")))
     if extra.get("changes"):
         _write(os.path.join(out_dir, "data", "changes.json"), extra["changes"])

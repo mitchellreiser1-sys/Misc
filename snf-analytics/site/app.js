@@ -236,7 +236,7 @@
         var share = total ? tcAll[i] / total : 0;
         return '<tr><td><span class="chip tier t' + i + '">' + esc(t[2]) + '</span></td><td class="n strong">' + tcAll[i].toLocaleString() + '</td><td class="n">' + fmt(share * 100, 1) + '%</td><td style="width:36%"><div class="tbar"><i class="tsw t' + i + '" style="width:' + (share * 100).toFixed(1) + '%"></i></div></td></tr>';
       }).join('') + '</tbody></table><p style="margin:14px 0 0"><a href="#/risk">How the screening score works</a></p></div>' +
-      '<div class="card"><h2>Shortcuts</h2><ul class="links"><li><a href="#/owners">Look up an owner or operator</a></li><li><a href="#/alerts">See what needs attention in your portfolios</a></li><li><a href="#/chow">See which facilities changed ownership</a></li><li><a href="#/changes">See everything that changed in this release</a></li><li><a href="#/portfolios">Create a portfolio</a></li><li><a href="#/status">Check when the data was last refreshed</a></li></ul></div></div>';
+      '<div class="card"><h2>Shortcuts</h2><ul class="links"><li><a href="#/owners">Look up an owner or operator</a></li><li><a href="#/alerts">See what needs attention in your portfolios</a></li><li><a href="#/chow">See which facilities changed ownership</a></li><li><a href="#/changes">See Monthly Changes, for any period</a></li><li><a href="#/portfolios">Create a portfolio</a></li><li><a href="#/status">Check when the data was last refreshed</a></li></ul></div></div>';
     getChanges().then(function (ch) {
       var box = document.getElementById('dashchg');
       if (!box) return;
@@ -2723,11 +2723,10 @@
     return S.changes;
   }
 
-  /* ---------- What changed ---------- */
-  function renderChanges() {
-    app.innerHTML = '<p class="muted">Loading changes…</p>';
-    getChanges().then(function (ch) {
-      if (!ch) { app.innerHTML = '<div class="card"><h1>What changed</h1><p>There is no earlier release on hand to compare with yet.</p></div>'; return; }
+  /* ---------- Monthly Changes, latest release only: used when the release history cannot be loaded ---------- */
+  function renderChangesLegacy(ch0) {
+    Promise.resolve(ch0).then(function (ch) {
+      if (!ch) { app.innerHTML = '<div class="card"><h1>Monthly Changes</h1><p>There is no earlier release on hand to compare with yet.</p></div>'; return; }
       var saved = loadPortfolios(), map = byCcn();
       S.chScope = S.chScope || (S.shared.length ? 'bravo' : saved.length ? 'mine' : 'all');
       S.chTypes = S.chTypes || {};
@@ -2749,7 +2748,7 @@
         shown.sort(function (a, b) { return order[a[1]] - order[b[1]] || (map[a[0]] ? map[a[0]][1] : '').localeCompare(map[b[0]] ? map[b[0]][1] : ''); });
         var cap = 500;
         function tile(k, v, s) { return '<div class="tile"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>'; }
-        var h = printHead('What changed') + '<div class="phead"><div><h1>What changed</h1><div class="sub">CMS release ' + fdate(ch.to) + ' compared with ' + fdate(ch.from) + '</div></div>' +
+        var h = printHead('Monthly Changes') + '<div class="phead"><div><h1>Monthly Changes</h1><div class="sub">CMS release ' + fdate(ch.to) + ' compared with ' + fdate(ch.from) + '. The release history could not be loaded, so only the latest release comparison is shown.</div></div>' +
           '<div class="controls"><select id="chscope" aria-label="Facilities to include"><option value="all">All facilities</option>' +
           (S.shared.length ? '<option value="bravo">All portfolios</option>' + S.shared.map(function (p) { return '<option value="shared:' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('') : '') +
           (saved.length ? '<option value="mine">Portfolios on this device only</option>' : '') + saved.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('') +
@@ -2770,7 +2769,7 @@
             }).join('') + '</tbody></table></div>' : '<p>No changes for the selected facilities and types.</p>') +
           '<p class="src">Changes compare the published values in two consecutive CMS releases. A fine or citation count that fell is not listed, since older events roll out of CMS\'s reporting window. Source: CMS Provider Information and Health Deficiencies.</p></div>';
         app.innerHTML = h;
-        setPrintFooter('Bravo Capital · SNF Analytics · What changed · CMS release ' + ch.to + ' vs ' + ch.from);
+        setPrintFooter('Bravo Capital · SNF Analytics · Monthly Changes · CMS release ' + ch.to + ' vs ' + ch.from);
         var sel = document.getElementById('chscope');
         sel.value = S.chScope;
         sel.addEventListener('change', function () { S.chScope = sel.value; draw(); });
@@ -2778,8 +2777,8 @@
           cb.addEventListener('change', function () { S.chTypes[cb.value] = cb.checked; draw(); });
         });
         document.getElementById('chxlsx').addEventListener('click', function () {
-          exportXlsx('What_changed_' + ch.to + '.xlsx', [{
-            name: 'Changes', title: 'What changed: CMS release ' + ch.to + ' compared with ' + ch.from,
+          exportXlsx('Monthly_Changes_' + ch.to + '.xlsx', [{
+            name: 'Changes', title: 'Monthly Changes: CMS release ' + ch.to + ' compared with ' + ch.from,
             note: (S.chScope === 'all' ? 'All facilities.' : 'Filtered to saved portfolio facilities.'),
             columns: [{ header: 'Change', width: 30 }, { header: 'CCN', width: 9 }, { header: 'Facility', width: 44 }, { header: 'City', width: 18 }, { header: 'State', width: 7 }, { header: 'Detail', width: 52 }],
             rows: shown.map(function (c) { var r = map[c[0]] || []; return [CHANGE_LABEL[c[1]], c[0], r[1] || '', r[2] || '', r[3] || '', describeChange(c)]; })
@@ -2787,7 +2786,406 @@
         });
       }
       draw();
-    }).catch(function (e) { app.innerHTML = '<div class="card"><h1>What changed</h1><p>' + esc(e.message) + '</p></div>'; });
+    }).catch(function (e) { app.innerHTML = '<div class="card"><h1>Monthly Changes</h1><p>' + esc(e.message) + '</p></div>'; });
+  }
+
+  /* ---------- Monthly Changes ---------- */
+  var MC_TYPES = CHANGE_TYPES.concat([['tx', 'New ownership transactions'], ['beds', 'Certified beds'], ['occ', 'Occupancy (quarterly)'], ['hprd', 'Total nurse staffing hours (quarterly)']]);
+  var MC_LABEL = {};
+  MC_TYPES.forEach(function (t) { MC_LABEL[t[0]] = t[1]; });
+  var MC_PRESETS = [['prev', 'Previous CMS release'], ['3m', 'Last 3 months'], ['6m', 'Last 6 months'], ['12m', 'Last 12 months'], ['ytd', 'Year to date'], ['24m', 'Last 24 months'], ['all', 'All available history'], ['custom', 'Specific releases']];
+  var MC_KEY = 'snf.mc.v1', MC_TH = 'snf.mc.thresholds';
+  function mcState() {
+    if (!S.mc) {
+      var st = null;
+      try { st = JSON.parse(sessionStorage.getItem(MC_KEY) || 'null'); } catch (e) { st = null; }
+      S.mc = Object.assign({ preset: 'prev', from: null, to: null, mode: 'all', view: 'facility', q: '', state: '', chain: '', chainWhen: 'current', rating: '', tier: '', direction: '', types: {}, card: '', open: {} }, st || {});
+      S.mc.scope = S.mc.scope || (S.shared.length ? 'bravo' : loadPortfolios().length ? 'mine' : 'all');
+    }
+    return S.mc;
+  }
+  function mcSave() { try { sessionStorage.setItem(MC_KEY, JSON.stringify(Object.assign({}, S.mc, { open: {} }))); } catch (e) { /* not essential */ } }
+  function mcThresholds() {
+    var t = Object.assign({}, Monthly.DEFAULTS);
+    try { Object.assign(t, JSON.parse(localStorage.getItem(MC_TH) || '{}')); } catch (e) { /* defaults */ }
+    return t;
+  }
+  function getTimeline() {
+    if (!S.timeline) S.timeline = Promise.all([getJSON('data/timeline.json'), getJSON('data/occ.json'), getJSON('data/transactions.json')]);
+    return S.timeline;
+  }
+  function relLabel(r) { return fdate(r[0]).replace(/<[^>]+>/g, ''); }
+  function relFull(r) {
+    return 'CMS processing date ' + relLabel(r) + (r[1] ? ' · published ' + fdate(r[1]).replace(/<[^>]+>/g, '') + ' (' + (r[2] || 'CMS') + ')' : ' · publication date not available');
+  }
+  function firstTxt(f) { return f ? 'first published in the CMS release of ' + relLabel([f.proc]) + (f.pub ? ' (published ' + fdate(f.pub).replace(/<[^>]+>/g, '') + ')' : '') : ''; }
+  function quarterTxt(q) { if (!q) return ''; var m = +q[0].slice(5, 7); return 'Q' + Math.ceil(m / 3) + ' ' + q[0].slice(0, 4); }
+  function pct1(v) { return v == null ? '' : (v * 100).toFixed(1) + '%'; }
+
+  /* One item as table cells: [metric, previous, current, change and detail]. Text only, for screen and Excel. */
+  function mcCells(it, tl) {
+    var k = it.type, o = it.old, n = it.new, lab = MC_LABEL[k], ev = it.events || [];
+    var stepTxt = (it.steps || []).map(function (s) {
+      var f = function (v) { return k === 'sff' ? v : k === 'abuse' || k === 'chow' ? (v ? 'yes' : 'no') : starTxt(v); };
+      return relLabel(tl.releases[s[0]]) + ': ' + f(s[1]) + ' → ' + f(s[2]);
+    }).join('; ');
+    if (k === 'overall' || k === 'health' || k === 'staffing' || k === 'qm') {
+      var mv = Rollup.ratingMove(o, n);
+      var what = it.interim ? 'Changed during the period and returned to ' + starTxt(n) : mv === 'published' ? 'Rating published (not rated at the start)' : mv === 'withheld' ? 'Rating no longer published (not treated as zero stars)' : mv === 'up' ? 'Improved' : 'Declined';
+      return [lab, starTxt(o), starTxt(n), what + ((it.steps || []).length > 1 || it.interim ? '. Moves: ' + stepTxt : '')];
+    }
+    if (k === 'sff') return [lab, o, n, (it.interim ? 'Changed during the period and returned. ' : (SFF_MOVE[Rollup.sffMove(o, n)] || 'changed').replace(/^./, function (c) { return c.toUpperCase(); }) + '. ') + ((it.steps || []).length > 1 || it.interim ? 'Moves: ' + stepTxt : '')];
+    if (k === 'abuse') return [lab, o ? 'Shown' : 'Not shown', n ? 'Shown' : 'Not shown', it.interim ? 'Changed during the period and returned. Moves: ' + stepTxt : n ? 'Abuse icon added' : 'Abuse icon removed'];
+    if (k === 'chow') return [lab, 'Not flagged', 'Flagged', 'CMS newly flags a change of ownership in the last 12 months (' + stepTxt + ')'];
+    if (k === 'ij' || k === 'harm') {
+      return [lab, o, n, ev.map(function (e) {
+        return tagTxt(e.tag) + ' at level ' + e.sev + (e.raisedFrom ? ' (raised from ' + e.raisedFrom + ')' : '') + ', survey of ' + fdate(e.date).replace(/<[^>]+>/g, '') + ', ' + firstTxt(e.first) +
+          (e.before ? '. Survey before this period: newly reported' : '') + (e.gone ? '. No longer on file at the end release' : '');
+      }).join('; ') + '. Count in the last 3 cycles: ' + o + ' → ' + n];
+    }
+    if (k === 'fines') {
+      return [lab, usd(o), usd(n), ev.map(function (e) {
+        return usd(e.amount) + ' dated ' + fdate(e.date).replace(/<[^>]+>/g, '') + (e.fineId ? ' (Fine ID ' + e.fineId + ')' : '') + (e.firstAmount !== e.amount ? ', first published at ' + usd(e.firstAmount) : '') + ', ' + firstTxt(e.first) +
+          (e.before ? '. Penalty date before this period: newly reported' : '') + (e.gone ? '. No longer on file at the end release' : '');
+      }).join('; ') + '. Fine total ' + usd(o) + ' → ' + usd(n)];
+    }
+    if (k === 'fine_rev') {
+      return [lab, usd(o), usd(n), ev.map(function (e) {
+        return 'Fine dated ' + fdate(e.date).replace(/<[^>]+>/g, '') + (e.fineId ? ' (Fine ID ' + e.fineId + ')' : '') + ': ' + e.moves.map(function (m) { return usd(m[1]) + ' → ' + usd(m[2]) + ' (' + (m[2] > m[1] ? '+' : '−') + usd(Math.abs(m[2] - m[1])) + ', release of ' + relLabel(tl.releases[m[0]]) + ')'; }).join(', then ');
+      }).join('; ') + (it.material ? '' : '. Below the materiality threshold')];
+    }
+    if (k === 'denials') {
+      return [lab, o, n, ev.map(function (e) {
+        return 'Penalty date ' + fdate(e.date).replace(/<[^>]+>/g, '') + ', starting ' + (e.start ? fdate(e.start).replace(/<[^>]+>/g, '') : 'on a date not reported') + (e.length != null ? ' for ' + e.length + ' days' : '') + ', ' + firstTxt(e.first) + (e.before ? '. Newly reported' : '');
+      }).join('; ')];
+    }
+    if (k === 'denial_rev') return [lab, o + ' days', n + ' days', ev.map(function (e) { return 'Denial starting ' + (e.start ? fdate(e.start).replace(/<[^>]+>/g, '') : 'on a date not reported') + ': ' + e.old + ' → ' + e.length + ' days'; }).join('; ')];
+    if (k === 'added') return [lab, 'Not listed', 'Listed', 'New to CMS\'s list during the period'];
+    if (k === 'dropped') return [lab, 'Listed', 'Not listed', 'No longer in CMS\'s list (closure, termination or a new CCN; CMS does not say which)'];
+    if (k === 'tx') {
+      return [lab, '', '', ev.map(function (e) {
+        return 'Effective ' + fdate(e.date).replace(/<[^>]+>/g, '') + ': ' + e.buyer + ' from ' + e.seller + ' (' + e.type.toLowerCase() + ')' +
+          (e.newly ? ', newly reported in CMS\'s ' + e.version + ' file (file dated ' + (e.versionFile || 'not stated') + ', CMS catalog date ' + e.versionCatalog + ')' : ', reported earlier, effective in this period') +
+          (e.newly && e.before ? '. Effective before this period: newly reported' : '') + (e.filedAs ? '. Filed by CMS as ' + e.filedAs + ' (supported match)' : '');
+      }).join('; ')];
+    }
+    if (k === 'beds') return [lab, o, n, (n > o ? '+' : '') + (n - o) + ' beds' + (it.material ? '' : ' (below the materiality threshold)')];
+    if (k === 'occ') {
+      var d = it.detail;
+      return [lab + ' (calculated)', pct1(o) + ' · ' + quarterTxt(d.quarters[0]), pct1(n) + ' · ' + quarterTxt(d.quarters[1]), (n > o ? '+' : '−') + Math.abs((n - o) * 100).toFixed(1) + ' points. Residents ' + d.residents[0] + ' → ' + d.residents[1] + ', beds ' + d.beds[0] + ' → ' + d.beds[1] + (d.bedsOnly ? '. Census unchanged: the change reflects certified beds' : '')];
+    }
+    if (k === 'hprd') return [lab, Number(o).toFixed(2) + ' · ' + quarterTxt(it.detail.quarters[0]), Number(n).toFixed(2) + ' · ' + quarterTxt(it.detail.quarters[1]), (n > o ? '+' : '−') + Math.abs((n - o) / o * 100).toFixed(1) + '%'];
+    return [lab, String(o), String(n), ''];
+  }
+
+  function renderChanges() {
+    app.innerHTML = '<p class="muted">Loading changes…</p>';
+    var st = mcState();
+    Promise.all([getChanges(), getTimeline().catch(function () { return null; })]).then(function (got) {
+      var ch = got[0], tg = got[1];
+      if (!tg) { renderChangesLegacy(ch); return; }
+      var tl = tg[0], occ = tg[1], txRows = (tg[2] || {}).rows || [];
+      var map = byCcn(), saved = loadPortfolios(), TH = mcThresholds();
+      occ.pos = occ.pos || (function () { var p = {}; S.index.forEach(function (r, i) { p[r[0]] = i; }); return p; })();
+      var last = tl.releases.length - 1;
+      var memb = {};
+      S.shared.forEach(function (p) { p.ccns.forEach(function (c) { (memb[c] = memb[c] || []).push(p.name); }); });
+      saved.forEach(function (p) { p.ccns.forEach(function (c) { if (!(memb[c] || []).some(function (n) { return n === p.name; })) (memb[c] = memb[c] || []).push(p.name); }); });
+      var cache = {};
+      function period() {
+        var b = st.preset === 'custom' && st.to != null && st.to <= last ? st.to : last;
+        var a = st.preset === 'custom' && st.from != null && st.from < b ? st.from : Monthly.presetStart(tl, b, st.preset === 'custom' ? 'prev' : st.preset);
+        return [a, b];
+      }
+      function compute(a, b) {
+        var k = a + ':' + b + ':' + JSON.stringify(TH);
+        if (!cache[k]) cache[k] = Monthly.compare(tl, a, b, { thresholds: TH, occ: occ, tx: txRows, ccnAt: function (p) { return S.index[p] && S.index[p][0]; } });
+        return cache[k];
+      }
+      function scopeSet() {
+        var s = null;
+        if (st.scope === 'mine') { s = {}; saved.forEach(function (p) { p.ccns.forEach(function (c) { s[c] = 1; }); }); }
+        else if (st.scope === 'bravo') { s = {}; S.shared.forEach(function (p) { p.ccns.forEach(function (c) { s[c] = 1; }); }); }
+        else if (st.scope.indexOf('shared:') === 0) { s = {}; (S.shared.filter(function (p) { return 'shared:' + p.id === st.scope; })[0] || { ccns: [] }).ccns.forEach(function (c) { s[c] = 1; }); }
+        else if (st.scope !== 'all') { s = {}; (saved.filter(function (p) { return p.id === st.scope; })[0] || { ccns: [] }).ccns.forEach(function (c) { s[c] = 1; }); }
+        return s;
+      }
+      var CARDS = {
+        facilities: function () { return true; }, total: function () { return true; },
+        adverse: function (i) { return i.dir === 'bad'; }, positive: function (i) { return i.dir === 'good'; },
+        up: function (i) { return i.type === 'overall' && !i.interim && i.old != null && i.new != null && i.new > i.old; },
+        down: function (i) { return i.type === 'overall' && !i.interim && i.old != null && i.new != null && i.new < i.old; },
+        ij: function (i) { return i.type === 'ij'; }, harm: function (i) { return i.type === 'harm'; }, fines: function (i) { return i.type === 'fines'; },
+        denials: function (i) { return i.type === 'denials'; }, sff: function (i) { return i.type === 'sff'; }, tx: function (i) { return i.type === 'tx'; }
+      };
+
+      function draw() {
+        mcSave();
+        var pr = period(), a = pr[0], b = pr[1];
+        if (a == null) { app.innerHTML = '<div class="card"><h1>Monthly Changes</h1><p>There is no earlier release on hand to compare with yet.</p></div>'; return; }
+        var res = compute(a, b), sc = scopeSet();
+        var RA = tl.releases[a], RB = tl.releases[b];
+        // Facility filters
+        var q = (st.q || '').trim().toUpperCase();
+        function facOk(ccn) {
+          if (sc && !sc[ccn]) return false;
+          var r = map[ccn];
+          if (q && !(ccn.indexOf(q) === 0 || (r && String(r[IX.name]).toUpperCase().indexOf(q) !== -1))) return false;
+          if (st.state && (!r || r[IX.state] !== st.state)) return false;
+          if (st.chain) {
+            var cn = st.chainWhen === 'start' ? (Monthly.chainAt(tl, ccn, a) || {}).name : r && r[IX.chain];
+            if ((cn || '') !== st.chain) return false;
+          }
+          if (st.rating && (!r || String(r[IX.overall] == null ? 'nr' : r[IX.overall]) !== st.rating)) return false;
+          if (st.tier) { var ti = r ? Rollup.tierOf(r, S.lookups.risk.tiers) : null; if (ti == null || String(ti) !== st.tier) return false; }
+          return true;
+        }
+        var scoped = res.items.filter(function (i) { return facOk(i.ccn); });
+        var byMode = Monthly.applyFilter(scoped, st.mode);
+        // facility direction from the items in view
+        var byFac = {};
+        byMode.forEach(function (i) { (byFac[i.ccn] = byFac[i.ccn] || []).push(i); });
+        var dirOf = {};
+        Object.keys(byFac).forEach(function (c) { dirOf[c] = Monthly.facilityDirection(byFac[c]); });
+        var afterDir = st.direction ? byMode.filter(function (i) { return dirOf[i.ccn] === st.direction; }) : byMode;
+        var counts = {};
+        afterDir.forEach(function (i) { counts[i.type] = (counts[i.type] || 0) + 1; });
+        var active = MC_TYPES.filter(function (t) { return st.types[t[0]]; }).map(function (t) { return t[0]; });
+        var shown = afterDir.filter(function (i) { return (!active.length || active.indexOf(i.type) !== -1) && (!st.card || CARDS[st.card](i)); });
+        // Summary, over the items after facility, materiality, direction and type filters (cards reconcile to the list)
+        var base = afterDir.filter(function (i) { return !active.length || active.indexOf(i.type) !== -1; });
+        var facs = {}, adv = {}, pos = {};
+        base.forEach(function (i) { facs[i.ccn] = 1; if (i.dir === 'bad') adv[i.ccn] = 1; if (i.dir === 'good') pos[i.ccn] = 1; });
+        var evCount = function (t) { return base.filter(function (i) { return i.type === t; }).reduce(function (s, i) { return s + (i.events || []).length; }, 0); };
+        var fineDollars = base.filter(function (i) { return i.type === 'fines'; }).reduce(function (s, i) { return s + i.events.reduce(function (x, e) { return x + (e.amount || 0); }, 0); }, 0);
+        var nFac = function (t) { return base.filter(function (i) { return i.type === t; }).length; };
+        var origN = base.filter(function (i) { return !i.additional; }).length, addN = base.length - origN;
+        var origFac = Object.keys(base.reduce(function (m, i) { if (!i.additional) m[i.ccn] = 1; return m; }, {})).length;
+        var pl = function (n, one, many) { return fmt(n, 0) + ' ' + (n === 1 ? one : many); };
+        function card(id, k, v, s) {
+          return '<button class="tile mccard' + (st.card === id ? ' on' : '') + '" data-card="' + id + '"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</button>';
+        }
+        var states = {}, chains = {};
+        S.index.forEach(function (r) { states[r[IX.state]] = 1; if (r[IX.chain]) chains[r[IX.chain]] = 1; });
+        if (st.chainWhen === 'start') Object.keys(tl.aff || {}).forEach(function (c) { var x = Monthly.chainAt(tl, c, a); if (x && x.name) chains[x.name] = 1; });
+        var relOpts = function (sel, max, min) {
+          return tl.releases.map(function (r, i) { return i > max || i < min ? '' : '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + relLabel(r) + (r[1] ? ' (published ' + fdate(r[1]).replace(/<[^>]+>/g, '') + ')' : '') + '</option>'; }).join('');
+        };
+        var gapTxt = res.meta.gaps.length ? '<div class="callout">CMS published no monthly release for ' + res.meta.gaps.map(function (g) { return monthLabel(g + '-01'); }).join(', ') + ' within this period. Nothing is interpolated: events CMS first published after a missing month are dated to the next release it did publish.</div>' : '';
+        var operating = res.meta.occ.compared ? 'Occupancy and staffing compare ' + quarterTxt(res.meta.occ.from) + ' (in the start release) with ' + quarterTxt(res.meta.occ.to) + ' (in the end release).'
+          : 'Occupancy and staffing are not compared: both releases report the same quarter (' + quarterTxt(res.meta.occ.to) + '), so there is no new figure.';
+        var h = printHead('Monthly Changes') + '<div class="phead"><div><h1>Monthly Changes</h1><div class="sub">' + esc(relFull(RA)) + '<br>compared with ' + esc(relFull(RB)) + '</div></div>' +
+          '<div class="controls noprint"><button id="mcxlsx">Download Excel</button><button onclick="window.print()">Print / PDF</button></div></div>' +
+          '<div class="card noprint mcctl"><div class="controls">' +
+          '<label class="small">Period <select id="mcpreset">' + MC_PRESETS.map(function (p) { return '<option value="' + p[0] + '"' + (st.preset === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' +
+          (st.preset === 'custom' ? '<label class="small">From <select id="mcfrom">' + relOpts(a, b - 1, 0) + '</select></label><label class="small">To <select id="mcto">' + relOpts(b, last, 1) + '</select></label>' : '') +
+          '<label class="small">Facilities <select id="mcscope"><option value="all">All facilities</option>' +
+          (S.shared.length ? '<option value="bravo">All portfolios</option>' + S.shared.map(function (p) { return '<option value="shared:' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('') : '') +
+          (saved.length ? '<option value="mine">Portfolios on this device only</option>' : '') + saved.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('') + '</select></label>' +
+          '<span class="mcseg" role="group" aria-label="Changes to show">' + [['all', 'All changes'], ['material', 'Material changes'], ['adverse', 'Adverse changes only']].map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (st.mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</span>' +
+          '<span class="mcseg" role="group" aria-label="Group by">' + [['facility', 'By facility'], ['type', 'By change type']].map(function (m) { return '<button data-view="' + m[0] + '" class="' + (st.view === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</span>' +
+          '</div><div class="controls" style="margin-top:8px">' +
+          '<input id="mcq" type="search" placeholder="Facility name or CCN" value="' + esc(st.q) + '" aria-label="Search for a facility">' +
+          '<select id="mcstate" aria-label="State"><option value="">All states</option>' + Object.keys(states).sort().map(function (s) { return '<option' + (st.state === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>' +
+          '<select id="mcchain" aria-label="CMS chain"><option value="">All chains</option>' + Object.keys(chains).sort().map(function (s) { return '<option' + (st.chain === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>' +
+          '<select id="mcchainwhen" aria-label="Chain affiliation as of"><option value="current"' + (st.chainWhen !== 'start' ? ' selected' : '') + '>Chain: current affiliation</option><option value="start"' + (st.chainWhen === 'start' ? ' selected' : '') + '>Chain: affiliation at the start of the period</option></select>' +
+          '<select id="mcrating" aria-label="Current overall rating"><option value="">Any current rating</option>' + ['5', '4', '3', '2', '1', 'nr'].map(function (v) { return '<option value="' + v + '"' + (st.rating === v ? ' selected' : '') + '>' + (v === 'nr' ? 'Not rated' : v + ' star' + (v === '1' ? '' : 's')) + ' now</option>'; }).join('') + '</select>' +
+          '<select id="mctier" aria-label="Current risk tier"><option value="">Any current risk tier</option>' + S.lookups.risk.tiers.map(function (t, i) { return '<option value="' + i + '"' + (st.tier === String(i) ? ' selected' : '') + '>' + esc(t[2]) + '</option>'; }).join('') + '</select>' +
+          '<select id="mcdir" aria-label="Developments"><option value="">Positive, adverse or mixed</option><option value="adverse"' + (st.direction === 'adverse' ? ' selected' : '') + '>Adverse only</option><option value="positive"' + (st.direction === 'positive' ? ' selected' : '') + '>Positive only</option><option value="mixed"' + (st.direction === 'mixed' ? ' selected' : '') + '>Mixed</option><option value="neutral"' + (st.direction === 'neutral' ? ' selected' : '') + '>No direction (informational)</option></select>' +
+          '<button id="mcclear">Clear all filters</button></div></div>' +
+          '<p class="printonly small muted">Filters: ' + esc(mcFilterText(st, S.lookups.risk.tiers)) + '</p>' +
+          gapTxt +
+          '<div class="tiles mctiles">' +
+          card('facilities', 'Facilities with changes', fmt(Object.keys(facs).length, 0), 'unique facilities' + (addN ? ' · ' + fmt(origFac, 0) + ' with original-category changes' : '')) +
+          card('total', 'Total changes', fmt(base.length, 0), 'one per facility and type' + (addN ? ' · ' + fmt(origN, 0) + ' original + ' + fmt(addN, 0) + ' additional' : '')) +
+          card('adverse', 'Facilities with adverse changes', fmt(Object.keys(adv).length, 0)) +
+          card('positive', 'Facilities with positive changes', fmt(Object.keys(pos).length, 0)) +
+          card('up', 'Overall rating upgrades', fmt(base.filter(CARDS.up).length, 0), 'net, start to end') +
+          card('down', 'Overall rating downgrades', fmt(base.filter(CARDS.down).length, 0), 'net, start to end') +
+          card('ij', 'New immediate jeopardy', fmt(nFac('ij'), 0), (nFac('ij') === 1 ? 'facility' : 'facilities') + ' · ' + pl(evCount('ij'), 'citation', 'citations')) +
+          card('harm', 'New actual harm', fmt(nFac('harm'), 0), (nFac('harm') === 1 ? 'facility' : 'facilities') + ' · ' + pl(evCount('harm'), 'citation', 'citations')) +
+          card('fines', 'New fines', fmt(nFac('fines'), 0), (nFac('fines') === 1 ? 'facility' : 'facilities') + ' · ' + pl(evCount('fines'), 'fine', 'fines') + ' · ' + usd(fineDollars)) +
+          card('denials', 'New payment denials', fmt(nFac('denials'), 0), (nFac('denials') === 1 ? 'facility' : 'facilities') + ' · ' + pl(evCount('denials'), 'denial', 'denials')) +
+          card('sff', 'Special Focus status changes', fmt(nFac('sff'), 0), nFac('sff') === 1 ? 'facility' : 'facilities') +
+          card('tx', 'New ownership transactions', fmt(evCount('tx'), 0), pl(nFac('tx'), 'facility', 'facilities') + ' · newly reported or effective in the period') + '</div>' +
+          '<div class="card"><div class="controls noprint" id="mctypes">' + MC_TYPES.map(function (t) {
+            return '<label class="cb"><input type="checkbox" value="' + t[0] + '"' + (st.types[t[0]] ? ' checked' : '') + '> ' + t[1] + ' <span class="muted">(' + (counts[t[0]] || 0) + ')</span></label>';
+          }).join('') + '</div>' +
+          '<p class="muted small">' + pl(shown.length, 'change', 'changes') + ' at ' + pl(Object.keys(shown.reduce(function (m, i) { m[i.ccn] = 1; return m; }, {})).length, 'facility', 'facilities') +
+          (st.card ? ' · card filter on: <a href="#" id="mccardoff">show all</a>' : '') + '. ' + esc(operating) + '</p>' +
+          '<div id="mclist"></div>' + mcMethod(res, tl, TH) + '</div>';
+        app.innerHTML = h;
+        setPrintFooter('Bravo Capital · SNF Analytics · Monthly Changes · CMS release ' + RA[0] + ' to ' + RB[0], true);
+        var list = document.getElementById('mclist');
+        var facOrder = Object.keys(shown.reduce(function (m, i) { m[i.ccn] = 1; return m; }, {}));
+        var groups = {};
+        shown.forEach(function (i) { (groups[i.ccn] = groups[i.ccn] || []).push(i); });
+        var rank = { adverse: 0, mixed: 1, neutral: 2, positive: 3 };
+        facOrder.sort(function (x, y) {
+          return rank[Monthly.facilityDirection(groups[x])] - rank[Monthly.facilityDirection(groups[y])] || (map[x] ? map[x][1] : x).localeCompare(map[y] ? map[y][1] : y);
+        });
+        var typeOrder = {};
+        MC_TYPES.forEach(function (t, i) { typeOrder[t[0]] = i; });
+        var pageSize = 150, showing = pageSize;
+        var former = {}; (occ.x || []).forEach(function (x) { former[x[0]] = x[1]; });
+        function facName(c) { var r = map[c]; return r ? r[1] : former[c] || 'CCN ' + c; }
+        function facilityCard(c) {
+          var r = map[c], its = groups[c].slice().sort(function (x, y) { return typeOrder[x.type] - typeOrder[y.type]; }), dir = Monthly.facilityDirection(its);
+          var chainNow = r ? r[IX.chain] : '', chainStart = (Monthly.chainAt(tl, c, a) || {}).name || '', moves = Monthly.chainChanges(tl, c, a, b);
+          var txs = its.filter(function (i) { return i.type === 'tx'; }).reduce(function (l, i) { return l.concat(i.events.filter(function (e) { return e.effective; })); }, []);
+          var opNote = moves.length || txs.length ? '<div class="callout small" style="margin:8px 0">Operator or ownership changed during this period' +
+            (txs.length ? ': transaction effective ' + txs.map(function (e) { return fdate(e.date); }).join(', ') : '') +
+            (moves.length ? (txs.length ? '; ' : ': ') + 'CMS chain ' + moves.map(function (m) { return esc(m.from || 'none') + ' → ' + esc(m.to || 'none') + ' in the release of ' + relLabel(tl.releases[m.at]); }).join('; ') : '') +
+            '. Citations, penalties and results dated before the change occurred under the prior owner or operator.</div>' : '';
+          var badge = { adverse: '<span class="chip bad">Adverse</span>', positive: '<span class="chip good">Positive</span>', mixed: '<span class="chip warn">Mixed</span>', neutral: '<span class="chip">Informational</span>' }[dir];
+          return '<details class="mcfac printopen" data-ccn="' + esc(c) + '"' + (st.open[c] || facOrder.length <= 12 ? ' open' : '') + '><summary><span class="mcname"><a href="#/f/' + esc(c) + '">' + esc(facName(c)) + '</a></span> ' + badge +
+            ' <span class="muted small">' + esc(r ? r[IX.city] + ', ' + r[IX.state] : '') + ' · CCN ' + esc(c) + (memb[c] ? ' · ' + esc(memb[c].join(', ')) : '') + (chainNow ? ' · ' + esc(chainNow) : '') +
+            ' · ' + its.length + (its.length === 1 ? ' change' : ' changes') + '</span></summary>' + opNote +
+            (st.chainWhen === 'start' && chainStart !== chainNow ? '<p class="muted small">Chain at the start of the period: ' + esc(chainStart || 'none') + '.</p>' : '') +
+            '<div class="scroll"><table class="mctab"><thead><tr><th>Metric</th><th>Start</th><th>End</th><th>Change</th></tr></thead><tbody>' +
+            its.map(function (i) {
+              var cells = mcCells(i, tl);
+              return '<tr><td>' + (i.dir ? '<span class="dir ' + i.dir + '" aria-hidden="true">' + (i.dir === 'good' ? '▲' : '▼') + '</span> ' : '') + esc(cells[0]) + (i.material ? '' : ' <span class="chip tiny">minor</span>') + (i.additional ? ' <span class="chip tiny">additional</span>' : '') + '</td><td>' + esc(cells[1]) + '</td><td>' + esc(cells[2]) + '</td><td>' + esc(cells[3]) + '</td></tr>';
+            }).join('') + '</tbody></table></div></details>';
+        }
+        function drawList() {
+          if (!shown.length) { list.innerHTML = '<p>No changes for the selected period and filters.</p>'; return; }
+          if (st.view === 'facility') {
+            list.innerHTML = '<div class="controls noprint" style="margin-bottom:8px"><button id="mcexp">Expand all</button><button id="mccol">Collapse all</button></div>' +
+              facOrder.slice(0, showing).map(facilityCard).join('') +
+              (facOrder.length > showing ? '<p class="noprint"><button id="mcmore">Show ' + Math.min(pageSize, facOrder.length - showing) + ' more facilities</button> <span class="muted small">' + fmt(facOrder.length - showing, 0) + ' not shown. The Excel file has all of them.</span></p><p class="printonly muted small">' + fmt(facOrder.length - showing, 0) + ' more facilities are in the Excel file.</p>' : '');
+            document.getElementById('mcexp').onclick = function () { Array.prototype.forEach.call(list.querySelectorAll('details.mcfac'), function (d) { d.open = true; st.open[d.dataset.ccn] = 1; }); };
+            document.getElementById('mccol').onclick = function () { Array.prototype.forEach.call(list.querySelectorAll('details.mcfac'), function (d) { d.open = false; }); st.open = {}; };
+            Array.prototype.forEach.call(list.querySelectorAll('details.mcfac'), function (d) { d.addEventListener('toggle', function () { if (d.open) st.open[d.dataset.ccn] = 1; else delete st.open[d.dataset.ccn]; }); });
+            var more = document.getElementById('mcmore');
+            if (more) more.onclick = function () { showing += pageSize; drawList(); };
+          } else {
+            var rows = shown.slice().sort(function (x, y) { return typeOrder[x.type] - typeOrder[y.type] || facName(x.ccn).localeCompare(facName(y.ccn)); });
+            var cap = Math.max(500, showing * 3);
+            list.innerHTML = '<div class="scroll tall"><table><thead><tr><th>Change</th><th>Facility</th><th>State</th><th>Start</th><th>End</th><th>Detail</th></tr></thead><tbody>' +
+              rows.slice(0, cap).map(function (i) {
+                var r = map[i.ccn], cells = mcCells(i, tl);
+                return '<tr><td>' + esc(cells[0]) + (i.material ? '' : ' <span class="chip tiny">minor</span>') + '</td><td><a href="#/f/' + esc(i.ccn) + '">' + esc(facName(i.ccn)) + '</a><div class="muted small">' + esc(i.ccn) + (r ? ' · ' + esc(r[IX.city]) : '') + '</div></td><td>' + esc(r ? r[IX.state] : '') +
+                  '</td><td>' + esc(cells[1]) + '</td><td>' + esc(cells[2]) + '</td><td>' + (i.dir ? '<span class="dir ' + i.dir + '" aria-hidden="true">' + (i.dir === 'good' ? '▲' : '▼') + '</span> ' : '') + esc(cells[3]) + '</td></tr>';
+              }).join('') + '</tbody></table></div>' + (rows.length > cap ? '<p class="muted small">Showing the first ' + fmt(cap, 0) + ' of ' + fmt(rows.length, 0) + '. The Excel file has all of them.</p>' : '');
+          }
+        }
+        drawList();
+        // controls
+        function on(id, ev, fn) { var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); }
+        on('mcpreset', 'change', function () {
+          st.preset = this.value;
+          if (st.preset === 'custom') { st.to = b; st.from = a; }
+          draw();
+        });
+        on('mcfrom', 'change', function () { st.from = +this.value; draw(); });
+        on('mcto', 'change', function () { st.to = +this.value; if (st.from >= st.to) st.from = st.to - 1; draw(); });
+        var sel = document.getElementById('mcscope'); sel.value = st.scope; if (sel.value !== st.scope) { st.scope = 'all'; sel.value = 'all'; }
+        sel.addEventListener('change', function () { st.scope = sel.value; draw(); });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'), function (bt) { bt.onclick = function () { st.mode = bt.dataset.mode; draw(); }; });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (bt) { bt.onclick = function () { st.view = bt.dataset.view; draw(); }; });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-card]'), function (bt) { bt.onclick = function () { st.card = st.card === bt.dataset.card ? '' : bt.dataset.card; draw(); }; });
+        on('mccardoff', 'click', function (e) { e.preventDefault(); st.card = ''; draw(); });
+        var qt;
+        on('mcq', 'input', function () { var v = this.value; clearTimeout(qt); qt = setTimeout(function () { st.q = v; draw(); var el = document.getElementById('mcq'); el.focus(); el.setSelectionRange(v.length, v.length); }, 250); });
+        on('mcstate', 'change', function () { st.state = this.value; draw(); });
+        on('mcchain', 'change', function () { st.chain = this.value; draw(); });
+        on('mcchainwhen', 'change', function () { st.chainWhen = this.value; draw(); });
+        on('mcrating', 'change', function () { st.rating = this.value; draw(); });
+        on('mctier', 'change', function () { st.tier = this.value; draw(); });
+        on('mcdir', 'change', function () { st.direction = this.value; draw(); });
+        on('mcclear', 'click', function () { Object.assign(st, { q: '', state: '', chain: '', chainWhen: 'current', rating: '', tier: '', direction: '', types: {}, card: '', mode: 'all', scope: 'all' }); draw(); });
+        Array.prototype.forEach.call(document.querySelectorAll('#mctypes input'), function (cb) { cb.addEventListener('change', function () { st.types[cb.value] = cb.checked; draw(); }); });
+        Array.prototype.forEach.call(document.querySelectorAll('#mcth input'), function (inp) {
+          inp.addEventListener('change', function () {
+            var t = mcThresholds(), v = parseFloat(inp.value);
+            if (!(v >= 0)) return;
+            t[inp.dataset.k] = v;
+            try { localStorage.setItem(MC_TH, JSON.stringify(t)); } catch (e) { /* this visit only */ }
+            TH = t; cache = {}; draw();
+          });
+        });
+        on('mcthreset', 'click', function () { try { localStorage.removeItem(MC_TH); } catch (e) { /* nothing saved */ } TH = mcThresholds(); cache = {}; draw(); });
+        document.getElementById('mcxlsx').addEventListener('click', function () {
+          var filters = mcFilterText(st, S.lookups.risk.tiers);
+          var facRows = facOrder.map(function (c) {
+            var its = groups[c], r = map[c] || [];
+            var pick = function (d) { return its.filter(function (i) { return i.dir === d; }).map(function (i) { return MC_LABEL[i.type]; }).join('; '); };
+            return [c, facName(c), r[IX.city] || '', r[IX.state] || '', (memb[c] || []).join(', '), r[IX.chain] || '', Monthly.facilityDirection(its), its.length, pick('bad'), pick('good'), its.filter(function (i) { return !i.dir; }).map(function (i) { return MC_LABEL[i.type]; }).join('; ')];
+          });
+          var detail = [];
+          facOrder.forEach(function (c) {
+            var r = map[c] || [];
+            groups[c].slice().sort(function (x, y) { return typeOrder[x.type] - typeOrder[y.type]; }).forEach(function (i) {
+              var cells = mcCells(i, tl), evd = (i.events || []).map(function (e) { return e.date; }).filter(Boolean).join(', ');
+              detail.push([c, facName(c), r[IX.state] || '', (memb[c] || []).join(', '), cells[0], i.additional ? 'Additional' : 'Original', cells[1], cells[2], i.dir === 'good' ? 'Positive' : i.dir === 'bad' ? 'Adverse' : 'No direction', i.material ? 'Yes' : 'No', i.interim ? 'Yes' : 'No', evd, cells[3]]);
+            });
+          });
+          var sumRows = [['Start release', relFull(RA)], ['End release', relFull(RB)], ['Months with no CMS release', res.meta.gaps.join(', ') || 'None'], ['Filters', filters],
+            ['Facilities with changes', Object.keys(facs).length], ['Total changes (one per facility and type)', base.length], ['  Original categories', origN], ['  Additional categories', addN],
+            ['Facilities with adverse changes', Object.keys(adv).length], ['Facilities with positive changes', Object.keys(pos).length],
+            ['Overall rating upgrades (net)', base.filter(CARDS.up).length], ['Overall rating downgrades (net)', base.filter(CARDS.down).length],
+            ['New immediate jeopardy: facilities', nFac('ij')], ['New immediate jeopardy: citations', evCount('ij')], ['New actual harm: facilities', nFac('harm')], ['New actual harm: citations', evCount('harm')],
+            ['New fines: facilities', nFac('fines')], ['New fines: count', evCount('fines')], ['New fines: dollars (as published at the end release)', fineDollars],
+            ['New payment denials: facilities', nFac('denials')], ['New payment denials: count', evCount('denials')], ['Special Focus status changes', nFac('sff')],
+            ['New ownership transactions', evCount('tx')], ['Operating comparison', operating]];
+          exportXlsx('Monthly_Changes_' + RA[0] + '_to_' + RB[0] + '.xlsx', [
+            { name: 'Executive Summary', title: 'Monthly Changes: CMS release ' + RA[0] + ' to ' + RB[0], note: filters + '.', boldFirst: true, noFilter: true,
+              columns: [{ header: 'Item', width: 52 }, { header: 'Value', width: 70, wrap: true, fmt: '#,##0' }], rows: sumRows },
+            { name: 'Facility Summary', title: 'One row per facility', note: filters + '.',
+              columns: [{ header: 'CCN', width: 9 }, { header: 'Facility', width: 40 }, { header: 'City', width: 16 }, { header: 'State', width: 7 }, { header: 'Portfolio', width: 22 }, { header: 'CMS chain (current)', width: 28 },
+                { header: 'Direction', width: 11 }, { header: 'Changes', width: 9, fmt: '0' }, { header: 'Adverse', width: 40, wrap: true }, { header: 'Positive', width: 40, wrap: true }, { header: 'Informational', width: 30, wrap: true }], rows: facRows },
+            { name: 'Detailed Changes', title: 'One row per change', note: filters + '.',
+              columns: [{ header: 'CCN', width: 9 }, { header: 'Facility', width: 36 }, { header: 'State', width: 7 }, { header: 'Portfolio', width: 20 }, { header: 'Category', width: 30 }, { header: 'Category group', width: 11 },
+                { header: 'Start', width: 16 }, { header: 'End', width: 16 }, { header: 'Direction', width: 11 }, { header: 'Material', width: 9 }, { header: 'Changed and returned', width: 10 }, { header: 'Event dates', width: 22, wrap: true }, { header: 'Detail', width: 90, wrap: true }], rows: detail },
+            { name: 'Methodology', title: 'Definitions, thresholds, sources and limitations', noFilter: true,
+              columns: [{ header: 'Topic', width: 34 }, { header: 'Explanation', width: 120, wrap: true }], rows: mcMethodRows(res, tl, TH), boldFirst: true }
+          ], this);
+        });
+      }
+      draw();
+    }).catch(function (e) { app.innerHTML = '<div class="card"><h1>Monthly Changes</h1><p>' + esc(e.message) + '</p></div>'; });
+  }
+  function mcFilterText(st, tiers) {
+    var f = [];
+    f.push({ all: 'All changes', material: 'Material changes', adverse: 'Adverse changes only' }[st.mode]);
+    f.push(st.scope === 'all' ? 'All facilities' : st.scope === 'bravo' ? 'All portfolios' : 'Portfolio: ' + ((S.shared.filter(function (p) { return 'shared:' + p.id === st.scope; })[0] || loadPortfolios().filter(function (p) { return p.id === st.scope; })[0] || { name: st.scope }).name));
+    if (st.q) f.push('Search: ' + st.q);
+    if (st.state) f.push('State: ' + st.state);
+    if (st.chain) f.push('Chain (' + (st.chainWhen === 'start' ? 'at the start of the period' : 'current') + '): ' + st.chain);
+    if (st.rating) f.push('Current overall rating: ' + (st.rating === 'nr' ? 'not rated' : st.rating));
+    if (st.tier) f.push('Current risk tier: ' + tiers[+st.tier][2]);
+    if (st.direction) f.push('Developments: ' + st.direction);
+    var t = Object.keys(st.types).filter(function (k) { return st.types[k]; });
+    if (t.length) f.push('Types: ' + t.map(function (k) { return MC_LABEL[k]; }).join(', '));
+    if (st.card) f.push('Summary card: ' + st.card);
+    return f.join(' · ');
+  }
+  function mcMethodRows(res, tl, TH) {
+    var first = tl.releases[0], m = res.meta;
+    return [
+      ['Comparison', 'Net changes compare the value CMS published in the start release with the value in the end release. Moves in between that the net figure hides (for example 3 stars to 1 and back to 3) are listed as "changed and returned". Events (citations, fines, payment denials, ownership transactions) are counted once, in the release where CMS first published them.'],
+      ['Releases and dates', 'Each release is identified by its CMS processing date. The publication date is the CMS archive date of the first posting of that release, or the release date in CMS\'s catalog for releases this site read when they came out. For October 2026, the one release where both are available, they agree. History covers ' + tl.releases.length + ' releases from ' + first[0] + '.'],
+      ['Months with no release', m.gaps.length ? 'CMS published no release for ' + m.gaps.join(', ') + ' in this period. Nothing is interpolated.' : 'None in this period.'],
+      ['Newly reported events', 'An event dated before the start release (a survey, penalty date or effective date on or before the start processing date) that CMS first published during the period is included and labeled newly reported.'],
+      ['Serious citations', 'Health citations at scope and severity G or higher, matched by facility, survey date and tag. A citation raised to immediate jeopardy (J, K or L) counts as a new immediate jeopardy.'],
+      ['Fines and payment denials', 'A fine is matched by its CMS Fine ID. CMS added the Fine ID in June 2026; earlier fines are matched by penalty date, so two fines on one date for one facility cannot be told apart before then. A changed amount on an existing fine is a revision, not a new fine. Payment denials are matched by penalty date and start date. Amounts are as published at the end release; a later revision is not used.'],
+      ['Materiality (internal screening assumptions, not HUD requirements)', 'Fine revision: ' + usd(TH.fineRevision) + ' or more in one revision. Occupancy: ' + TH.occupancyPts + ' percentage points. Total nurse staffing hours per resident day: ' + TH.hprdPct + '%. Certified beds: ' + TH.beds + ' beds. New fines are material at any amount. All rating, Special Focus, abuse icon, citation, penalty, ownership and list changes are material. Payment denial length revisions are not.'],
+      ['Occupancy and staffing', 'Compared by the quarter CMS reports in each release (from its Data Collection Intervals file). Two releases reporting the same quarter give no change. Values are from CMS\'s Payroll Based Journal quarterly data as reconstructed for this site; occupancy is residents over certified beds for that quarter (calculated, not a CMS figure). Only movements at or above the thresholds are listed.'],
+      ['Ownership transactions', 'From CMS\'s quarterly Skilled Nursing Facility Change of Ownership file. "Newly reported" means the transaction first appears in a file version whose CMS catalog date falls after the start release was published and on or before the end release was published. The catalog date can be later than the date on the file itself; the later date is used so nothing is counted before it was public. Matching of transactions to facilities uses the current files (see Data status).'],
+      ['Chain and operator', 'The chain filter uses CMS\'s current chain affiliation unless "affiliation at the start of the period" is chosen. Where the chain or ownership changed during the period, the facility is flagged; items dated before the change occurred under the prior owner or operator.'],
+      ['Original and additional categories', 'Original categories are those on this page before Monthly Changes (ratings, Special Focus, abuse icon, citations, fines, denials, ownership flag, list changes). Additional categories are new: ownership transactions, certified beds, occupancy and staffing. They are counted separately so the original categories reconcile to the earlier release-to-release comparison.'],
+      ['Sources', 'CMS Provider Data Catalog (Provider Information, Health Deficiencies, Penalties, Data Collection Intervals) and its monthly archives; CMS Skilled Nursing Facility Change of Ownership file (all quarterly versions); CMS Payroll Based Journal. Public data only.']
+    ];
+  }
+  function mcMethod(res, tl, TH) {
+    return '<details class="method"><summary>How changes are identified, and screening thresholds</summary>' +
+      '<div class="controls noprint" id="mcth" style="margin:8px 0"><span class="small strong">Internal screening assumptions, not HUD requirements:</span>' +
+      '<label class="small">Fine revision $ <input type="number" min="0" step="500" data-k="fineRevision" value="' + TH.fineRevision + '" style="width:90px"></label>' +
+      '<label class="small">Occupancy pts <input type="number" min="0" step="0.5" data-k="occupancyPts" value="' + TH.occupancyPts + '" style="width:70px"></label>' +
+      '<label class="small">Nurse staffing % <input type="number" min="0" step="1" data-k="hprdPct" value="' + TH.hprdPct + '" style="width:70px"></label>' +
+      '<label class="small">Beds <input type="number" min="0" step="1" data-k="beds" value="' + TH.beds + '" style="width:70px"></label><button id="mcthreset">Reset</button></div>' +
+      '<dl class="mcmethod">' + mcMethodRows(res, tl, TH).map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl></details>';
   }
 
   /* ---------- Owner lookup ---------- */

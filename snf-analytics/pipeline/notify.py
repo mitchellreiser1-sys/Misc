@@ -133,7 +133,7 @@ def compose(changes, facilities, watchlist, site_url):
 {tracked_section}
 <h2 style="font-size:15px;margin:24px 0 6px">All facilities nationally</h2>
 <table style="border-collapse:collapse;font-size:14px">{rows}</table>
-<p style="margin:24px 0 0"><a href="{e(link)}" style="display:inline-block;background:#256abf;color:#ffffff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">Open What changed</a></p>
+<p style="margin:24px 0 0"><a href="{e(link)}" style="display:inline-block;background:#256abf;color:#ffffff;text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600">Open Monthly Changes</a></p>
 </div><div style="font-size:11px;color:#727c8f;padding:12px 4px">Changes compare published values in two consecutive CMS releases. Source: CMS Provider Data Catalog. This is an automated message.</div></div></body></html>"""
 
     lines = [f"New CMS data: {to} (compared with {frm})", ""]

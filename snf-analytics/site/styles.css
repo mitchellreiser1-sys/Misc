@@ -546,3 +546,22 @@ tr.excluded td:first-child,tr.excluded td:nth-child(2){opacity:1}
   table.cmp thead th{font-size:8.5pt;min-width:0}
   table.cmp tbody th{font-size:8pt;min-width:0}
 }
+/* Monthly Changes */
+.mcctl .controls{align-items:center}
+.mcctl .controls select{width:auto;max-width:260px}
+.mcctl #mcq{flex:0 1 240px;width:240px}
+.mcctl label.small{display:inline-flex;gap:6px;align-items:center}
+.mcseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mcseg button{border:0;border-radius:0;margin:0;background:var(--card)}
+.mcseg button+button{border-left:1px solid var(--line)}
+.mcseg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.mctiles .mccard{text-align:left;font:inherit;color:inherit;cursor:pointer}
+.mctiles .mccard.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+details.mcfac{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px;background:var(--card)}
+details.mcfac>summary{color:inherit}
+details.mcfac .mcname a{font-weight:650}
+.mctab td:first-child{white-space:nowrap}
+.mctab td:last-child{min-width:280px}
+dl.mcmethod dt{font-weight:600;margin-top:8px}
+dl.mcmethod dd{margin:2px 0 0}
+@media print{details.mcfac>summary{display:block!important;list-style:none;margin-bottom:4px}details.mcfac>summary::-webkit-details-marker{display:none}details.mcfac{break-inside:avoid;page-break-inside:avoid}.mctiles button.mccard *{white-space:normal!important}.mctiles button.mccard{display:block!important;white-space:normal;box-shadow:none;border:1px solid #c9d2de}.mctiles{break-inside:avoid;page-break-inside:avoid}}
