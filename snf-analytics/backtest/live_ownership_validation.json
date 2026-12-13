@@ -1,6 +1,6 @@
 {
  "site": "https://mitchellreiser1-sys.github.io/Misc/",
- "checked_at": "2026-12-13T12:34:33.268Z",
+ "checked_at": "2026-12-13T14:47:50.464Z",
  "facilities": [
   {
    "ccn": "475025",
@@ -615,7 +615,7 @@
   "enrollments_source_row": "Skilled Nursing Facility Enrollments : 2026-11-01 SNF_Enrollments_2026.11.12.csv 14,401 11/24/2026 Not available Not available 21f6b282b070…"
  },
  "problems": [],
- "pipeline_version": "4aeb862",
+ "pipeline_version": "877804d",
  "cms_release": "2026-11-01",
  "reconciliation": {
   "exact": 5285,
