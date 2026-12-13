@@ -97,17 +97,37 @@
       var cst = steps(ctx, ccn, 'chow', a, b).filter(function (x) { return x[2] && !x[1]; });
       if (cst.length) items.push(item(ccn, 'chow', false, true, '', true, cst));
 
-      // Serious citations: each counted once, in the release CMS first published it
+      // Serious citations: each counted once, in the release CMS first published it. A citation, fine
+      // or denial that left CMS's file and came back is one event: within the period it is listed once
+      // (with the release it first appeared in), and one that was on file before the period, left,
+      // and came back during it is listed as new with a note that it was published before.
       var ij = [], harm = [];
+      var prior = function (rows, id) {
+        var p = {};
+        rows.forEach(function (r) { var k = id(r); if (k && r[2] <= a && r[3] < a && p[k] == null) p[k] = r[2]; });
+        return p;
+      };
+      var addEv = function (arr, ev) {
+        for (var q = 0; q < arr.length; q++) {
+          if (ev._id && arr[q]._id === ev._id) {
+            arr[q] = Object.assign({}, ev, { first: arr[q].first, firstAmount: arr[q].firstAmount, returned: ev.first, previously: arr[q].previously });
+            return;
+          }
+        }
+        arr.push(ev);
+      };
+      var citeId = function (c) { return c[0] + '|' + c[1]; };
+      var citePrior = prior(tl.cites[ccn] || [], citeId);
       (tl.cites[ccn] || []).forEach(function (c) {
         var survey = c[0], tag = c[1], f0 = c[2], hist = c[4];
         var upto = hist.filter(function (h) { return h[0] <= b; });
         if (f0 > a && f0 <= b) {
           var sevs = upto.map(function (h) { return h[1]; });
-          var ev = { date: survey, tag: tag, sev: sevs[sevs.length - 1], first: first(f0), before: survey <= procA, gone: c[3] < b };
-          if (sevs.some(function (s) { return 'GHI'.indexOf(s) !== -1; })) harm.push(Object.assign({}, ev, { sev: sevs.filter(function (s) { return 'GHI'.indexOf(s) !== -1; })[0] }));
+          var cid = citeId(c), ev = { _id: cid, date: survey, tag: tag, sev: sevs[sevs.length - 1], first: first(f0), before: survey <= procA, gone: c[3] < b,
+            previously: citePrior[cid] != null ? first(citePrior[cid]) : null };
+          if (sevs.some(function (s) { return 'GHI'.indexOf(s) !== -1; })) addEv(harm, Object.assign({}, ev, { sev: sevs.filter(function (s) { return 'GHI'.indexOf(s) !== -1; })[0] }));
           var jk = sevs.filter(function (s) { return 'JKL'.indexOf(s) !== -1; });
-          if (jk.length) ij.push(Object.assign({}, ev, { sev: jk[jk.length - 1], raisedFrom: 'JKL'.indexOf(sevs[0]) === -1 ? sevs[0] : null }));
+          if (jk.length) addEv(ij, Object.assign({}, ev, { sev: jk[jk.length - 1], raisedFrom: 'JKL'.indexOf(sevs[0]) === -1 ? sevs[0] : null }));
         } else if (f0 <= a && c[3] >= a) {
           var sa = histAt(hist, a), later = upto.filter(function (h) { return h[0] > a && 'JKL'.indexOf(h[1]) !== -1; });
           if (sa && 'JKL'.indexOf(sa) === -1 && later.length) ij.push({ date: survey, tag: tag, sev: later[later.length - 1][1], raisedFrom: sa, first: first(later[0][0]), before: survey <= procA, raised: true });
@@ -118,11 +138,13 @@
 
       // Fines: new ones by the release first published; revisions of fines on file at the start
       var newF = [], revF = [];
+      var fineId = function (x) { return x[1] ? 'id:' + x[1] : null; }, finePrior = prior(tl.fines[ccn] || [], fineId);
       (tl.fines[ccn] || []).forEach(function (x) {
         var hist = x[4].filter(function (h) { return h[0] <= b; });
         if (x[2] > a && x[2] <= b) {
-          var amounts = hist.map(function (h) { return h[1]; });
-          newF.push({ date: x[0], fineId: x[1], amount: amounts[amounts.length - 1], firstAmount: amounts[0], first: first(x[2]), before: x[0] <= procA, gone: x[3] < b });
+          var amounts = hist.map(function (h) { return h[1]; }), fid = fineId(x);
+          addEv(newF, { _id: fid, date: x[0], fineId: x[1], amount: amounts[amounts.length - 1], firstAmount: amounts[0], first: first(x[2]), before: x[0] <= procA, gone: x[3] < b,
+            previously: fid && finePrior[fid] != null ? first(finePrior[fid]) : null });
         } else if (x[2] <= a && x[3] >= a) {
           var was = histAt(hist, a), moves = [], prev = was;
           hist.forEach(function (h) {
@@ -140,9 +162,11 @@
         items.push(item(ccn, 'fine_rev', o, n, n > o ? 'bad' : n < o ? 'good' : '', big, null, false, revF));
       }
       var newD = [], revD = [];
+      var denId = function (x) { return x[0] + '|' + x[1]; }, denPrior = prior(tl.den[ccn] || [], denId);
       (tl.den[ccn] || []).forEach(function (x) {
         var hist = x[4].filter(function (h) { return h[0] <= b; });
-        if (x[2] > a && x[2] <= b) newD.push({ date: x[0], start: x[1], length: hist[hist.length - 1][1], first: first(x[2]), before: x[0] <= procA, gone: x[3] < b });
+        if (x[2] > a && x[2] <= b) addEv(newD, { _id: denId(x), date: x[0], start: x[1], length: hist[hist.length - 1][1], first: first(x[2]), before: x[0] <= procA, gone: x[3] < b,
+          previously: denPrior[denId(x)] != null ? first(denPrior[denId(x)]) : null });
         else if (x[2] <= a && x[3] >= a) {
           var was = histAt(hist, a), moves = [], prev = was;
           hist.forEach(function (h) { if (h[0] > a) { if (prev != null && h[1] != null && prev !== h[1]) moves.push([h[0], prev, h[1]]); prev = h[1]; } });

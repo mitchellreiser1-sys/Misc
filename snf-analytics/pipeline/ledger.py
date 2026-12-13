@@ -12,7 +12,9 @@ Layout (dates are CMS processing dates, "YYYY-MM-DD"):
   releases       [[processing date, publication date or None, where the publication date comes from,
                    [staffing quarter from, to] or None], ...]  oldest first
   cites          {ccn: {"survey date|tag": [first, last, [[date, severity], ...]]}}
-  fines          {ccn: {entry id: [first, last, penalty date, matching key, [[date, amount], ...]]}}
+                 an earlier appearance of a key that left the file and came back is kept as "key@first"
+  fines          {ccn: {entry id: [first, last, penalty date, matching key, [[date, amount], ...],
+                                   [[date, matching key], ...] only once the key has changed]}}  (CMS added the Fine ID in June 2026)
   denials        {ccn: {"penalty date|start date": [first, last, [[date, length in days], ...]]}}
   aff            {ccn: [[date, chain ID, chain name], ...]}   a row only when the chain changes
   chow           {"identifier|effective date|buyer": version index}
@@ -21,7 +23,8 @@ Layout (dates are CMS processing dates, "YYYY-MM-DD"):
 Matching is the same as the release-to-release comparison (extras.penalty_details and
 extras.citation_details): a fine by its Fine ID, a fine published before CMS added the Fine ID by
 its penalty date; a denial by its penalty date and start date; a citation by survey date and tag.
-An event that leaves the file and later returns starts a new entry, as it would between two releases.
+An event that leaves the file and later returns starts a new entry, as it would between two releases;
+the earlier entry is kept.
 """
 from . import extras
 from .metrics import num
@@ -52,8 +55,16 @@ def truncate(ledger, date):
                     del book[k]
                     continue
                 e[hist_at] = [x for x in e[hist_at] if x[0] < date]
+                if section == "fines" and len(e) > 5:
+                    # the matching key as it was then (CMS added the Fine ID in June 2026)
+                    e[5] = [x for x in e[5] if x[0] < date]
+                    e[3] = e[5][-1][1]
+                    if len(e[5]) == 1:
+                        del e[5]
                 if e[1] >= date:
                     e[1] = prev
+            if section != "fines":
+                _restore_latest(book)
             if not book:
                 del ledger[section][ccn]
     for ccn in list(ledger["aff"]):
@@ -63,6 +74,27 @@ def truncate(ledger, date):
         else:
             del ledger["aff"][ccn]
     return ledger
+
+
+def _retire(book, key):
+    """Keep an earlier appearance of a citation or denial that left CMS's file, under "key@first release",
+    so a later appearance of the same key does not overwrite it."""
+    e = book.pop(key, None)
+    if e is not None:
+        book[key + "@" + e[0]] = e
+
+
+def _restore_latest(book):
+    """After a truncation removed the latest appearance of a key, put its most recent earlier
+    appearance back under the plain key, as if the later releases had never been added."""
+    latest = {}
+    for k, e in book.items():
+        if "@" in k:
+            base = k.split("@")[0]
+            if base not in book and (base not in latest or e[0] > book[latest[base]][0]):
+                latest[base] = k
+    for base, k in latest.items():
+        book[base] = book.pop(k)
 
 
 def add_release(ledger, date, published, published_source, quarter, providers, cite_now, pen_now):
@@ -77,6 +109,7 @@ def add_release(ledger, date, published, published_source, quarter, providers, c
         for key, sev in cur.items():
             e = book.get(key)
             if e is None or e[1] != prev:
+                _retire(book, key)
                 book[key] = [date, date, [[date, sev]]]
             else:
                 e[1] = date
@@ -91,6 +124,10 @@ def add_release(ledger, date, published, published_source, quarter, providers, c
 
         def update(eid, key, amount):
             e = book[eid]
+            if key != e[3]:
+                if len(e) < 6:
+                    e.append([[e[0], e[3]]])
+                e[5].append([date, key])
             e[1], e[3] = date, key
             old = e[4][-1][1] if e[4] else None
             if old is not None and amount is not None and abs(old - amount) >= 0.5:
@@ -131,6 +168,7 @@ def add_release(ledger, date, published, published_source, quarter, providers, c
         for key, length in cur["d"].items():
             e = dbook.get(key)
             if e is None or e[1] != prev:
+                _retire(dbook, key)
                 dbook[key] = [date, date, [[date, length]]]
             else:
                 e[1] = date
@@ -232,7 +270,7 @@ def for_site(ledger, snapshots, release_date, transactions=None, chow_official_i
         for key, e in book.items():
             if e[0] not in pos:
                 continue
-            survey, tag = (key.split("|") + [""])[:2]
+            survey, tag = (key.split("@")[0].split("|") + [""])[:2]
             last = e[1] if e[1] in pos else dates[-1]
             rows.append([survey, tag, pos[e[0]], pos.get(last, len(dates) - 1), clip_hist(e[2])])
         if rows:
@@ -244,7 +282,8 @@ def for_site(ledger, snapshots, release_date, transactions=None, chow_official_i
             if e[0] not in pos:
                 continue
             last = e[1] if e[1] in pos else dates[-1]
-            rows.append([e[2], "" if e[3].startswith("date:") else e[3], pos[e[0]], pos.get(last, len(dates) - 1), clip_hist(e[4])])
+            key = [k for d, k in e[5] if d in pos][-1] if len(e) > 5 else e[3]
+            rows.append([e[2], "" if key.startswith("date:") else key, pos[e[0]], pos.get(last, len(dates) - 1), clip_hist(e[4])])
         if rows:
             fines[ccn] = sorted(rows, key=lambda r: (r[0], r[2], r[1]))
     den = {}
@@ -253,7 +292,7 @@ def for_site(ledger, snapshots, release_date, transactions=None, chow_official_i
         for key, e in book.items():
             if e[0] not in pos:
                 continue
-            pdate, start = (key.split("|") + [""])[:2]
+            pdate, start = (key.split("@")[0].split("|") + [""])[:2]
             last = e[1] if e[1] in pos else dates[-1]
             rows.append([pdate, start, pos[e[0]], pos.get(last, len(dates) - 1), clip_hist(e[2])])
         if rows:

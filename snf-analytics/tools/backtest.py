@@ -230,6 +230,31 @@ for fn in sorted(os.listdir(ARCH)):
             own["ok"] = tied and own["transactions_shown"] == shown_expected and own["exact_matches_match"]
             rec["ownership_matching"] = own
             note += " | ownership: exact %s, supported %s, possible %s, unmatched %s, %s" % (recon.get("exact"), recon.get("supported"), recon.get("possible"), recon.get("unmatched"), "TIES" if own["ok"] else "DOES NOT TIE")
+        # Monthly Changes: the history the page uses must end at this release, reproduce changes.json,
+        # and match the shipped ledger cut at this release (publication dates aside)
+        mc = subprocess.run(["node", os.path.join(REPO, "tools", "check_monthly.js"), out, date], capture_output=True, text=True)
+        try:
+            rec["monthly_changes"] = json.loads(mc.stdout.strip().splitlines()[-1])
+        except Exception:
+            rec["monthly_changes"] = {"ok": False, "problems": [(mc.stdout + mc.stderr)[-300:]]}
+        try:
+            import copy, gzip
+            from pipeline import ledger as L
+            replay = json.load(gzip.open(state))["ledger"]
+            shipped = L.truncate(copy.deepcopy(json.load(gzip.open(os.path.join(REPO, "seed", "ledger.json.gz")))), date + "~")
+            strip = lambda led: {k: ([[r[0], r[3]] for r in v] if k == "releases" else v) for k, v in led.items() if k not in ("chow", "chow_versions")}
+            same = strip(replay) == strip(shipped)
+            rec["monthly_changes"]["ledger_matches_shipped_history"] = same
+            if not same:
+                rec["monthly_changes"]["ok"] = False
+                rec["monthly_changes"].setdefault("problems", []).append("replayed ledger differs from shipped ledger: " +
+                    ", ".join(k for k in strip(replay) if strip(replay)[k] != strip(shipped).get(k)))
+        except Exception as e:
+            rec["monthly_changes"]["ledger_matches_shipped_history"] = None
+            rec["monthly_changes"].setdefault("problems", []).append("ledger check error: %s" % e)
+        m_ = rec["monthly_changes"]
+        note += " | monthly changes: %s%s" % ("OK" if m_.get("ok") else "PROBLEM " + "; ".join(m_.get("problems", []))[:300],
+                                              (" (%s vs changes.json %s)" % (m_["previous_release"]["engine"], m_["previous_release"]["changes_json"])) if m_.get("previous_release") else "")
     records.append(rec)
     json.dump({"releases": records}, open(RESULTS, "w"), indent=1)
     dup = " (same processing date as an earlier archive)" if date in seen_dates else ""

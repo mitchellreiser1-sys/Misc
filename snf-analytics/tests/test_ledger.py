@@ -33,6 +33,33 @@ class Ledger(unittest.TestCase):
         self.add(led, "2026-03-01", cites={"1": {"k|F600": "G"}})
         self.assertEqual(led["cites"]["1"]["k|F600"][0], "2026-03-01")
 
+    def test_citation_that_returns_keeps_the_earlier_appearance(self):
+        led = ledger.empty()
+        self.add(led, "2025-06-01", cites={"1": {"2023-10-17|F0755": "J"}})
+        self.add(led, "2025-07-01", cites={"1": {"2023-10-17|F0755": "J"}})
+        self.add(led, "2025-10-01")
+        self.add(led, "2026-02-01", cites={"1": {"2023-10-17|F0755": "J"}})
+        book = led["cites"]["1"]
+        self.assertEqual(book["2023-10-17|F0755"][0], "2026-02-01")
+        self.assertEqual(book["2023-10-17|F0755@2025-06-01"][:2], ["2025-06-01", "2025-07-01"])
+        site = ledger.for_site(led, {d: {} for d in ("2025-06-01", "2025-07-01", "2025-10-01", "2026-02-01")}, "2026-02-01")
+        self.assertEqual([r[:4] for r in site["cites"]["1"]], [["2023-10-17", "F0755", 0, 1], ["2023-10-17", "F0755", 3, 3]])
+
+    def test_truncate_then_re_add_equals_a_straight_build(self):
+        steps = [("2025-06-01", {"1": {"k|F1": "G"}}, {"1": pen(denials={"p|s": 30})}),
+                 ("2025-07-01", {}, {}),
+                 ("2025-09-01", {"1": {"k|F1": "G"}}, {"1": pen(denials={"p|s": 30})}),
+                 ("2025-10-01", {"1": {"k|F1": "J"}}, {"1": pen(denials={"p|s": 45})})]
+        straight = ledger.empty()
+        for d, c, p in steps:
+            self.add(straight, d, cites=c, pens=p)
+        for cut in range(len(steps)):
+            led = copy.deepcopy(straight)
+            ledger.truncate(led, steps[cut][0])
+            for d, c, p in steps[cut:]:
+                self.add(led, d, cites=c, pens=p)
+            self.assertEqual(led, straight, "re-added from " + steps[cut][0])
+
     def test_fine_revision_by_fine_id_is_one_entry(self):
         led = ledger.empty()
         self.add(led, "2026-06-01", pens={"1": pen({"id:100": ("2026-05-01", 30240.0)})})
@@ -47,6 +74,19 @@ class Ledger(unittest.TestCase):
         self.add(led, "2026-01-01", pens={"1": pen({"date:2025-11-01#1": ("2025-11-01", 5000.0)})})
         self.add(led, "2026-02-01", pens={"1": pen({"id:7": ("2025-11-01", 5000.0)})})
         self.assertEqual(len(led["fines"]["1"]), 1)
+
+    def test_truncate_restores_the_key_a_fine_had_before_cms_added_its_fine_id(self):
+        led = ledger.empty()
+        self.add(led, "2026-05-01", pens={"1": pen({"date:2025-09-01:182969": ("2025-09-01", 182969.0)})})
+        self.add(led, "2026-06-01", pens={"1": pen({"38063": ("2025-09-01", 182969.0)})})
+        e = list(led["fines"]["1"].values())[0]
+        self.assertEqual(e[3], "38063")
+        ledger.truncate(led, "2026-06-01")
+        self.assertEqual(e[3], "date:2025-09-01:182969")
+        self.add(led, "2026-06-01", pens={"1": pen({"38063": ("2025-09-01", 182969.0)})})
+        self.assertEqual(len(led["fines"]["1"]), 1)
+        site = ledger.for_site(led, {"2026-05-01": {}}, "2026-05-01")
+        self.assertEqual(site["fines"]["1"][0][1], "")
 
     def test_new_fine_after_old_one_aged_out(self):
         led = ledger.empty()

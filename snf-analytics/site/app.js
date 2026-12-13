@@ -2818,6 +2818,10 @@
   function relFull(r) {
     return 'CMS processing date ' + relLabel(r) + (r[1] ? ' · published ' + fdate(r[1]).replace(/<[^>]+>/g, '') + ' (' + (r[2] || 'CMS') + ')' : ' · publication date not available');
   }
+  function epiTxt(e) {
+    return (e.returned ? '. Left CMS\'s file and was published again in the release of ' + relLabel([e.returned.proc]) : '') +
+      (e.previously ? '. Previously on file from the CMS release of ' + relLabel([e.previously.proc]) + ', not on file at the start of the period' : '');
+  }
   function firstTxt(f) { return f ? 'first published in the CMS release of ' + relLabel([f.proc]) + (f.pub ? ' (published ' + fdate(f.pub).replace(/<[^>]+>/g, '') + ')' : '') : ''; }
   function quarterTxt(q) { if (!q) return ''; var m = +q[0].slice(5, 7); return 'Q' + Math.ceil(m / 3) + ' ' + q[0].slice(0, 4); }
   function pct1(v) { return v == null ? '' : (v * 100).toFixed(1) + '%'; }
@@ -2840,13 +2844,13 @@
     if (k === 'ij' || k === 'harm') {
       return [lab, o, n, ev.map(function (e) {
         return tagTxt(e.tag) + ' at level ' + e.sev + (e.raisedFrom ? ' (raised from ' + e.raisedFrom + ')' : '') + ', survey of ' + fdate(e.date).replace(/<[^>]+>/g, '') + ', ' + firstTxt(e.first) +
-          (e.before ? '. Survey before this period: newly reported' : '') + (e.gone ? '. No longer on file at the end release' : '');
+          (e.before ? '. Survey before this period: newly reported' : '') + epiTxt(e) + (e.gone ? '. No longer on file at the end release' : '');
       }).join('; ') + '. Count in the last 3 cycles: ' + o + ' → ' + n];
     }
     if (k === 'fines') {
       return [lab, usd(o), usd(n), ev.map(function (e) {
         return usd(e.amount) + ' dated ' + fdate(e.date).replace(/<[^>]+>/g, '') + (e.fineId ? ' (Fine ID ' + e.fineId + ')' : '') + (e.firstAmount !== e.amount ? ', first published at ' + usd(e.firstAmount) : '') + ', ' + firstTxt(e.first) +
-          (e.before ? '. Penalty date before this period: newly reported' : '') + (e.gone ? '. No longer on file at the end release' : '');
+          (e.before ? '. Penalty date before this period: newly reported' : '') + epiTxt(e) + (e.gone ? '. No longer on file at the end release' : '');
       }).join('; ') + '. Fine total ' + usd(o) + ' → ' + usd(n)];
     }
     if (k === 'fine_rev') {
@@ -2856,7 +2860,7 @@
     }
     if (k === 'denials') {
       return [lab, o, n, ev.map(function (e) {
-        return 'Penalty date ' + fdate(e.date).replace(/<[^>]+>/g, '') + ', starting ' + (e.start ? fdate(e.start).replace(/<[^>]+>/g, '') : 'on a date not reported') + (e.length != null ? ' for ' + e.length + ' days' : '') + ', ' + firstTxt(e.first) + (e.before ? '. Newly reported' : '');
+        return 'Penalty date ' + fdate(e.date).replace(/<[^>]+>/g, '') + ', starting ' + (e.start ? fdate(e.start).replace(/<[^>]+>/g, '') : 'on a date not reported') + (e.length != null ? ' for ' + e.length + ' days' : '') + ', ' + firstTxt(e.first) + (e.before ? '. Newly reported' : '') + epiTxt(e);
       }).join('; ')];
     }
     if (k === 'denial_rev') return [lab, o + ' days', n + ' days', ev.map(function (e) { return 'Denial starting ' + (e.start ? fdate(e.start).replace(/<[^>]+>/g, '') : 'on a date not reported') + ': ' + e.old + ' → ' + e.length + ' days'; }).join('; ')];
@@ -3167,6 +3171,7 @@
       ['Comparison', 'Net changes compare the value CMS published in the start release with the value in the end release. Moves in between that the net figure hides (for example 3 stars to 1 and back to 3) are listed as "changed and returned". Events (citations, fines, payment denials, ownership transactions) are counted once, in the release where CMS first published them.'],
       ['Releases and dates', 'Each release is identified by its CMS processing date. The publication date is the CMS archive date of the first posting of that release, or the release date in CMS\'s catalog for releases this site read when they came out. For October 2026, the one release where both are available, they agree. History covers ' + tl.releases.length + ' releases from ' + first[0] + '.'],
       ['Months with no release', m.gaps.length ? 'CMS published no release for ' + m.gaps.join(', ') + ' in this period. Nothing is interpolated.' : 'None in this period.'],
+      ['Events that left and returned', 'CMS sometimes drops a citation, fine or payment denial from its files and publishes it again in a later release. Within a period it is counted once, with the release it first appeared in and a note that it was published again. One that was on file before the period, was absent at the start release and returned during the period is listed as new (as the release-to-release comparison does), with a note of when it was previously on file.'],
       ['Newly reported events', 'An event dated before the start release (a survey, penalty date or effective date on or before the start processing date) that CMS first published during the period is included and labeled newly reported.'],
       ['Serious citations', 'Health citations at scope and severity G or higher, matched by facility, survey date and tag. A citation raised to immediate jeopardy (J, K or L) counts as a new immediate jeopardy.'],
       ['Fines and payment denials', 'A fine is matched by its CMS Fine ID. CMS added the Fine ID in June 2026; earlier fines are matched by penalty date, so two fines on one date for one facility cannot be told apart before then. A changed amount on an existing fine is a revision, not a new fine. Payment denials are matched by penalty date and start date. Amounts are as published at the end release; a later revision is not used.'],

@@ -163,3 +163,28 @@ test('a change of operator during the period is identified from the chain histor
   assert.deepStrictEqual(M.chainAt(tl, 'A', 1), { id: '101', name: 'OLD CHAIN' });
   assert.deepStrictEqual(M.chainChanges(tl, 'A', 3, 4), []);
 });
+
+test('a citation that left CMS\'s file and came back is one event over a long period, and noted over a short one', () => {
+  const tl = timeline({
+    s: { A: fac({ harm: [[0, 0], [1, 1], [2, 0], [3, 1]] }) },
+    cites: { A: [['2025-12-10', 'F0689', 1, 1, [[1, 'G']]], ['2025-12-10', 'F0689', 3, 4, [[3, 'G']]]] }
+  });
+  const all = M.compare(tl, 0, 4).items.find(i => i.type === 'harm');
+  assert.strictEqual(all.events.length, 1);
+  assert.strictEqual(all.events[0].first.proc, '2026-02-01');
+  assert.strictEqual(all.events[0].returned.proc, '2026-05-01');
+  const late = M.compare(tl, 2, 4).items.find(i => i.type === 'harm');
+  assert.strictEqual(late.events.length, 1);
+  assert.strictEqual(late.events[0].previously.proc, '2026-02-01');
+  // release to release, the return is new, as in the release comparison
+  assert.strictEqual(M.compare(tl, 2, 3).items.find(i => i.type === 'harm').events.length, 1);
+});
+
+test('a fine with the same Fine ID that returns is not counted twice', () => {
+  const tl = timeline({
+    s: { A: fac({}) },
+    fines: { A: [['2025-12-01', 'F7', 1, 1, [[1, 9000]]], ['2025-12-01', 'F7', 3, 4, [[3, 9000]]]] }
+  });
+  const it = M.compare(tl, 0, 4).items.find(i => i.type === 'fines');
+  assert.strictEqual(it.events.length, 1);
+});
