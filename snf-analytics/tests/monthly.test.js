@@ -351,3 +351,96 @@ test('Special Focus and abuse icon moves in between are tracked like ratings', (
   assert.deepStrictEqual([ab.dir, ab.moves, ab.interim], ['', { adverse: 1, favorable: 1 }, true]);
   assert.ok(M.applyFilter(items, 'adverse').length === 2);
 });
+
+/* ---- Revisions after first publication in the same period (December 2026 audit) ---- */
+test('a denial first published and extended within the period: counted once as new, extension kept separately', () => {
+  const tl = timeline({ s: { A: fac({}) }, den: { A: [['2025-12-01', '2026-01-01', 1, 4, [[1, 10], [3, 90]]]] } });
+  [[0, 4, true], [2, 4, false]].forEach(([a, b, inside]) => {
+    const items = M.compare(tl, a, b).items;
+    const nd = items.filter(i => i.type === 'denials'), rv = items.find(i => i.type === 'denial_rev');
+    assert.strictEqual(nd.length, inside ? 1 : 0, 'new denial only when first published inside the period');
+    if (inside) {
+      assert.strictEqual(nd[0].events.length, 1, 'the underlying denial is counted once');
+      assert.deepStrictEqual([nd[0].events[0].firstLength, nd[0].events[0].length], [10, 90]);
+    }
+    assert.ok(rv, 'the extension is kept whether the original denial is inside or before the period');
+    assert.strictEqual(rv.events.length, 1);
+    const e = rv.events[0];
+    assert.deepStrictEqual([e.old, e.length, rv.dir, rv.material], [10, 90, 'bad', true]);
+    assert.deepStrictEqual(e.moves.map(m => [m[0], m[1], m[2], m[3].proc, m[3].pub]), [[3, 10, 90, '2026-05-01', '2026-05-27']]);
+    assert.strictEqual(e.newInPeriod ? e.newInPeriod.proc : null, inside ? '2026-02-01' : null);
+    assert.ok(M.applyFilter(items, 'material').includes(rv) && M.applyFilter(items, 'adverse').includes(rv));
+  });
+});
+
+test('a denial revised twice after first publication keeps every revision', () => {
+  const tl = timeline({ s: { A: fac({}) }, den: { A: [['2025-12-01', '2026-01-01', 1, 4, [[1, 10], [2, 40], [4, 30]]]] } });
+  const rv = M.compare(tl, 0, 4).items.find(i => i.type === 'denial_rev');
+  assert.deepStrictEqual(rv.events[0].moves.map(m => [m[1], m[2]]), [[10, 40], [40, 30]]);
+  assert.deepStrictEqual([rv.old, rv.new, rv.dir], [10, 30, 'bad']);
+  assert.deepStrictEqual(rv.moves, { adverse: 1, favorable: 1 });
+});
+
+test('a fine first published and revised within the period: one new fine, revisions kept, no double count', () => {
+  const tl = timeline({ s: { A: fac({}) }, fines: { A: [['2026-01-10', 'F1', 1, 4, [[1, 20000], [3, 30000], [4, 26000]]]] } });
+  const items = M.compare(tl, 0, 4).items;
+  const nf = items.filter(i => i.type === 'fines'), rv = items.find(i => i.type === 'fine_rev');
+  assert.strictEqual(nf.length, 1);
+  assert.strictEqual(nf[0].events.length, 1, 'the penalty is counted once');
+  assert.deepStrictEqual([nf[0].events[0].firstAmount, nf[0].events[0].amount], [20000, 26000]);
+  assert.strictEqual(rv.events.length, 1);
+  const e = rv.events[0];
+  assert.deepStrictEqual(e.moves.map(m => [m[1], m[2], m[3].proc]), [[20000, 30000, '2026-05-01'], [30000, 26000, '2026-06-01']]);
+  assert.strictEqual(e.newInPeriod.proc, '2026-02-01');
+  assert.deepStrictEqual(rv.moves, { adverse: 1, favorable: 1 });
+  assert.ok(M.applyFilter(items, 'adverse').includes(rv));
+  // over the release of the revision only, it is an ordinary revision of an existing fine
+  const one = M.compare(tl, 2, 3).items;
+  assert.deepStrictEqual(one.map(i => i.type), ['fine_rev']);
+  assert.ok(!one[0].events[0].newInPeriod);
+});
+
+test('a fine published once and never revised has no revision entry', () => {
+  const tl = timeline({ s: { A: fac({}) }, fines: { A: [['2026-01-10', 'F1', 1, 4, [[1, 20000]]]] } });
+  assert.deepStrictEqual(M.compare(tl, 0, 4).items.map(i => i.type), ['fines']);
+});
+
+test('live 245596: the 4 to 28 day denial extension is shown over 6 months, 12 months and all history', () => {
+  const tl = LIVE.timeline, rel = i => tl.releases[i][0];
+  const may = at('2026-05-01'), jun = at('2026-06-01');
+  ['6m', '12m', 'all'].forEach(p => {
+    const a = p === 'all' ? 0 : M.presetStart(tl, last, p);
+    const items = M.compare(tl, a, last, liveOpts).items.filter(i => i.ccn === '245596');
+    const rv = items.find(i => i.type === 'denial_rev');
+    assert.ok(rv, p + ': extension present');
+    assert.deepStrictEqual(rv.events.map(e => [e.date, e.start, e.old, e.length]), [['2024-12-12', '2025-01-10', 4, 28]], p);
+    const m = rv.events[0].moves;
+    assert.deepStrictEqual(m.map(x => [rel(x[0]), x[1], x[2], x[2] - x[1], x[3].pub]), [['2026-06-01', 4, 28, 24, '2026-06-24']], p);
+    assert.deepStrictEqual([rv.dir, rv.material], ['bad', true]);
+    assert.ok(M.applyFilter(items, 'material').includes(rv) && M.applyFilter(items, 'adverse').includes(rv), p);
+    const nd = items.filter(i => i.type === 'denials');
+    if (a < may) {
+      assert.strictEqual(nd.length, 1, p + ': one new denial');
+      const ev = nd[0].events.filter(e => e.date === '2024-12-12');
+      assert.deepStrictEqual(ev.map(e => [e.firstLength, e.length, e.first.proc]), [[4, 28, '2026-05-01']], p + ': counted once');
+      assert.strictEqual(rv.events[0].newInPeriod.proc, '2026-05-01');
+    } else {
+      assert.strictEqual(nd.length, 0, p + ': on file at the start, so not new');
+      assert.ok(!rv.events[0].newInPeriod);
+    }
+  });
+  assert.ok(jun > may);
+});
+
+test('live 245596: fines first published in May 2026 and revised later keep their revision history once', () => {
+  const tl = LIVE.timeline, rel = i => tl.releases[i][0];
+  const items = M.compare(tl, 0, last, liveOpts).items.filter(i => i.ccn === '245596');
+  const nf = items.find(i => i.type === 'fines'), rv = items.find(i => i.type === 'fine_rev');
+  const ids = nf.events.map(e => e.fineId);
+  assert.strictEqual(new Set(ids).size, ids.length, 'each penalty counted once');
+  const byId = id => rv.events.find(e => e.fineId === id);
+  assert.deepStrictEqual(byId('138414').moves.map(m => [rel(m[0]), m[1], m[2]]), [['2026-06-01', 216000, 107550]]);
+  assert.deepStrictEqual(byId('138237').moves.map(m => [rel(m[0]), m[1], m[2]]), [['2026-10-01', 15940, 10361]]);
+  assert.strictEqual(byId('138414').newInPeriod.proc, '2026-05-01');
+  assert.deepStrictEqual(nf.events.filter(e => e.fineId === '138414').map(e => [e.firstAmount, e.amount]), [[216000, 107550]]);
+});

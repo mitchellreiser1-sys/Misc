@@ -2,8 +2,19 @@
 
 Each archived CMS release from June 2025 through October 2026 was replayed in order through the full
 monthly refresh, starting from the shipped event ledger cut at that release, followed by the current
-November 2026 files. For every release that built (15 of 16 archives; the June 2025 archive is blocked
-by validation as before, and the August 6, 2026 partial archive is not replayed), `tools/check_monthly.js` confirmed:
+November 2026 files.
+
+Counts: the replay covers 16 archives plus the November 2026 files, 17 entries in `results.json`.
+- 15 builds succeeded: 14 archives (July 2025 through October 2026) and the November 2026 files.
+- The June 2025 archive (2025-06-25.zip) is blocked by validation, as in every earlier back-test, and
+  produces no build.
+- The August 6, 2026 archive (2026-08-06.zip) is a partial CMS posting and is skipped; the complete
+  August 2026 release (2026-08-26.zip) is replayed instead.
+- 14 of the 15 builds are compared with `changes.json` item for item, with no differences (September
+  2025 through November 2026). The July 2025 build is not compared item for item: with no saved event
+  history before it, its `changes.json` compares fine and citation totals only.
+
+For every release that built, `tools/check_monthly.js` confirmed:
 
 - the release history the page uses ends at that release, with no later release visible;
 - the comparison with the previous release reproduces `data/changes.json` item for item;

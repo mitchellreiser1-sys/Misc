@@ -167,6 +167,18 @@
 
       // Fines: new ones by the release first published; revisions of fines on file at the start. The
       // Fine ID shown is the one CMS had published by the end release (CMS added Fine IDs in June 2026).
+      // Revisions of an amount or length after release position `from`: [[release, old, new, release info]]
+      var revisions = function (hist, from, changed) {
+        var out = [], prev = histAt(hist, from);
+        hist.forEach(function (h) {
+          if (h[0] <= from) return;
+          if (prev != null && h[1] != null && changed(prev, h[1])) out.push([h[0], prev, h[1], first(h[0])]);
+          prev = h[1];
+        });
+        return out;
+      };
+      var fineMoves = function (hist, from) { return revisions(hist, from, function (x, y) { return Math.abs(x - y) >= 0.5; }); };
+      var denialMoves = function (hist, from) { return revisions(hist, from, function (x, y) { return x !== y; }); };
       var newF = [], revF = [];
       var fineIdOf = function (x) { return fineIdAt(x, b); };
       var fineKey = function (x) { var f = fineIdOf(x); return f ? 'id:' + f : null; }, finePrior = prior(tl.fines[ccn] || [], fineKey);
@@ -176,14 +188,13 @@
           var amounts = hist.map(function (h) { return h[1]; }), fid = fineKey(x);
           addEv(newF, { _id: fid, date: x[0], fineId: fineIdOf(x), amount: amounts[amounts.length - 1], firstAmount: amounts[0], first: first(x[2]), before: x[0] <= procA, gone: x[3] < b,
             previously: fid && finePrior[fid] != null ? first(finePrior[fid]) : null });
+          // Revised after it was first published, within the period: the fine is counted once, as new,
+          // and its revisions are kept as a revision entry.
+          var fm = fineMoves(hist, x[2]);
+          if (fm.length) revF.push({ date: x[0], fineId: fineIdOf(x), old: amounts[0], amount: amounts[amounts.length - 1], moves: fm, first: fm[0][3], newInPeriod: first(x[2]) });
         } else if (x[2] <= a && x[3] >= a) {
-          var was = histAt(hist, a), moves = [], prev = was;
-          hist.forEach(function (h) {
-            if (h[0] <= a) return;
-            if (prev != null && h[1] != null && Math.abs(prev - h[1]) >= 0.5) moves.push([h[0], prev, h[1]]);
-            prev = h[1];
-          });
-          if (moves.length) revF.push({ date: x[0], fineId: fineIdOf(x), old: was, amount: prev, moves: moves, first: first(moves[0][0]) });
+          var was = histAt(hist, a), moves = fineMoves(hist, a);
+          if (moves.length) revF.push({ date: x[0], fineId: fineIdOf(x), old: was, amount: moves[moves.length - 1][2], moves: moves, first: moves[0][3] });
         }
       });
       if (newF.length) items.push(item(ccn, 'fines', val(ctx, ccn, 'fine_total', a), val(ctx, ccn, 'fine_total', b), 'bad', true, null, false, newF));
@@ -201,12 +212,16 @@
       var denId = function (x) { return x[0] + '|' + x[1]; }, denPrior = prior(tl.den[ccn] || [], denId);
       (tl.den[ccn] || []).forEach(function (x) {
         var hist = x[4].filter(function (h) { return h[0] <= b; });
-        if (x[2] > a && x[2] <= b) addEv(newD, { _id: denId(x), date: x[0], start: x[1], length: hist[hist.length - 1][1], first: first(x[2]), before: x[0] <= procA, gone: x[3] < b,
-          previously: denPrior[denId(x)] != null ? first(denPrior[denId(x)]) : null });
-        else if (x[2] <= a && x[3] >= a) {
-          var was = histAt(hist, a), moves = [], prev = was;
-          hist.forEach(function (h) { if (h[0] > a) { if (prev != null && h[1] != null && prev !== h[1]) moves.push([h[0], prev, h[1], first(h[0])]); prev = h[1]; } });
-          if (moves.length) revD.push({ date: x[0], start: x[1], old: was, length: prev, moves: moves, first: first(moves[0][0]) });
+        if (x[2] > a && x[2] <= b) {
+          addEv(newD, { _id: denId(x), date: x[0], start: x[1], length: hist[hist.length - 1][1], firstLength: hist[0][1], first: first(x[2]), before: x[0] <= procA, gone: x[3] < b,
+            previously: denPrior[denId(x)] != null ? first(denPrior[denId(x)]) : null });
+          // Extended or reduced after it was first published, within the period: the denial is counted
+          // once, as new, and its revisions are kept as a revision entry.
+          var dmv = denialMoves(hist, x[2]);
+          if (dmv.length) revD.push({ date: x[0], start: x[1], old: hist[0][1], length: dmv[dmv.length - 1][2], moves: dmv, first: dmv[0][3], newInPeriod: first(x[2]) });
+        } else if (x[2] <= a && x[3] >= a) {
+          var was = histAt(hist, a), moves = denialMoves(hist, a);
+          if (moves.length) revD.push({ date: x[0], start: x[1], old: was, length: moves[moves.length - 1][2], moves: moves, first: moves[0][3] });
         }
       });
       if (newD.length) items.push(item(ccn, 'denials', val(ctx, ccn, 'denials', a), val(ctx, ccn, 'denials', b), 'bad', true, null, false, newD));
