@@ -2827,6 +2827,32 @@
   function pct1(v) { return v == null ? '' : (v * 100).toFixed(1) + '%'; }
 
   /* One item as table cells: [metric, previous, current, change and detail]. Text only, for screen and Excel. */
+  /* Moves during the period that the net figure does not show: ', downgraded during the period' etc. */
+  function mcArrow(i) {
+    return i.dir ? '<span class="dir ' + i.dir + '" aria-hidden="true">' + (i.dir === 'good' ? '▲' : '▼') + '</span> ' : '';
+  }
+  function mcChips(i) {
+    return (Monthly.isAdverse(i) && i.dir !== 'bad' ? ' <span class="chip tiny bad">downgrade during the period</span>' : '') +
+      (Monthly.isFavorable(i) && i.dir !== 'good' ? ' <span class="chip tiny good">improvement during the period</span>' : '') +
+      (i.material ? '' : ' <span class="chip tiny">below threshold</span>') + (i.additional ? ' <span class="chip tiny">additional</span>' : '');
+  }
+  function mcMovesTxt(i) {
+    var m = i.moves || {}, p = [];
+    if (m.adverse) p.push(m.adverse + ' adverse');
+    if (m.favorable) p.push(m.favorable + ' favorable');
+    return p.join(', ');
+  }
+  function mcStartQ(d, tl) {
+    return d.startRelease != null ? '. Start: the first quarter with a figure CMS reported after the facility was listed (release of ' + relLabel(tl.releases[d.startRelease]) + ')' : '';
+  }
+  function mcNet(i) { return i.old != null && i.new != null && typeof i.old === 'number' ? i.new - i.old : 0; }
+  function mcMoveTxt(it, adverseWord, favorableWord) {
+    var m = it.moves || {}, parts = [];
+    var times = function (n) { return n === 1 ? ' once' : n === 2 ? ' twice' : ' ' + n + ' times'; };
+    if (m.adverse && (it.dir !== 'bad' || m.favorable)) parts.push(adverseWord + times(m.adverse));
+    if (m.favorable && (it.dir !== 'good' || m.adverse)) parts.push(favorableWord + times(m.favorable));
+    return parts.length ? '; ' + parts.join(' and ') + ' during the period' : '';
+  }
   function mcCells(it, tl) {
     var k = it.type, o = it.old, n = it.new, lab = MC_LABEL[k], ev = it.events || [];
     var stepTxt = (it.steps || []).map(function (s) {
@@ -2835,11 +2861,11 @@
     }).join('; ');
     if (k === 'overall' || k === 'health' || k === 'staffing' || k === 'qm') {
       var mv = Rollup.ratingMove(o, n);
-      var what = it.interim ? 'Changed during the period and returned to ' + starTxt(n) : mv === 'published' ? 'Rating published (not rated at the start)' : mv === 'withheld' ? 'Rating no longer published (not treated as zero stars)' : mv === 'up' ? 'Improved' : 'Declined';
-      return [lab, starTxt(o), starTxt(n), what + ((it.steps || []).length > 1 || it.interim ? '. Moves: ' + stepTxt : '')];
+      var what = it.interim ? 'Net unchanged at ' + starTxt(n) + mcMoveTxt(it, 'downgraded', 'upgraded') : mv === 'published' ? 'Rating published (not rated at the start)' : mv === 'withheld' ? 'Rating no longer published (not treated as zero stars)' : (mv === 'up' ? 'Improved' : 'Declined') + mcMoveTxt(it, 'downgraded', 'upgraded');
+      return [lab, starTxt(o), starTxt(n), what + ((it.steps || []).length > 1 || it.interim ? '. Rating history: ' + stepTxt : '') + (it.suppressed ? '. Not published by CMS (suppressed) for part of the period; not counted as a downgrade' : '')];
     }
-    if (k === 'sff') return [lab, o, n, (it.interim ? 'Changed during the period and returned. ' : (SFF_MOVE[Rollup.sffMove(o, n)] || 'changed').replace(/^./, function (c) { return c.toUpperCase(); }) + '. ') + ((it.steps || []).length > 1 || it.interim ? 'Moves: ' + stepTxt : '')];
-    if (k === 'abuse') return [lab, o ? 'Shown' : 'Not shown', n ? 'Shown' : 'Not shown', it.interim ? 'Changed during the period and returned. Moves: ' + stepTxt : n ? 'Abuse icon added' : 'Abuse icon removed'];
+    if (k === 'sff') return [lab, o, n, (it.interim ? 'Net unchanged' + mcMoveTxt(it, 'moved toward Special Focus', 'moved away from Special Focus') + '. ' : (SFF_MOVE[Rollup.sffMove(o, n)] || 'changed').replace(/^./, function (c) { return c.toUpperCase(); }) + mcMoveTxt(it, 'moved toward Special Focus', 'moved away from Special Focus') + '. ') + ((it.steps || []).length > 1 || it.interim ? 'History: ' + stepTxt : '')];
+    if (k === 'abuse') return [lab, o ? 'Shown' : 'Not shown', n ? 'Shown' : 'Not shown', it.interim ? 'Net unchanged' + mcMoveTxt(it, 'icon added', 'icon removed') + '. History: ' + stepTxt : n ? 'Abuse icon added' : 'Abuse icon removed'];
     if (k === 'chow') return [lab, 'Not flagged', 'Flagged', 'CMS newly flags a change of ownership in the last 12 months (' + stepTxt + ')'];
     if (k === 'ij' || k === 'harm') {
       return [lab, o, n, ev.map(function (e) {
@@ -2863,9 +2889,12 @@
         return 'Penalty date ' + fdate(e.date).replace(/<[^>]+>/g, '') + ', starting ' + (e.start ? fdate(e.start).replace(/<[^>]+>/g, '') : 'on a date not reported') + (e.length != null ? ' for ' + e.length + ' days' : '') + ', ' + firstTxt(e.first) + (e.before ? '. Newly reported' : '') + epiTxt(e);
       }).join('; ')];
     }
-    if (k === 'denial_rev') return [lab, o + ' days', n + ' days', ev.map(function (e) { return 'Denial starting ' + (e.start ? fdate(e.start).replace(/<[^>]+>/g, '') : 'on a date not reported') + ': ' + e.old + ' → ' + e.length + ' days'; }).join('; ')];
-    if (k === 'added') return [lab, 'Not listed', 'Listed', 'New to CMS\'s list during the period'];
-    if (k === 'dropped') return [lab, 'Listed', 'Not listed', 'No longer in CMS\'s list (closure, termination or a new CCN; CMS does not say which)'];
+    if (k === 'denial_rev') return [lab, o + ' days', n + ' days', ev.map(function (e) {
+      return 'Existing denial (penalty date ' + fdate(e.date).replace(/<[^>]+>/g, '') + ', starting ' + (e.start ? fdate(e.start).replace(/<[^>]+>/g, '') : 'on a date not reported') + '): ' +
+        e.moves.map(function (m) { var dd = m[2] - m[1]; return (dd > 0 ? 'extended' : 'reduced') + ' from ' + m[1] + ' to ' + m[2] + ' days (' + (dd > 0 ? '+' : '−') + Math.abs(dd) + ' days), ' + firstTxt(m[3]).replace('first published', 'published'); }).join('; then ');
+    }).join('; ')];
+    if (k === 'added') return [lab, 'Not listed', 'Listed', 'New to CMS\'s list in the release of ' + relLabel([ev[0].at.proc]) + (ev[0].at.pub ? ' (published ' + fdate(ev[0].at.pub).replace(/<[^>]+>/g, '') + ')' : '')];
+    if (k === 'dropped') return [lab, 'Listed', 'Not listed', 'Not in CMS\'s list from the release of ' + relLabel([ev[0].at.proc]) + ' (closure, termination or a new CCN; CMS does not say which)'];
     if (k === 'tx') {
       return [lab, '', '', ev.map(function (e) {
         return 'Effective ' + fdate(e.date).replace(/<[^>]+>/g, '') + ': ' + e.buyer + ' from ' + e.seller + ' (' + e.type.toLowerCase() + ')' +
@@ -2873,12 +2902,12 @@
           (e.newly && e.before ? '. Effective before this period: newly reported' : '') + (e.filedAs ? '. Filed by CMS as ' + e.filedAs + ' (supported match)' : '');
       }).join('; ')];
     }
-    if (k === 'beds') return [lab, o, n, (n > o ? '+' : '') + (n - o) + ' beds' + (it.material ? '' : ' (below the materiality threshold)')];
+    if (k === 'beds') return [lab, o, n, (n > o ? '+' : '') + (n - o) + ' beds' + (it.material ? '' : '. Below the materiality threshold')];
     if (k === 'occ') {
       var d = it.detail;
-      return [lab + ' (calculated)', pct1(o) + ' · ' + quarterTxt(d.quarters[0]), pct1(n) + ' · ' + quarterTxt(d.quarters[1]), (n > o ? '+' : '−') + Math.abs((n - o) * 100).toFixed(1) + ' points. Residents ' + d.residents[0] + ' → ' + d.residents[1] + ', beds ' + d.beds[0] + ' → ' + d.beds[1] + (d.bedsOnly ? '. Census unchanged: the change reflects certified beds' : '')];
+      return [lab + ' (calculated)', pct1(o) + ' · ' + quarterTxt(d.quarters[0]), pct1(n) + ' · ' + quarterTxt(d.quarters[1]), (n > o ? '+' : '−') + Math.abs(d.points).toFixed(1) + ' points. Residents ' + d.residents[0] + ' → ' + d.residents[1] + ', beds ' + d.beds[0] + ' → ' + d.beds[1] + (d.bedsOnly ? '. Census unchanged: the change reflects certified beds' : '') + mcStartQ(d, tl) + (it.belowThreshold ? '. Below the materiality threshold' : '')];
     }
-    if (k === 'hprd') return [lab, Number(o).toFixed(2) + ' · ' + quarterTxt(it.detail.quarters[0]), Number(n).toFixed(2) + ' · ' + quarterTxt(it.detail.quarters[1]), (n > o ? '+' : '−') + Math.abs((n - o) / o * 100).toFixed(1) + '%'];
+    if (k === 'hprd') return [lab, Number(o).toFixed(2) + ' · ' + quarterTxt(it.detail.quarters[0]), Number(n).toFixed(2) + ' · ' + quarterTxt(it.detail.quarters[1]), (n > o ? '+' : '−') + Math.abs(it.detail.pct).toFixed(1) + '%' + mcStartQ(it.detail, tl) + (it.belowThreshold ? '. Below the materiality threshold' : '')];
     return [lab, String(o), String(n), ''];
   }
 
@@ -2916,9 +2945,9 @@
       }
       var CARDS = {
         facilities: function () { return true; }, total: function () { return true; },
-        adverse: function (i) { return i.dir === 'bad'; }, positive: function (i) { return i.dir === 'good'; },
-        up: function (i) { return i.type === 'overall' && !i.interim && i.old != null && i.new != null && i.new > i.old; },
-        down: function (i) { return i.type === 'overall' && !i.interim && i.old != null && i.new != null && i.new < i.old; },
+        adverse: Monthly.isAdverse, positive: Monthly.isFavorable,
+        up: function (i) { return i.type === 'overall' && (mcNet(i) > 0 || !!(i.moves && i.moves.favorable)); },
+        down: function (i) { return i.type === 'overall' && (mcNet(i) < 0 || !!(i.moves && i.moves.adverse)); },
         ij: function (i) { return i.type === 'ij'; }, harm: function (i) { return i.type === 'harm'; }, fines: function (i) { return i.type === 'fines'; },
         denials: function (i) { return i.type === 'denials'; }, sff: function (i) { return i.type === 'sff'; }, tx: function (i) { return i.type === 'tx'; }
       };
@@ -2959,7 +2988,10 @@
         // Summary, over the items after facility, materiality, direction and type filters (cards reconcile to the list)
         var base = afterDir.filter(function (i) { return !active.length || active.indexOf(i.type) !== -1; });
         var facs = {}, adv = {}, pos = {};
-        base.forEach(function (i) { facs[i.ccn] = 1; if (i.dir === 'bad') adv[i.ccn] = 1; if (i.dir === 'good') pos[i.ccn] = 1; });
+        base.forEach(function (i) { facs[i.ccn] = 1; if (Monthly.isAdverse(i)) adv[i.ccn] = 1; if (Monthly.isFavorable(i)) pos[i.ccn] = 1; });
+        var mixedN = Object.keys(adv).filter(function (c) { return pos[c]; }).length;
+        var upAll = base.filter(CARDS.up).length, downAll = base.filter(CARDS.down).length;
+        var upNet = base.filter(function (i) { return i.type === 'overall' && mcNet(i) > 0; }).length, downNet = base.filter(function (i) { return i.type === 'overall' && mcNet(i) < 0; }).length;
         var evCount = function (t) { return base.filter(function (i) { return i.type === t; }).reduce(function (s, i) { return s + (i.events || []).length; }, 0); };
         var fineDollars = base.filter(function (i) { return i.type === 'fines'; }).reduce(function (s, i) { return s + i.events.reduce(function (x, e) { return x + (e.amount || 0); }, 0); }, 0);
         var nFac = function (t) { return base.filter(function (i) { return i.type === t; }).length; };
@@ -2976,7 +3008,7 @@
           return tl.releases.map(function (r, i) { return i > max || i < min ? '' : '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + relLabel(r) + (r[1] ? ' (published ' + fdate(r[1]).replace(/<[^>]+>/g, '') + ')' : '') + '</option>'; }).join('');
         };
         var gapTxt = res.meta.gaps.length ? '<div class="callout">CMS published no monthly release for ' + res.meta.gaps.map(function (g) { return monthLabel(g + '-01'); }).join(', ') + ' within this period. Nothing is interpolated: events CMS first published after a missing month are dated to the next release it did publish.</div>' : '';
-        var operating = res.meta.occ.compared ? 'Occupancy and staffing compare ' + quarterTxt(res.meta.occ.from) + ' (in the start release) with ' + quarterTxt(res.meta.occ.to) + ' (in the end release).'
+        var oc = res.meta.occ.counts, operating = res.meta.occ.compared ? 'Occupancy and staffing compare ' + quarterTxt(res.meta.occ.from) + ' (in the start release) with ' + quarterTxt(res.meta.occ.to) + ' (in the end release), nationwide: occupancy changed at ' + fmt(oc.occ.changed + oc.occ.below, 0) + ' facilities (' + fmt(oc.occ.changed, 0) + ' at or above the threshold), unchanged at ' + fmt(oc.occ.unchanged, 0) + ', not comparable at ' + fmt(oc.occ.unavailable, 0) + '; nurse staffing changed at ' + fmt(oc.hprd.changed + oc.hprd.below, 0) + ' (' + fmt(oc.hprd.changed, 0) + ' at or above the threshold), unchanged at ' + fmt(oc.hprd.unchanged, 0) + ', not comparable at ' + fmt(oc.hprd.unavailable, 0) + '.' + (res.meta.partial ? ' ' + fmt(res.meta.partial, 0) + ' facilities nationwide were on CMS\'s list for part of the period only and are compared over that part.' : '')
           : 'Occupancy and staffing are not compared: both releases report the same quarter (' + quarterTxt(res.meta.occ.to) + '), so there is no new figure.';
         var h = printHead('Monthly Changes') + '<div class="phead"><div><h1>Monthly Changes</h1><div class="sub">' + esc(relFull(RA)) + '<br>compared with ' + esc(relFull(RB)) + '</div></div>' +
           '<div class="controls noprint"><button id="mcxlsx">Download Excel</button><button onclick="window.print()">Print / PDF</button></div></div>' +
@@ -3002,10 +3034,10 @@
           '<div class="tiles mctiles">' +
           card('facilities', 'Facilities with changes', fmt(Object.keys(facs).length, 0), 'unique facilities' + (addN ? ' · ' + fmt(origFac, 0) + ' with original-category changes' : '')) +
           card('total', 'Total changes', fmt(base.length, 0), 'one per facility and type' + (addN ? ' · ' + fmt(origN, 0) + ' original + ' + fmt(addN, 0) + ' additional' : '')) +
-          card('adverse', 'Facilities with adverse changes', fmt(Object.keys(adv).length, 0)) +
-          card('positive', 'Facilities with positive changes', fmt(Object.keys(pos).length, 0)) +
-          card('up', 'Overall rating upgrades', fmt(base.filter(CARDS.up).length, 0), 'net, start to end') +
-          card('down', 'Overall rating downgrades', fmt(base.filter(CARDS.down).length, 0), 'net, start to end') +
+          card('adverse', 'Facilities with adverse changes', fmt(Object.keys(adv).length, 0), 'including downgrades during the period' + (mixedN ? ' · ' + fmt(mixedN, 0) + ' mixed, also counted as positive' : '')) +
+          card('positive', 'Facilities with positive changes', fmt(Object.keys(pos).length, 0), 'including upgrades during the period') +
+          card('up', 'Overall rating upgrades', fmt(upAll, 0), (upAll === 1 ? 'facility' : 'facilities') + ' · ' + fmt(upNet, 0) + ' net, start to end' + (upAll - upNet ? ' · ' + fmt(upAll - upNet, 0) + ' only during the period' : '')) +
+          card('down', 'Overall rating downgrades', fmt(downAll, 0), (downAll === 1 ? 'facility' : 'facilities') + ' · ' + fmt(downNet, 0) + ' net, start to end' + (downAll - downNet ? ' · ' + fmt(downAll - downNet, 0) + ' only during the period' : '')) +
           card('ij', 'New immediate jeopardy', fmt(nFac('ij'), 0), (nFac('ij') === 1 ? 'facility' : 'facilities') + ' · ' + pl(evCount('ij'), 'citation', 'citations')) +
           card('harm', 'New actual harm', fmt(nFac('harm'), 0), (nFac('harm') === 1 ? 'facility' : 'facilities') + ' · ' + pl(evCount('harm'), 'citation', 'citations')) +
           card('fines', 'New fines', fmt(nFac('fines'), 0), (nFac('fines') === 1 ? 'facility' : 'facilities') + ' · ' + pl(evCount('fines'), 'fine', 'fines') + ' · ' + usd(fineDollars)) +
@@ -3037,19 +3069,30 @@
           var r = map[c], its = groups[c].slice().sort(function (x, y) { return typeOrder[x.type] - typeOrder[y.type]; }), dir = Monthly.facilityDirection(its);
           var chainNow = r ? r[IX.chain] : '', chainStart = (Monthly.chainAt(tl, c, a) || {}).name || '', moves = Monthly.chainChanges(tl, c, a, b);
           var txs = its.filter(function (i) { return i.type === 'tx'; }).reduce(function (l, i) { return l.concat(i.events.filter(function (e) { return e.effective; })); }, []);
-          var opNote = moves.length || txs.length ? '<div class="callout small" style="margin:8px 0">Operator or ownership changed during this period' +
-            (txs.length ? ': transaction effective ' + txs.map(function (e) { return fdate(e.date); }).join(', ') : '') +
-            (moves.length ? (txs.length ? '; ' : ': ') + 'CMS chain ' + moves.map(function (m) { return esc(m.from || 'none') + ' → ' + esc(m.to || 'none') + ' in the release of ' + relLabel(tl.releases[m.at]); }).join('; ') : '') +
-            '. Citations, penalties and results dated before the change occurred under the prior owner or operator.</div>' : '';
+          var opLines = [];
+          txs.forEach(function (e) {
+            opLines.push('Change of ownership reported by CMS, effective ' + fdate(e.date) + ' (' + esc(e.buyer) + ' from ' + esc(e.seller) + '). Results dated before ' + fdate(e.date) + ' predate this transaction.');
+          });
+          moves.forEach(function (m) {
+            var when = ' in the release of ' + relLabel(tl.releases[m.at]);
+            if (m.kind === 'reported') opLines.push('CMS began reporting a chain affiliation (' + esc(m.to) + ')' + when + ', where none was reported before. This is newly available information, not evidence of an operator change.');
+            else opLines.push('CMS chain affiliation changed during this period (' + esc(m.from) + ' → ' + esc(m.to || 'none reported') + when + '). Confirm operator continuity before attributing historical performance.');
+          });
+          var opNote = opLines.length ? '<div class="callout small" style="margin:8px 0">' + opLines.join('<br>') + '</div>' : '';
+          var partNote = its.some(function (i) { return i.partial; }) ? (function () {
+            var p = its.filter(function (i) { return i.partial; })[0].partial;
+            return '<p class="callout small" style="margin:8px 0">Partial coverage: this facility was on CMS\'s list for part of the period only. Changes are evaluated from ' + esc(relLabel(tl.releases[p.from])) + ' to ' + esc(relLabel(tl.releases[p.to])) +
+              '. Citations, fines and denials already on file when it was first listed are not counted as new.</p>';
+          })() : '';
           var badge = { adverse: '<span class="chip bad">Adverse</span>', positive: '<span class="chip good">Positive</span>', mixed: '<span class="chip warn">Mixed</span>', neutral: '<span class="chip">Informational</span>' }[dir];
           return '<details class="mcfac printopen" data-ccn="' + esc(c) + '"' + (st.open[c] || facOrder.length <= 12 ? ' open' : '') + '><summary><span class="mcname"><a href="#/f/' + esc(c) + '">' + esc(facName(c)) + '</a></span> ' + badge +
             ' <span class="muted small">' + esc(r ? r[IX.city] + ', ' + r[IX.state] : '') + ' · CCN ' + esc(c) + (memb[c] ? ' · ' + esc(memb[c].join(', ')) : '') + (chainNow ? ' · ' + esc(chainNow) : '') +
-            ' · ' + its.length + (its.length === 1 ? ' change' : ' changes') + '</span></summary>' + opNote +
+            ' · ' + its.length + (its.length === 1 ? ' change' : ' changes') + '</span></summary>' + partNote + opNote +
             (st.chainWhen === 'start' && chainStart !== chainNow ? '<p class="muted small">Chain at the start of the period: ' + esc(chainStart || 'none') + '.</p>' : '') +
             '<div class="scroll"><table class="mctab"><thead><tr><th>Metric</th><th>Start</th><th>End</th><th>Change</th></tr></thead><tbody>' +
             its.map(function (i) {
               var cells = mcCells(i, tl);
-              return '<tr><td>' + (i.dir ? '<span class="dir ' + i.dir + '" aria-hidden="true">' + (i.dir === 'good' ? '▲' : '▼') + '</span> ' : '') + esc(cells[0]) + (i.material ? '' : ' <span class="chip tiny">minor</span>') + (i.additional ? ' <span class="chip tiny">additional</span>' : '') + '</td><td>' + esc(cells[1]) + '</td><td>' + esc(cells[2]) + '</td><td>' + esc(cells[3]) + '</td></tr>';
+              return '<tr><td>' + mcArrow(i) + esc(cells[0]) + mcChips(i) + '</td><td>' + esc(cells[1]) + '</td><td>' + esc(cells[2]) + '</td><td>' + esc(cells[3]) + '</td></tr>';
             }).join('') + '</tbody></table></div></details>';
         }
         function drawList() {
@@ -3070,7 +3113,7 @@
               rows.slice(0, cap).map(function (i) {
                 var r = map[i.ccn], cells = mcCells(i, tl);
                 return '<tr><td>' + esc(cells[0]) + (i.material ? '' : ' <span class="chip tiny">minor</span>') + '</td><td><a href="#/f/' + esc(i.ccn) + '">' + esc(facName(i.ccn)) + '</a><div class="muted small">' + esc(i.ccn) + (r ? ' · ' + esc(r[IX.city]) : '') + '</div></td><td>' + esc(r ? r[IX.state] : '') +
-                  '</td><td>' + esc(cells[1]) + '</td><td>' + esc(cells[2]) + '</td><td>' + (i.dir ? '<span class="dir ' + i.dir + '" aria-hidden="true">' + (i.dir === 'good' ? '▲' : '▼') + '</span> ' : '') + esc(cells[3]) + '</td></tr>';
+                  mcChips(i) + '</td><td>' + esc(cells[1]) + '</td><td>' + esc(cells[2]) + '</td><td>' + mcArrow(i) + esc(cells[3]) + '</td></tr>';
               }).join('') + '</tbody></table></div>' + (rows.length > cap ? '<p class="muted small">Showing the first ' + fmt(cap, 0) + ' of ' + fmt(rows.length, 0) + '. The Excel file has all of them.</p>' : '');
           }
         }
@@ -3114,15 +3157,15 @@
           var filters = mcFilterText(st, S.lookups.risk.tiers);
           var facRows = facOrder.map(function (c) {
             var its = groups[c], r = map[c] || [];
-            var pick = function (d) { return its.filter(function (i) { return i.dir === d; }).map(function (i) { return MC_LABEL[i.type]; }).join('; '); };
-            return [c, facName(c), r[IX.city] || '', r[IX.state] || '', (memb[c] || []).join(', '), r[IX.chain] || '', Monthly.facilityDirection(its), its.length, pick('bad'), pick('good'), its.filter(function (i) { return !i.dir; }).map(function (i) { return MC_LABEL[i.type]; }).join('; ')];
+            var pick = function (f) { return its.filter(f).map(function (i) { return MC_LABEL[i.type]; }).join('; '); };
+            return [c, facName(c), r[IX.city] || '', r[IX.state] || '', (memb[c] || []).join(', '), r[IX.chain] || '', Monthly.facilityDirection(its), its.length, pick(Monthly.isAdverse), pick(Monthly.isFavorable), pick(function (i) { return !Monthly.isAdverse(i) && !Monthly.isFavorable(i); })];
           });
           var detail = [];
           facOrder.forEach(function (c) {
             var r = map[c] || [];
             groups[c].slice().sort(function (x, y) { return typeOrder[x.type] - typeOrder[y.type]; }).forEach(function (i) {
               var cells = mcCells(i, tl), evd = (i.events || []).map(function (e) { return e.date; }).filter(Boolean).join(', ');
-              detail.push([c, facName(c), r[IX.state] || '', (memb[c] || []).join(', '), cells[0], i.additional ? 'Additional' : 'Original', cells[1], cells[2], i.dir === 'good' ? 'Positive' : i.dir === 'bad' ? 'Adverse' : 'No direction', i.material ? 'Yes' : 'No', i.interim ? 'Yes' : 'No', evd, cells[3]]);
+              detail.push([c, facName(c), r[IX.state] || '', (memb[c] || []).join(', '), cells[0], i.additional ? 'Additional' : 'Original', cells[1], cells[2], i.dir === 'good' ? 'Positive' : i.dir === 'bad' ? 'Adverse' : 'None', mcMovesTxt(i), i.material ? 'Yes' : 'No', i.partial ? 'Partial: ' + relLabel(tl.releases[i.partial.from]) + ' to ' + relLabel(tl.releases[i.partial.to]) : 'Full period', evd, cells[3]]);
             });
           });
           var sumRows = [['Start release', relFull(RA)], ['End release', relFull(RB)], ['Months with no CMS release', res.meta.gaps.join(', ') || 'None'], ['Filters', filters],
@@ -3141,7 +3184,7 @@
                 { header: 'Direction', width: 11 }, { header: 'Changes', width: 9, fmt: '0' }, { header: 'Adverse', width: 40, wrap: true }, { header: 'Positive', width: 40, wrap: true }, { header: 'Informational', width: 30, wrap: true }], rows: facRows },
             { name: 'Detailed Changes', title: 'One row per change', note: filters + '.',
               columns: [{ header: 'CCN', width: 9 }, { header: 'Facility', width: 36 }, { header: 'State', width: 7 }, { header: 'Portfolio', width: 20 }, { header: 'Category', width: 30 }, { header: 'Category group', width: 11 },
-                { header: 'Start', width: 16 }, { header: 'End', width: 16 }, { header: 'Direction', width: 11 }, { header: 'Material', width: 9 }, { header: 'Changed and returned', width: 10 }, { header: 'Event dates', width: 22, wrap: true }, { header: 'Detail', width: 90, wrap: true }], rows: detail },
+                { header: 'Start', width: 16 }, { header: 'End', width: 16 }, { header: 'Net direction', width: 11 }, { header: 'Moves during period', width: 16 }, { header: 'Material', width: 9 }, { header: 'Coverage', width: 22, wrap: true }, { header: 'Event dates', width: 22, wrap: true }, { header: 'Detail', width: 90, wrap: true }], rows: detail },
             { name: 'Methodology', title: 'Definitions, thresholds, sources and limitations', noFilter: true,
               columns: [{ header: 'Topic', width: 34 }, { header: 'Explanation', width: 120, wrap: true }], rows: mcMethodRows(res, tl, TH), boldFirst: true }
           ], this);
@@ -3168,17 +3211,19 @@
   function mcMethodRows(res, tl, TH) {
     var first = tl.releases[0], m = res.meta;
     return [
-      ['Comparison', 'Net changes compare the value CMS published in the start release with the value in the end release. Moves in between that the net figure hides (for example 3 stars to 1 and back to 3) are listed as "changed and returned". Events (citations, fines, payment denials, ownership transactions) are counted once, in the release where CMS first published them.'],
+      ['Comparison', 'Net changes compare the value CMS published in the start release with the value in the end release. Moves in between are tracked separately: a rating that fell and recovered (3 stars to 1 and back to 3), or improved overall after an intervening downgrade, is shown with its full history, counts as adverse under "Adverse changes only", and makes the facility mixed. A rating CMS did not publish (suppressed) is never treated as zero stars or as a downgrade. Events (citations, fines, payment denials, ownership transactions) are counted once, in the release where CMS first published them.'],
+      ['Partial coverage', 'A facility added to or removed from CMS\'s list during the period keeps its "Added to CMS list" or "Removed from CMS list" entry and is also compared over the part of the period it was listed, from its first to its last listed release in the period. Citations, fines and denials already on file when it was first listed are not counted as new. The facility card states the part of the period evaluated.'],
       ['Releases and dates', 'Each release is identified by its CMS processing date. The publication date is the CMS archive date of the first posting of that release, or the release date in CMS\'s catalog for releases this site read when they came out. For October 2026, the one release where both are available, they agree. History covers ' + tl.releases.length + ' releases from ' + first[0] + '.'],
       ['Months with no release', m.gaps.length ? 'CMS published no release for ' + m.gaps.join(', ') + ' in this period. Nothing is interpolated.' : 'None in this period.'],
       ['Events that left and returned', 'CMS sometimes drops a citation, fine or payment denial from its files and publishes it again in a later release. Within a period it is counted once, with the release it first appeared in and a note that it was published again. One that was on file before the period, was absent at the start release and returned during the period is listed as new (as the release-to-release comparison does), with a note of when it was previously on file.'],
       ['Newly reported events', 'An event dated before the start release (a survey, penalty date or effective date on or before the start processing date) that CMS first published during the period is included and labeled newly reported.'],
       ['Serious citations', 'Health citations at scope and severity G or higher, matched by facility, survey date and tag. A citation raised to immediate jeopardy (J, K or L) counts as a new immediate jeopardy.'],
-      ['Fines and payment denials', 'A fine is matched by its CMS Fine ID. CMS added the Fine ID in June 2026; earlier fines are matched by penalty date, so two fines on one date for one facility cannot be told apart before then. A changed amount on an existing fine is a revision, not a new fine. Payment denials are matched by penalty date and start date. Amounts are as published at the end release; a later revision is not used.'],
-      ['Materiality (internal screening assumptions, not HUD requirements)', 'Fine revision: ' + usd(TH.fineRevision) + ' or more in one revision. Occupancy: ' + TH.occupancyPts + ' percentage points. Total nurse staffing hours per resident day: ' + TH.hprdPct + '%. Certified beds: ' + TH.beds + ' beds. New fines are material at any amount. All rating, Special Focus, abuse icon, citation, penalty, ownership and list changes are material. Payment denial length revisions are not.'],
-      ['Occupancy and staffing', 'Compared by the quarter CMS reports in each release (from its Data Collection Intervals file). Two releases reporting the same quarter give no change. Values are from CMS\'s Payroll Based Journal quarterly data as reconstructed for this site; occupancy is residents over certified beds for that quarter (calculated, not a CMS figure). Only movements at or above the thresholds are listed.'],
+      ['Fines and payment denials', 'A fine is matched by its CMS Fine ID. CMS added the Fine ID in June 2026; earlier fines are matched by penalty date, so two fines on one date for one facility cannot be told apart before then. The Fine ID shown is the one CMS had published by the end release, so a comparison ending before June 2026 shows none. A changed amount on an existing fine is a revision, not a new fine. Payment denials are matched by penalty date and start date; a longer denial is an adverse, material revision, a shorter one a favorable revision, and both are kept apart from new denials. Amounts are as published at the end release.'],
+      ['Materiality (internal screening assumptions, not HUD requirements)', 'Fine revision: ' + usd(TH.fineRevision) + ' or more in one revision. Occupancy: ' + TH.occupancyPts + ' percentage points or more. Total nurse staffing hours per resident day: ' + TH.hprdPct + '% or more. Certified beds: ' + TH.beds + ' beds or more. A movement exactly at a threshold qualifies. Occupancy and staffing movements are measured to one decimal, as shown (0.1 percentage point, 0.1%), so a movement shown as 5.0 meets a threshold of 5 and one shown as 0.0 is unchanged; other values are compared after rounding to six decimals, so floating point error cannot exclude a movement. Unchanged values are never listed. New fines are material at any amount. All rating, Special Focus, abuse icon, citation, penalty, payment denial revision, ownership and list changes are material. "All changes" lists every change, including those below a threshold, which are labeled.'],
+      ['Occupancy and staffing', 'Compared by the quarter CMS reports in each release (from its Data Collection Intervals file). Two releases reporting the same quarter give no change: repeated quarterly figures are not turned into monthly movements. Values are from CMS\'s Payroll Based Journal quarterly data as reconstructed for this site; occupancy is residents over certified beds for that quarter (calculated, not a CMS figure). Every movement is listed under "All changes"; the thresholds decide which are material. ' + (res.meta.occ.compared ? 'In this period: occupancy changed at ' + fmt(res.meta.occ.counts.occ.changed, 0) + ' facilities at or above the threshold and ' + fmt(res.meta.occ.counts.occ.below, 0) + ' below it, was unchanged at ' + fmt(res.meta.occ.counts.occ.unchanged, 0) + ' and could not be compared at ' + fmt(res.meta.occ.counts.occ.unavailable, 0) + ' (a figure missing or above 100%); nurse staffing changed at ' + fmt(res.meta.occ.counts.hprd.changed, 0) + ' at or above the threshold and ' + fmt(res.meta.occ.counts.hprd.below, 0) + ' below it, was unchanged at ' + fmt(res.meta.occ.counts.hprd.unchanged, 0) + ' and could not be compared at ' + fmt(res.meta.occ.counts.hprd.unavailable, 0) + '.' : 'In this period both releases report the same quarter, so nothing is compared.')],
       ['Ownership transactions', 'From CMS\'s quarterly Skilled Nursing Facility Change of Ownership file. "Newly reported" means the transaction first appears in a file version whose CMS catalog date falls after the start release was published and on or before the end release was published. The catalog date can be later than the date on the file itself; the later date is used so nothing is counted before it was public. Matching of transactions to facilities uses the current files (see Data status).'],
-      ['Chain and operator', 'The chain filter uses CMS\'s current chain affiliation unless "affiliation at the start of the period" is chosen. Where the chain or ownership changed during the period, the facility is flagged; items dated before the change occurred under the prior owner or operator.'],
+      ['Chain and operator', 'The chain filter uses CMS\'s current chain affiliation unless "affiliation at the start of the period" is chosen. Three things are kept apart: a change of ownership reported in CMS\'s change of ownership file (results dated before its effective date predate the transaction); a change in the chain affiliation CMS reports (confirm operator continuity before attributing historical performance); and CMS beginning to report an affiliation where it reported none (newly available information, not evidence of a change). A facility\'s first release, a change of chain ID with the same name, and none to none are not shown. CMS\'s public data does not independently identify operating entities, so no change of operator is asserted from affiliation alone.'],
+      ['Information as of the end release', 'Chain affiliations, Fine IDs, ratings, citations, amounts and ownership file versions are as CMS published them by the end release. Exceptions, from current files: facility names, matches of ownership transactions filed under longer enrollment identifiers (from the current Enrollments file), and quarterly staffing and census figures, which CMS can revise.'],
       ['Original and additional categories', 'Original categories are those on this page before Monthly Changes (ratings, Special Focus, abuse icon, citations, fines, denials, ownership flag, list changes). Additional categories are new: ownership transactions, certified beds, occupancy and staffing. They are counted separately so the original categories reconcile to the earlier release-to-release comparison.'],
       ['Sources', 'CMS Provider Data Catalog (Provider Information, Health Deficiencies, Penalties, Data Collection Intervals) and its monthly archives; CMS Skilled Nursing Facility Change of Ownership file (all quarterly versions); CMS Payroll Based Journal. Public data only.']
     ];

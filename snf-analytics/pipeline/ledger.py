@@ -230,7 +230,7 @@ def for_site(ledger, snapshots, release_date, transactions=None, chow_official_i
     {"releases": [[processing date, publication date, source, quarter]],
      "fields": [...], "s": {ccn: [[[i, value], ...] per field]},   values only where they change
      "cites": {ccn: [[survey date, tag, first i, last i, [[i, severity], ...]]]},
-     "fines": {ccn: [[penalty date, Fine ID or "", first i, last i, [[i, amount], ...]]]},
+     "fines": {ccn: [[penalty date, Fine ID or "", first i, last i, [[i, amount], ...], [[i, Fine ID or ""], ...] when it changed]]},
      "den":   {ccn: [[penalty date, start date, first i, last i, [[i, length], ...]]]},
      "aff":   {ccn: [[i, chain ID, chain name], ...]},
      "tx":    [[ccn, effective date, version index or None], ...] aligned with transactions.json rows,
@@ -283,7 +283,14 @@ def for_site(ledger, snapshots, release_date, transactions=None, chow_official_i
                 continue
             last = e[1] if e[1] in pos else dates[-1]
             key = [k for d, k in e[5] if d in pos][-1] if len(e) > 5 else e[3]
-            rows.append([e[2], "" if key.startswith("date:") else key, pos[e[0]], pos.get(last, len(dates) - 1), clip_hist(e[4])])
+            row = [e[2], "" if key.startswith("date:") else key, pos[e[0]], pos.get(last, len(dates) - 1), clip_hist(e[4])]
+            if len(e) > 5:
+                # the Fine ID as CMS published it at each release, so a past comparison shows the
+                # identifier available then (CMS added Fine IDs in June 2026)
+                ids = [[pos[d], "" if k.startswith("date:") else k] for d, k in e[5] if d in pos]
+                if len(set(i[1] for i in ids)) > 1:
+                    row.append(ids)
+            rows.append(row)
         if rows:
             fines[ccn] = sorted(rows, key=lambda r: (r[0], r[2], r[1]))
     den = {}

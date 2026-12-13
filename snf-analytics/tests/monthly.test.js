@@ -25,7 +25,10 @@ test('a downgrade and recovery inside the period is shown, though the net rating
   const r = M.compare(tl, 0, 4);
   const it = r.items.find(i => i.type === 'overall');
   assert.strictEqual(it.interim, true);
-  assert.strictEqual(it.dir, 'bad');
+  assert.strictEqual(it.dir, '');                                   // net: unchanged
+  assert.deepStrictEqual(it.moves, { adverse: 1, favorable: 1 });   // in between: down, then up
+  assert.ok(M.isAdverse(it) && M.isFavorable(it));
+  assert.strictEqual(M.facilityDirection([it]), 'mixed');
   assert.deepStrictEqual(it.steps, [[2, 3, 1], [4, 1, 3]]);
   // over one release the same facility shows only that step
   assert.deepStrictEqual(M.compare(tl, 1, 2).items.map(i => [i.type, i.old, i.new, !!i.interim]), [['overall', 3, 1, false]]);
@@ -157,9 +160,9 @@ test('ownership transactions: newly reported against publication dates, effectiv
   assert.strictEqual(M.compare(tl, 0, 1, opt).items.length, 0);
 });
 
-test('a change of operator during the period is identified from the chain history', () => {
+test('a change of CMS chain affiliation during the period is identified from the chain history', () => {
   const tl = timeline({ s: { A: fac({}) }, aff: { A: [[0, '101', 'OLD CHAIN'], [3, '202', 'NEW CHAIN']] } });
-  assert.deepStrictEqual(M.chainChanges(tl, 'A', 0, 4), [{ at: 3, from: 'OLD CHAIN', to: 'NEW CHAIN' }]);
+  assert.deepStrictEqual(M.chainChanges(tl, 'A', 0, 4), [{ at: 3, from: 'OLD CHAIN', to: 'NEW CHAIN', kind: 'changed' }]);
   assert.deepStrictEqual(M.chainAt(tl, 'A', 1), { id: '101', name: 'OLD CHAIN' });
   assert.deepStrictEqual(M.chainChanges(tl, 'A', 3, 4), []);
 });
@@ -187,4 +190,164 @@ test('a fine with the same Fine ID that returns is not counted twice', () => {
   });
   const it = M.compare(tl, 0, 4).items.find(i => i.type === 'fines');
   assert.strictEqual(it.events.length, 1);
+});
+
+/* ---- Audit findings (December 2026) ---- */
+const LIVE = require('./fixtures/monthly_live_examples.json');
+const at = d => LIVE.timeline.releases.findIndex(r => r[0] === d);
+const liveOpts = { occ: LIVE.occ };
+const last = LIVE.timeline.releases.length - 1;
+
+test('live 106151: a facility added during a long period is still compared over the part it was listed', () => {
+  const tl = LIVE.timeline;
+  const r12 = M.compare(tl, M.presetStart(tl, last, '12m'), last, liveOpts).items;
+  const all = M.compare(tl, 0, last, liveOpts).items.filter(i => i.ccn === '106151');
+  assert.ok(r12.some(i => i.type === 'fines' && i.events.some(e => e.amount === 17345)));
+  assert.ok(all.some(i => i.type === 'added'), 'keeps the entry classification');
+  const fines = all.find(i => i.type === 'fines');
+  assert.ok(fines && fines.events.some(e => e.amount === 17345), 'the $17,345 fine is still shown over all history');
+  const hp = all.find(i => i.type === 'hprd');
+  assert.ok(hp && hp.dir === 'bad', 'the staffing decline is still shown');
+  assert.strictEqual(tl.releases[hp.detail.startRelease][0], '2024-07-01', 'from the first quarter CMS reported a figure for');
+  const lo = at('2024-01-01');
+  assert.ok(all.filter(i => i.type !== 'added').every(i => i.partial && i.partial.from === lo && i.partial.to === last), 'coverage is identified');
+  // nothing already on file when it was first listed is counted as new
+  assert.ok(all.filter(i => i.events && i.type !== 'added').every(i => i.events.every(e => !e.first || e.first.proc > tl.releases[lo][0])));
+  assert.strictEqual(M.facilityDirection(all), 'mixed');
+  assert.ok(M.applyFilter(all, 'adverse').some(i => i.type === 'fines'));
+});
+
+test('live 106151: the Fine ID shown is the one CMS had published by the end release', () => {
+  const tl = LIVE.timeline;
+  const early = M.compare(tl, at('2025-10-01'), at('2026-03-01'), liveOpts).items.find(i => i.type === 'fines');
+  assert.deepStrictEqual(early.events.map(e => [e.amount, e.fineId]), [[17345, '']]);
+  const late = M.compare(tl, at('2025-10-01'), last, liveOpts).items.find(i => i.type === 'fines');
+  assert.deepStrictEqual(late.events.map(e => [e.amount, e.fineId]), [[17345, '135561']]);
+});
+
+test('live 495102: an improvement with an intervening downgrade stays under Adverse changes only', () => {
+  const tl = LIVE.timeline;
+  const items = M.compare(tl, at('2026-03-01'), last, liveOpts).items;
+  const ov = items.find(i => i.type === 'overall');
+  assert.deepStrictEqual([ov.old, ov.new, ov.dir], [1, 2, 'good']);
+  assert.deepStrictEqual(ov.moves, { adverse: 1, favorable: 2 });
+  assert.deepStrictEqual(ov.steps.map(s => [tl.releases[s[0]][0], s[1], s[2]]), [['2026-04-01', 1, 2], ['2026-07-01', 2, 1], ['2026-11-01', 1, 2]]);
+  assert.ok(M.applyFilter(items, 'adverse').includes(ov));
+  assert.strictEqual(M.facilityDirection(items.filter(i => i.type === 'overall')), 'mixed');
+});
+
+function opTimeline(r, b, h) {
+  // one facility, two releases reporting different quarters, 100 beds
+  const tl = timeline({ releases: [['2026-01-01', null, null, ['2025-07-01', '2025-09-30']], ['2026-04-01', null, null, ['2025-10-01', '2025-12-31']]], s: { A: fac({}) } });
+  return [tl, { periods: [['2025-07-01'], ['2025-10-01']], pos: { A: 0 }, r: [r], b: [b || [100, 100]], h: [h || [null, null]] }];
+}
+const op = (r, b, h, th) => { const [tl, occ] = opTimeline(r, b, h); return M.compare(tl, 0, 1, { occ, thresholds: th }).items; };
+
+test('occupancy threshold is inclusive and exact, in both directions', () => {
+  const cases = [[[85, 80.1], false], [[85, 80], true], [[85, 79.9], true], [[80, 84.9], false], [[80, 85], true], [[80, 85.1], true]];
+  cases.forEach(([r, mat]) => {
+    const it = op(r).find(i => i.type === 'occ');
+    assert.ok(it, 'listed under All changes: ' + r);
+    assert.strictEqual(it.material, mat, r.join(' -> '));
+    assert.strictEqual(it.belowThreshold, !mat);
+    assert.strictEqual(it.dir, r[1] > r[0] ? 'good' : 'bad');
+  });
+});
+
+test('nurse staffing threshold is inclusive and exact, in both directions', () => {
+  const cases = [[[3.0, 2.73], false], [[3.0, 2.7], true], [[3.0, 2.69], true], [[3.0, 3.27], false], [[3.0, 3.3], true], [[3.0, 3.31], true]];
+  cases.forEach(([h, mat]) => {
+    const it = op([80, 80], null, h).find(i => i.type === 'hprd');
+    assert.strictEqual(it.material, mat, h.join(' -> '));
+    assert.strictEqual(it.dir, h[1] > h[0] ? 'good' : 'bad');
+  });
+});
+
+test('certified beds and fine revision thresholds are inclusive, in both directions', () => {
+  [[100, 96, false], [100, 95, true], [100, 94, true], [100, 104, false], [100, 105, true], [100, 106, true]].forEach(([o, n, mat]) => {
+    const tl = timeline({ s: { A: fac({ beds: [[0, o], [1, n]] }) } });
+    assert.strictEqual(M.compare(tl, 0, 1).items.find(i => i.type === 'beds').material, mat, o + ' -> ' + n);
+  });
+  [[4999, false], [5000, true], [5001, true], [-4999, false], [-5000, true], [-5001, true]].forEach(([d, mat]) => {
+    const tl = timeline({ s: { A: fac({}) }, fines: { A: [['2025-11-01', 'F1', 0, 4, [[0, 20000], [1, 20000 + d]]]] } });
+    const it = M.compare(tl, 0, 1).items.find(i => i.type === 'fine_rev');
+    assert.strictEqual(it.material, mat, String(d));
+    assert.strictEqual(it.dir, d > 0 ? 'bad' : 'good');
+  });
+});
+
+test('unchanged occupancy and staffing are never listed, even with zero thresholds', () => {
+  const items = op([80, 80], null, [3, 3], { occupancyPts: 0, hprdPct: 0 });
+  assert.deepStrictEqual(items.filter(i => i.type === 'occ' || i.type === 'hprd'), []);
+  // movements below the precision shown (0.1 point, 0.1%) are unchanged
+  assert.deepStrictEqual(op([80, 80.04], null, [3, 3.001], { occupancyPts: 0, hprdPct: 0 }).filter(i => i.type === 'occ' || i.type === 'hprd'), []);
+  const small = op([80, 80.1], null, [3, 3.003], { occupancyPts: 0, hprdPct: 0 });
+  assert.deepStrictEqual(small.map(i => [i.type, i.material]), [['occ', true], ['hprd', true]]);
+});
+
+test('below-threshold operating changes are in All changes but not Material changes', () => {
+  const items = op([85, 80.1], null, [3.0, 2.8]);
+  assert.deepStrictEqual(items.map(i => i.type).sort(), ['hprd', 'occ']);
+  assert.strictEqual(M.applyFilter(items, 'material').length, 0);
+  assert.strictEqual(M.applyFilter(items, 'adverse').length, 2);
+  assert.ok(items.every(i => i.additional));
+});
+
+test('a payment denial extended from 10 to 90 days is adverse and material; a reduction is favorable', () => {
+  const tl = timeline({ s: { A: fac({}), B: fac({}) }, den: {
+    A: [['2025-12-01', '2026-01-01', 0, 4, [[0, 10], [2, 90]]]],
+    B: [['2025-12-02', '2026-01-02', 0, 4, [[0, 90], [2, 60]]], ['2026-02-10', '2026-03-01', 2, 4, [[2, 30]]]] } });
+  const items = M.compare(tl, 1, 2).items;
+  const a = items.find(i => i.ccn === 'A' && i.type === 'denial_rev');
+  assert.deepStrictEqual([a.old, a.new, a.dir, a.material], [10, 90, 'bad', true]);
+  assert.deepStrictEqual(a.events[0].moves.map(m => [m[1], m[2], m[3].proc]), [[10, 90, '2026-03-01']]);
+  assert.deepStrictEqual([a.events[0].date, a.events[0].start], ['2025-12-01', '2026-01-01']);
+  assert.ok(M.applyFilter(items, 'material').includes(a) && M.applyFilter(items, 'adverse').includes(a));
+  const b = items.find(i => i.ccn === 'B' && i.type === 'denial_rev');
+  assert.deepStrictEqual([b.old, b.new, b.dir], [90, 60, 'good']);
+  assert.ok(!M.applyFilter(items, 'adverse').includes(b));
+  assert.ok(items.some(i => i.ccn === 'B' && i.type === 'denials'), 'a new denial stays separate from a revision');
+});
+
+test('chain affiliation: none to none, first release and same-name ID changes are not changes', () => {
+  const tl = timeline({ s: { A: fac({}), B: fac({}), C: fac({}), D: fac({}) }, aff: {
+    A: [[1, '', ''], [3, '739', 'STATE VETERANS']], B: [[0, '', ''], [2, '9', '']], C: [[0, '5', 'SAME'], [2, '6', 'SAME']], D: [[0, '5', 'OLD'], [2, '', '']] } });
+  assert.deepStrictEqual(M.chainChanges(tl, 'A', 0, 4), [{ at: 3, from: '', to: 'STATE VETERANS', kind: 'reported' }]);
+  assert.deepStrictEqual(M.chainChanges(tl, 'A', 0, 1), []);
+  assert.deepStrictEqual(M.chainChanges(tl, 'B', 0, 4), []);
+  assert.deepStrictEqual(M.chainChanges(tl, 'C', 0, 4), []);
+  assert.deepStrictEqual(M.chainChanges(tl, 'D', 0, 4), [{ at: 2, from: 'OLD', to: '', kind: 'not_reported' }]);
+});
+
+test('a facility added or removed in the period: entry kept, listed part compared, carried-in events not new', () => {
+  const tl = timeline({
+    s: { A: fac({ from: 1, presence: [[1, 1]], overall: [[1, 4], [3, 2]] }), B: fac({ presence: [[0, 1], [3, 0]], overall: [[0, 3], [2, 1]] }), C: fac({ from: 1, presence: [[1, 1], [3, 0]] }) },
+    fines: { A: [['2025-06-01', '', 1, 4, [[1, 5000]]], ['2026-03-20', 'F5', 3, 4, [[3, 8000]]]] }
+  });
+  const items = M.compare(tl, 0, 4).items;
+  const A = items.filter(i => i.ccn === 'A');
+  assert.deepStrictEqual(A.map(i => i.type).sort(), ['added', 'fines', 'overall']);
+  assert.deepStrictEqual(A.find(i => i.type === 'fines').events.map(e => e.amount), [8000]);
+  assert.deepStrictEqual(A.find(i => i.type === 'overall').partial, { from: 1, to: 4, added: true, dropped: false });
+  const B = items.filter(i => i.ccn === 'B');
+  assert.deepStrictEqual(B.map(i => [i.type, i.old, i.new]).sort(), [['dropped', null, null], ['overall', 3, 1]]);
+  assert.strictEqual(B.find(i => i.type === 'dropped').events[0].at.proc, '2026-05-01');
+  assert.deepStrictEqual(items.filter(i => i.ccn === 'C').map(i => i.type).sort(), ['added', 'dropped']);
+  // release to release, a facility added at the end release has only its entry
+  assert.deepStrictEqual(M.compare(tl, 0, 1).items.filter(i => i.ccn === 'A').map(i => i.type), ['added']);
+});
+
+test('a suppressed rating is not a downgrade, even when it returns', () => {
+  const tl = timeline({ s: { A: fac({ overall: [[0, 3], [1, null], [3, 3]] }) } });
+  const it = M.compare(tl, 0, 4).items[0];
+  assert.deepStrictEqual([it.dir, it.moves, it.suppressed, M.isAdverse(it)], ['', { adverse: 0, favorable: 0 }, true, false]);
+});
+
+test('Special Focus and abuse icon moves in between are tracked like ratings', () => {
+  const tl = timeline({ s: { A: fac({ sff: [[0, 0], [1, 2], [3, 1]], abuse: [[0, 0], [1, 1], [2, 0]] }) } });
+  const items = M.compare(tl, 0, 4).items;
+  const sff = items.find(i => i.type === 'sff'), ab = items.find(i => i.type === 'abuse');
+  assert.deepStrictEqual([sff.dir, sff.moves], ['bad', { adverse: 1, favorable: 1 }]);
+  assert.deepStrictEqual([ab.dir, ab.moves, ab.interim], ['', { adverse: 1, favorable: 1 }, true]);
+  assert.ok(M.applyFilter(items, 'adverse').length === 2);
 });

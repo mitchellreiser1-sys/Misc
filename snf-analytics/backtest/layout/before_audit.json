@@ -1,0 +1,863 @@
+{
+ "res": [
+  {
+   "label": "1920px light",
+   "hash": "#/changes",
+   "width": 1920,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1920px dark",
+   "hash": "#/changes",
+   "width": 1920,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1536px light",
+   "hash": "#/changes",
+   "width": 1536,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1536px dark",
+   "hash": "#/changes",
+   "width": 1536,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1440px light",
+   "hash": "#/changes",
+   "width": 1440,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [
+    "page scrolls sideways: 1443 > 1440",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1440px dark",
+   "hash": "#/changes",
+   "width": 1440,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [
+    "page scrolls sideways: 1443 > 1440",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1366px light",
+   "hash": "#/changes",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [
+    "page scrolls sideways: 1406 > 1366",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1366px dark",
+   "hash": "#/changes",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [
+    "page scrolls sideways: 1406 > 1366",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1280px light",
+   "hash": "#/changes",
+   "width": 1280,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [
+    "page scrolls sideways: 1363 > 1280",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1280px dark",
+   "hash": "#/changes",
+   "width": 1280,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [
+    "page scrolls sideways: 1363 > 1280",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1024px light",
+   "hash": "#/changes",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Overall rating downgrades\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text touches or crosses card edge: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    5,
+    5,
+    2
+   ]
+  },
+  {
+   "label": "1024px dark",
+   "hash": "#/changes",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Overall rating downgrades\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text touches or crosses card edge: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    5,
+    5,
+    2
+   ]
+  },
+  {
+   "label": "768px light",
+   "hash": "#/changes",
+   "width": 768,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [
+    "page scrolls sideways: 888 > 768",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Overall rating downgrades\"",
+    "text touches or crosses card edge: \"Overall rating downgrades\"",
+    "text wider than its box: \"New immediate jeopardy\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text touches or crosses card edge: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "768px dark",
+   "hash": "#/changes",
+   "width": 768,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [
+    "page scrolls sideways: 888 > 768",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Overall rating downgrades\"",
+    "text touches or crosses card edge: \"Overall rating downgrades\"",
+    "text wider than its box: \"New immediate jeopardy\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text touches or crosses card edge: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "390px light",
+   "hash": "#/changes",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [
+    "page scrolls sideways: 514 > 390",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Overall rating downgrades\"",
+    "text wider than its box: \"New immediate jeopardy\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text touches or crosses card edge: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\"",
+    "control outside filter panel: Adverse changes only"
+   ],
+   "cardsPerRow": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "label": "390px dark",
+   "hash": "#/changes",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [
+    "page scrolls sideways: 514 > 390",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Overall rating downgrades\"",
+    "text wider than its box: \"New immediate jeopardy\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text touches or crosses card edge: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\"",
+    "control outside filter panel: Adverse changes only"
+   ],
+   "cardsPerRow": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "label": "1366px zoom 110%",
+   "hash": "#/changes",
+   "width": 1366,
+   "zoom": 1.1,
+   "scheme": "light",
+   "problems": [
+    "page scrolls sideways: 1344 > 1242",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1366px zoom 125%",
+   "hash": "#/changes",
+   "width": 1366,
+   "zoom": 1.25,
+   "scheme": "light",
+   "problems": [
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    5,
+    5,
+    2
+   ]
+  },
+  {
+   "label": "1366px zoom 150%",
+   "hash": "#/changes",
+   "width": 1366,
+   "zoom": 1.5,
+   "scheme": "light",
+   "problems": [
+    "page scrolls sideways: 995 > 911",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1920px zoom 110%",
+   "hash": "#/changes",
+   "width": 1920,
+   "zoom": 1.1,
+   "scheme": "light",
+   "problems": [
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1920px zoom 125%",
+   "hash": "#/changes",
+   "width": 1920,
+   "zoom": 1.25,
+   "scheme": "light",
+   "problems": [
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1920px zoom 150%",
+   "hash": "#/changes",
+   "width": 1920,
+   "zoom": 1.5,
+   "scheme": "light",
+   "problems": [
+    "page scrolls sideways: 1363 > 1280",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    6,
+    6
+   ]
+  },
+  {
+   "label": "1280px zoom 125%",
+   "hash": "#/changes",
+   "width": 1280,
+   "zoom": 1.25,
+   "scheme": "light",
+   "problems": [
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Overall rating downgrades\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text touches or crosses card edge: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    5,
+    5,
+    2
+   ]
+  },
+  {
+   "label": "1280px zoom 150%",
+   "hash": "#/changes",
+   "width": 1280,
+   "zoom": 1.5,
+   "scheme": "light",
+   "problems": [
+    "page scrolls sideways: 951 > 853",
+    "text wider than its box: \"unique facilities · 18 with original-cat\"",
+    "text touches or crosses card edge: \"unique facilities · 18 with original-cat\"",
+    "text wider than its box: \"one per facility and type · 28 original \"",
+    "text touches or crosses card edge: \"one per facility and type · 28 original \"",
+    "text wider than its box: \"Facilities with adverse changes\"",
+    "text touches or crosses card edge: \"Facilities with adverse changes\"",
+    "text wider than its box: \"Facilities with positive changes\"",
+    "text touches or crosses card edge: \"Facilities with positive changes\"",
+    "text wider than its box: \"Special Focus status changes\"",
+    "text touches or crosses card edge: \"Special Focus status changes\"",
+    "text wider than its box: \"New ownership transactions\"",
+    "text wider than its box: \"0 facilities · newly reported or effecti\"",
+    "text touches or crosses card edge: \"0 facilities · newly reported or effecti\""
+   ],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "#/ 1366px",
+   "hash": "#/",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/ 1024px",
+   "hash": "#/",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/ 390px",
+   "hash": "#/",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/alerts 1366px",
+   "hash": "#/alerts",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/alerts 1024px",
+   "hash": "#/alerts",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/alerts 390px",
+   "hash": "#/alerts",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/screen 1366px",
+   "hash": "#/screen",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/screen 1024px",
+   "hash": "#/screen",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/screen 390px",
+   "hash": "#/screen",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/portfolio 1366px",
+   "hash": "#/portfolio",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/portfolio 1024px",
+   "hash": "#/portfolio",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/portfolio 390px",
+   "hash": "#/portfolio",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/chow 1366px",
+   "hash": "#/chow",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/chow 1024px",
+   "hash": "#/chow",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/chow 390px",
+   "hash": "#/chow",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/status 1366px",
+   "hash": "#/status",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/status 1024px",
+   "hash": "#/status",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/status 390px",
+   "hash": "#/status",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/compare 1366px",
+   "hash": "#/compare",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/compare 1024px",
+   "hash": "#/compare",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/compare 390px",
+   "hash": "#/compare",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  }
+ ],
+ "errs": []
+}

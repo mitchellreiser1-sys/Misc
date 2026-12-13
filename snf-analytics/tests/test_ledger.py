@@ -87,6 +87,9 @@ class Ledger(unittest.TestCase):
         self.assertEqual(len(led["fines"]["1"]), 1)
         site = ledger.for_site(led, {"2026-05-01": {}}, "2026-05-01")
         self.assertEqual(site["fines"]["1"][0][1], "")
+        site = ledger.for_site(led, {"2026-05-01": {}, "2026-06-01": {}}, "2026-06-01")
+        self.assertEqual(site["fines"]["1"][0][1], "38063")
+        self.assertEqual(site["fines"]["1"][0][5], [[0, ""], [1, "38063"]])
 
     def test_new_fine_after_old_one_aged_out(self):
         led = ledger.empty()

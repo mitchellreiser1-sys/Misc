@@ -1,0 +1,536 @@
+{
+ "res": [
+  {
+   "label": "1920px light",
+   "hash": "#/changes",
+   "width": 1920,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1920px dark",
+   "hash": "#/changes",
+   "width": 1920,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1536px light",
+   "hash": "#/changes",
+   "width": 1536,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1536px dark",
+   "hash": "#/changes",
+   "width": 1536,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1440px light",
+   "hash": "#/changes",
+   "width": 1440,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1440px dark",
+   "hash": "#/changes",
+   "width": 1440,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1366px light",
+   "hash": "#/changes",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1366px dark",
+   "hash": "#/changes",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1280px light",
+   "hash": "#/changes",
+   "width": 1280,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1280px dark",
+   "hash": "#/changes",
+   "width": 1280,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1024px light",
+   "hash": "#/changes",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    3,
+    3,
+    3,
+    3
+   ]
+  },
+  {
+   "label": "1024px dark",
+   "hash": "#/changes",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [],
+   "cardsPerRow": [
+    3,
+    3,
+    3,
+    3
+   ]
+  },
+  {
+   "label": "768px light",
+   "hash": "#/changes",
+   "width": 768,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "label": "768px dark",
+   "hash": "#/changes",
+   "width": 768,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [],
+   "cardsPerRow": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "label": "390px light",
+   "hash": "#/changes",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "label": "390px dark",
+   "hash": "#/changes",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "dark",
+   "problems": [],
+   "cardsPerRow": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "label": "1366px zoom 110%",
+   "hash": "#/changes",
+   "width": 1366,
+   "zoom": 1.1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1366px zoom 125%",
+   "hash": "#/changes",
+   "width": 1366,
+   "zoom": 1.25,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    3,
+    3,
+    3,
+    3
+   ]
+  },
+  {
+   "label": "1366px zoom 150%",
+   "hash": "#/changes",
+   "width": 1366,
+   "zoom": 1.5,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    3,
+    3,
+    3,
+    3
+   ]
+  },
+  {
+   "label": "1920px zoom 110%",
+   "hash": "#/changes",
+   "width": 1920,
+   "zoom": 1.1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1920px zoom 125%",
+   "hash": "#/changes",
+   "width": 1920,
+   "zoom": 1.25,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1920px zoom 150%",
+   "hash": "#/changes",
+   "width": 1920,
+   "zoom": 1.5,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "label": "1280px zoom 125%",
+   "hash": "#/changes",
+   "width": 1280,
+   "zoom": 1.25,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    3,
+    3,
+    3,
+    3
+   ]
+  },
+  {
+   "label": "1280px zoom 150%",
+   "hash": "#/changes",
+   "width": 1280,
+   "zoom": 1.5,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": [
+    3,
+    3,
+    3,
+    3
+   ]
+  },
+  {
+   "label": "#/ 1366px",
+   "hash": "#/",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/ 1024px",
+   "hash": "#/",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/ 390px",
+   "hash": "#/",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/alerts 1366px",
+   "hash": "#/alerts",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/alerts 1024px",
+   "hash": "#/alerts",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/alerts 390px",
+   "hash": "#/alerts",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/screen 1366px",
+   "hash": "#/screen",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/screen 1024px",
+   "hash": "#/screen",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/screen 390px",
+   "hash": "#/screen",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/portfolio 1366px",
+   "hash": "#/portfolio",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/portfolio 1024px",
+   "hash": "#/portfolio",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/portfolio 390px",
+   "hash": "#/portfolio",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/chow 1366px",
+   "hash": "#/chow",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/chow 1024px",
+   "hash": "#/chow",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/chow 390px",
+   "hash": "#/chow",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/status 1366px",
+   "hash": "#/status",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/status 1024px",
+   "hash": "#/status",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/status 390px",
+   "hash": "#/status",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/compare 1366px",
+   "hash": "#/compare",
+   "width": 1366,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/compare 1024px",
+   "hash": "#/compare",
+   "width": 1024,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  },
+  {
+   "label": "#/compare 390px",
+   "hash": "#/compare",
+   "width": 390,
+   "zoom": 1,
+   "scheme": "light",
+   "problems": [],
+   "cardsPerRow": []
+  }
+ ],
+ "errs": []
+}
