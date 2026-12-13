@@ -1,0 +1,57 @@
+{
+ "pbj_quarter": "2026Q2",
+ "cms_release_compared": "2026-11-01",
+ "facilities_in_cms_release": 14681,
+ "facilities_with_a_published_census": 14623,
+ "facilities_in_pbj_file": 14474,
+ "facilities_tested_in_both": 14446,
+ "matched_to_one_decimal": 14440,
+ "not_matched": 6,
+ "share_matched": 0.999585,
+ "largest_differences": [
+  {
+   "ccn": "106105",
+   "rebuilt": 16.9,
+   "published": 21.7,
+   "difference": -4.8,
+   "days_reported": 91
+  },
+  {
+   "ccn": "145866",
+   "rebuilt": 52.7,
+   "published": 57.1,
+   "difference": -4.4,
+   "days_reported": 91
+  },
+  {
+   "ccn": "555718",
+   "rebuilt": 37.9,
+   "published": 41.0,
+   "difference": -3.1,
+   "days_reported": 91
+  },
+  {
+   "ccn": "435092",
+   "rebuilt": 35.1,
+   "published": 35.9,
+   "difference": -0.8,
+   "days_reported": 91
+  },
+  {
+   "ccn": "345542",
+   "rebuilt": 2.3,
+   "published": 2.5,
+   "difference": -0.2,
+   "days_reported": 91
+  },
+  {
+   "ccn": "285308",
+   "rebuilt": 11.3,
+   "published": 11.4,
+   "difference": -0.1,
+   "days_reported": 91
+  }
+ ],
+ "published_census_but_not_in_pbj": 177,
+ "in_pbj_but_no_published_census": 28
+}
