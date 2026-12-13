@@ -49,6 +49,73 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 19,
+    "last_release": "2025-07-01",
+    "previous_release": {
+     "from": "2025-06-01",
+     "changes_json_from": "2025-06-01",
+     "engine": 20198,
+     "changes_json": 19596,
+     "differences": 604,
+     "examples": [
+      "[\"105155\",\"fine_rev\",247595,248395]",
+      "[\"105293\",\"fine_rev\",8225,5346]",
+      "[\"105325\",\"fine_rev\",3174,1776]",
+      "[\"105363\",\"fine_rev\",407000,408100]",
+      "[\"105409\",\"fine_rev\",33168,32864]"
+     ],
+     "changes_json_event_level": false,
+     "note": "changes.json compares totals only for this release (no saved event history); not compared"
+    },
+    "presets": {
+     "prev": {
+      "from": "2025-06-01",
+      "items": 24243,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2025-04-01",
+      "items": 30261,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "6m": {
+      "from": "2024-11-01",
+      "items": 56005,
+      "duplicates": 0,
+      "gaps": 2
+     },
+     "12m": {
+      "from": "2024-07-01",
+      "items": 66647,
+      "duplicates": 0,
+      "gaps": 2
+     },
+     "ytd": {
+      "from": "2024-11-01",
+      "items": 56005,
+      "duplicates": 0,
+      "gaps": 2
+     },
+     "24m": {
+      "from": "2023-10-01",
+      "items": 84946,
+      "duplicates": 0,
+      "gaps": 3
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 84946,
+      "duplicates": 0,
+      "gaps": 3
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -127,6 +194,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 20,
+    "last_release": "2025-09-01",
+    "previous_release": {
+     "from": "2025-07-01",
+     "changes_json_from": "2025-07-01",
+     "engine": 461,
+     "changes_json": 461,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2025-07-01",
+      "items": 461,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "3m": {
+      "from": "2025-06-01",
+      "items": 24621,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "6m": {
+      "from": "2025-03-01",
+      "items": 41931,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "12m": {
+      "from": "2024-09-01",
+      "items": 63391,
+      "duplicates": 0,
+      "gaps": 3
+     },
+     "ytd": {
+      "from": "2024-11-01",
+      "items": 56174,
+      "duplicates": 0,
+      "gaps": 3
+     },
+     "24m": {
+      "from": "2023-10-01",
+      "items": 85055,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 85055,
+      "duplicates": 0,
+      "gaps": 4
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -204,6 +331,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 21,
+    "last_release": "2025-10-01",
+    "previous_release": {
+     "from": "2025-09-01",
+     "changes_json_from": "2025-09-01",
+     "engine": 23508,
+     "changes_json": 23508,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2025-09-01",
+      "items": 27577,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2025-07-01",
+      "items": 27884,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "6m": {
+      "from": "2025-04-01",
+      "items": 47554,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "12m": {
+      "from": "2024-10-01",
+      "items": 67179,
+      "duplicates": 0,
+      "gaps": 3
+     },
+     "ytd": {
+      "from": "2024-11-01",
+      "items": 65691,
+      "duplicates": 0,
+      "gaps": 3
+     },
+     "24m": {
+      "from": "2023-10-01",
+      "items": 89094,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 89094,
+      "duplicates": 0,
+      "gaps": 4
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -279,6 +466,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 22,
+    "last_release": "2025-11-01",
+    "previous_release": {
+     "from": "2025-10-01",
+     "changes_json_from": "2025-10-01",
+     "engine": 1975,
+     "changes_json": 1975,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2025-10-01",
+      "items": 2003,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2025-07-01",
+      "items": 29327,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "6m": {
+      "from": "2025-05-01",
+      "items": 46399,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "12m": {
+      "from": "2024-11-01",
+      "items": 66417,
+      "duplicates": 0,
+      "gaps": 3
+     },
+     "ytd": {
+      "from": "2024-11-01",
+      "items": 66417,
+      "duplicates": 0,
+      "gaps": 3
+     },
+     "24m": {
+      "from": "2023-11-01",
+      "items": 88420,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 89509,
+      "duplicates": 0,
+      "gaps": 4
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -354,6 +601,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 23,
+    "last_release": "2025-12-01",
+    "previous_release": {
+     "from": "2025-11-01",
+     "changes_json_from": "2025-11-01",
+     "engine": 3968,
+     "changes_json": 3968,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2025-11-01",
+      "items": 4081,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2025-09-01",
+      "items": 31729,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "6m": {
+      "from": "2025-06-01",
+      "items": 46360,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "12m": {
+      "from": "2024-11-01",
+      "items": 67857,
+      "duplicates": 0,
+      "gaps": 3
+     },
+     "ytd": {
+      "from": "2024-11-01",
+      "items": 67857,
+      "duplicates": 0,
+      "gaps": 3
+     },
+     "24m": {
+      "from": "2023-11-01",
+      "items": 89221,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 90279,
+      "duplicates": 0,
+      "gaps": 4
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -433,6 +740,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 24,
+    "last_release": "2026-02-01",
+    "previous_release": {
+     "from": "2025-12-01",
+     "changes_json_from": "2025-12-01",
+     "engine": 17873,
+     "changes_json": 17873,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2025-12-01",
+      "items": 21492,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "3m": {
+      "from": "2025-11-01",
+      "items": 24862,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "6m": {
+      "from": "2025-07-01",
+      "items": 44808,
+      "duplicates": 0,
+      "gaps": 2
+     },
+     "12m": {
+      "from": "2025-02-01",
+      "items": 65325,
+      "duplicates": 0,
+      "gaps": 2
+     },
+     "ytd": {
+      "from": "2025-12-01",
+      "items": 21492,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "24m": {
+      "from": "2024-02-01",
+      "items": 87472,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 92292,
+      "duplicates": 0,
+      "gaps": 5
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -512,6 +879,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 25,
+    "last_release": "2026-03-01",
+    "previous_release": {
+     "from": "2026-02-01",
+     "changes_json_from": "2026-02-01",
+     "engine": 3288,
+     "changes_json": 3288,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2026-02-01",
+      "items": 3318,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2025-12-01",
+      "items": 24117,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "6m": {
+      "from": "2025-09-01",
+      "items": 46402,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "12m": {
+      "from": "2025-03-01",
+      "items": 65185,
+      "duplicates": 0,
+      "gaps": 2
+     },
+     "ytd": {
+      "from": "2025-12-01",
+      "items": 24117,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "24m": {
+      "from": "2024-03-01",
+      "items": 87218,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 92807,
+      "duplicates": 0,
+      "gaps": 5
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -590,6 +1017,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 26,
+    "last_release": "2026-04-01",
+    "previous_release": {
+     "from": "2026-03-01",
+     "changes_json_from": "2026-03-01",
+     "engine": 15619,
+     "changes_json": 15619,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2026-03-01",
+      "items": 19016,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2025-12-01",
+      "items": 36042,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "6m": {
+      "from": "2025-10-01",
+      "items": 39983,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "12m": {
+      "from": "2025-04-01",
+      "items": 64950,
+      "duplicates": 0,
+      "gaps": 2
+     },
+     "ytd": {
+      "from": "2025-12-01",
+      "items": 36042,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "24m": {
+      "from": "2024-04-01",
+      "items": 87431,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 94180,
+      "duplicates": 0,
+      "gaps": 5
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -668,6 +1155,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 27,
+    "last_release": "2026-05-01",
+    "previous_release": {
+     "from": "2026-04-01",
+     "changes_json_from": "2026-04-01",
+     "engine": 4216,
+     "changes_json": 4216,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2026-04-01",
+      "items": 4288,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2026-02-01",
+      "items": 25290,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "6m": {
+      "from": "2025-11-01",
+      "items": 41359,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "12m": {
+      "from": "2025-05-01",
+      "items": 64891,
+      "duplicates": 0,
+      "gaps": 2
+     },
+     "ytd": {
+      "from": "2025-12-01",
+      "items": 38776,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "24m": {
+      "from": "2024-05-01",
+      "items": 87366,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 94889,
+      "duplicates": 0,
+      "gaps": 5
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -746,6 +1293,66 @@
     "possible_shown": 0,
     "enrollments_file": "withheld for this release",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 28,
+    "last_release": "2026-06-01",
+    "previous_release": {
+     "from": "2026-05-01",
+     "changes_json_from": "2026-05-01",
+     "engine": 3823,
+     "changes_json": 3823,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2026-05-01",
+      "items": 3861,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2026-03-01",
+      "items": 25661,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "6m": {
+      "from": "2025-12-01",
+      "items": 40984,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "12m": {
+      "from": "2025-06-01",
+      "items": 64753,
+      "duplicates": 0,
+      "gaps": 2
+     },
+     "ytd": {
+      "from": "2025-12-01",
+      "items": 40984,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "24m": {
+      "from": "2024-06-01",
+      "items": 87140,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 95452,
+      "duplicates": 0,
+      "gaps": 5
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -824,6 +1431,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 29,
+    "last_release": "2026-07-01",
+    "previous_release": {
+     "from": "2026-06-01",
+     "changes_json_from": "2026-06-01",
+     "engine": 15375,
+     "changes_json": 15375,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2026-06-01",
+      "items": 18796,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2026-04-01",
+      "items": 25425,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "6m": {
+      "from": "2025-12-01",
+      "items": 48864,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "12m": {
+      "from": "2025-07-01",
+      "items": 62560,
+      "duplicates": 0,
+      "gaps": 2
+     },
+     "ytd": {
+      "from": "2025-12-01",
+      "items": 48864,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "24m": {
+      "from": "2024-07-01",
+      "items": 85745,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 96789,
+      "duplicates": 0,
+      "gaps": 5
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -906,6 +1573,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 30,
+    "last_release": "2026-08-01",
+    "previous_release": {
+     "from": "2026-07-01",
+     "changes_json_from": "2026-07-01",
+     "engine": 4272,
+     "changes_json": 4272,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2026-07-01",
+      "items": 4501,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2026-05-01",
+      "items": 25632,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "6m": {
+      "from": "2026-02-01",
+      "items": 41879,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "12m": {
+      "from": "2025-07-01",
+      "items": 64358,
+      "duplicates": 0,
+      "gaps": 2
+     },
+     "ytd": {
+      "from": "2025-12-01",
+      "items": 51225,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "24m": {
+      "from": "2024-08-01",
+      "items": 85805,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 97675,
+      "duplicates": 0,
+      "gaps": 5
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -982,6 +1709,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 31,
+    "last_release": "2026-09-01",
+    "previous_release": {
+     "from": "2026-08-01",
+     "changes_json_from": "2026-08-01",
+     "engine": 3825,
+     "changes_json": 3825,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2026-08-01",
+      "items": 3859,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2026-06-01",
+      "items": 25715,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "6m": {
+      "from": "2026-03-01",
+      "items": 42303,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "12m": {
+      "from": "2025-09-01",
+      "items": 65654,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "ytd": {
+      "from": "2025-12-01",
+      "items": 53156,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "24m": {
+      "from": "2024-09-01",
+      "items": 85624,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 98245,
+      "duplicates": 0,
+      "gaps": 5
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -1057,6 +1844,66 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 32,
+    "last_release": "2026-10-01",
+    "previous_release": {
+     "from": "2026-09-01",
+     "changes_json_from": "2026-09-01",
+     "engine": 15341,
+     "changes_json": 15341,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2026-09-01",
+      "items": 18825,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2026-07-01",
+      "items": 25728,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "6m": {
+      "from": "2026-04-01",
+      "items": 41838,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "12m": {
+      "from": "2025-10-01",
+      "items": 61097,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "ytd": {
+      "from": "2025-12-01",
+      "items": 58457,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "24m": {
+      "from": "2024-10-01",
+      "items": 85325,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 99434,
+      "duplicates": 0,
+      "gaps": 5
+     }
+    },
+    "ledger_matches_shipped_history": true
    }
   },
   {
@@ -1135,6 +1982,65 @@
     "possible_shown": 0,
     "enrollments_file": "supplied",
     "ok": true
+   },
+   "monthly_changes": {
+    "ok": true,
+    "problems": [],
+    "releases": 33,
+    "last_release": "2026-11-01",
+    "previous_release": {
+     "from": "2026-10-01",
+     "changes_json_from": "2026-10-01",
+     "engine": 4015,
+     "changes_json": 4015,
+     "differences": 0,
+     "examples": [],
+     "changes_json_event_level": true
+    },
+    "presets": {
+     "prev": {
+      "from": "2026-10-01",
+      "items": 4063,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "3m": {
+      "from": "2026-08-01",
+      "items": 25303,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "6m": {
+      "from": "2026-05-01",
+      "items": 41744,
+      "duplicates": 0,
+      "gaps": 0
+     },
+     "12m": {
+      "from": "2025-11-01",
+      "items": 62016,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "ytd": {
+      "from": "2025-12-01",
+      "items": 60290,
+      "duplicates": 0,
+      "gaps": 1
+     },
+     "24m": {
+      "from": "2024-11-01",
+      "items": 85389,
+      "duplicates": 0,
+      "gaps": 4
+     },
+     "all": {
+      "from": "2023-10-01",
+      "items": 100073,
+      "duplicates": 0,
+      "gaps": 5
+     }
+    }
    }
   }
  ]
