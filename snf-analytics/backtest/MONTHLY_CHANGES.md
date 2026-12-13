@@ -37,3 +37,17 @@ Two ledger defects were found by this back-test and corrected before publication
 denial that CMS dropped and later published again kept only its latest appearance (722 citation and 19
 denial appearances recovered), and cutting the ledger back to an earlier release kept each fine's later
 Fine ID, which a historical replay should not see.
+
+## December 2026 audit corrections
+
+The back-test was rerun after the audit corrections (partial coverage for facilities added or removed
+during a period, intervening moves tracked apart from net direction, qualified chain affiliation
+language, Fine IDs as of the end release, inclusive thresholds, all operating movements under All
+changes, payment denial revisions). Every replayed release again passed all four checks, the
+release-to-release comparison still matches `changes.json` item for item, and all other results are
+identical to the previous back-test. Preset totals are higher by design: below-threshold occupancy and
+staffing movements are now listed under All changes, and facilities listed for part of a period are now
+compared over that part (all history at November 2026: 100,073 items before, 117,065 after).
+
+Layout before and after: `layout/` (screenshots, and the automated overflow audit of 45 views:
+24 with overflow before, none after).

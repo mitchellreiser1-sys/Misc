@@ -74,43 +74,43 @@
     "presets": {
      "prev": {
       "from": "2025-06-01",
-      "items": 24243,
+      "items": 48706,
       "duplicates": 0,
       "gaps": 0
      },
      "3m": {
       "from": "2025-04-01",
-      "items": 30261,
+      "items": 54733,
       "duplicates": 0,
       "gaps": 0
      },
      "6m": {
       "from": "2024-11-01",
-      "items": 56005,
+      "items": 76592,
       "duplicates": 0,
       "gaps": 2
      },
      "12m": {
       "from": "2024-07-01",
-      "items": 66647,
+      "items": 86365,
       "duplicates": 0,
       "gaps": 2
      },
      "ytd": {
       "from": "2024-11-01",
-      "items": 56005,
+      "items": 76592,
       "duplicates": 0,
       "gaps": 2
      },
      "24m": {
       "from": "2023-10-01",
-      "items": 84946,
+      "items": 102373,
       "duplicates": 0,
       "gaps": 3
      },
      "all": {
       "from": "2023-10-01",
-      "items": 84946,
+      "items": 102373,
       "duplicates": 0,
       "gaps": 3
      }
@@ -218,37 +218,37 @@
      },
      "3m": {
       "from": "2025-06-01",
-      "items": 24621,
+      "items": 49055,
       "duplicates": 0,
       "gaps": 1
      },
      "6m": {
       "from": "2025-03-01",
-      "items": 41931,
+      "items": 64003,
       "duplicates": 0,
       "gaps": 1
      },
      "12m": {
       "from": "2024-09-01",
-      "items": 63391,
+      "items": 83131,
       "duplicates": 0,
       "gaps": 3
      },
      "ytd": {
       "from": "2024-11-01",
-      "items": 56174,
+      "items": 76835,
       "duplicates": 0,
       "gaps": 3
      },
      "24m": {
       "from": "2023-10-01",
-      "items": 85055,
+      "items": 102549,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 85055,
+      "items": 102549,
       "duplicates": 0,
       "gaps": 4
      }
@@ -349,43 +349,43 @@
     "presets": {
      "prev": {
       "from": "2025-09-01",
-      "items": 27577,
+      "items": 52183,
       "duplicates": 0,
       "gaps": 0
      },
      "3m": {
       "from": "2025-07-01",
-      "items": 27884,
+      "items": 52503,
       "duplicates": 0,
       "gaps": 1
      },
      "6m": {
       "from": "2025-04-01",
-      "items": 47554,
+      "items": 69844,
       "duplicates": 0,
       "gaps": 1
      },
      "12m": {
       "from": "2024-10-01",
-      "items": 67179,
+      "items": 87185,
       "duplicates": 0,
       "gaps": 3
      },
      "ytd": {
       "from": "2024-11-01",
-      "items": 65691,
+      "items": 85646,
       "duplicates": 0,
       "gaps": 3
      },
      "24m": {
       "from": "2023-10-01",
-      "items": 89094,
+      "items": 106484,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 89094,
+      "items": 106484,
       "duplicates": 0,
       "gaps": 4
      }
@@ -490,37 +490,37 @@
      },
      "3m": {
       "from": "2025-07-01",
-      "items": 29327,
+      "items": 53928,
       "duplicates": 0,
       "gaps": 1
      },
      "6m": {
       "from": "2025-05-01",
-      "items": 46399,
+      "items": 68664,
       "duplicates": 0,
       "gaps": 1
      },
      "12m": {
       "from": "2024-11-01",
-      "items": 66417,
+      "items": 86361,
       "duplicates": 0,
       "gaps": 3
      },
      "ytd": {
       "from": "2024-11-01",
-      "items": 66417,
+      "items": 86361,
       "duplicates": 0,
       "gaps": 3
      },
      "24m": {
       "from": "2023-11-01",
-      "items": 88420,
+      "items": 105731,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 89509,
+      "items": 106899,
       "duplicates": 0,
       "gaps": 4
      }
@@ -625,37 +625,37 @@
      },
      "3m": {
       "from": "2025-09-01",
-      "items": 31729,
+      "items": 56336,
       "duplicates": 0,
       "gaps": 0
      },
      "6m": {
       "from": "2025-06-01",
-      "items": 46360,
+      "items": 68642,
       "duplicates": 0,
       "gaps": 1
      },
      "12m": {
       "from": "2024-11-01",
-      "items": 67857,
+      "items": 87867,
       "duplicates": 0,
       "gaps": 3
      },
      "ytd": {
       "from": "2024-11-01",
-      "items": 67857,
+      "items": 87867,
       "duplicates": 0,
       "gaps": 3
      },
      "24m": {
       "from": "2023-11-01",
-      "items": 89221,
+      "items": 106630,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 90279,
+      "items": 107769,
       "duplicates": 0,
       "gaps": 4
      }
@@ -758,43 +758,43 @@
     "presets": {
      "prev": {
       "from": "2025-12-01",
-      "items": 21492,
+      "items": 46278,
       "duplicates": 0,
       "gaps": 1
      },
      "3m": {
       "from": "2025-11-01",
-      "items": 24862,
+      "items": 49656,
       "duplicates": 0,
       "gaps": 1
      },
      "6m": {
       "from": "2025-07-01",
-      "items": 44808,
+      "items": 67196,
       "duplicates": 0,
       "gaps": 2
      },
      "12m": {
       "from": "2025-02-01",
-      "items": 65325,
+      "items": 85522,
       "duplicates": 0,
       "gaps": 2
      },
      "ytd": {
       "from": "2025-12-01",
-      "items": 21492,
+      "items": 46278,
       "duplicates": 0,
       "gaps": 1
      },
      "24m": {
       "from": "2024-02-01",
-      "items": 87472,
+      "items": 105201,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 92292,
+      "items": 109488,
       "duplicates": 0,
       "gaps": 5
      }
@@ -903,37 +903,37 @@
      },
      "3m": {
       "from": "2025-12-01",
-      "items": 24117,
+      "items": 48818,
       "duplicates": 0,
       "gaps": 1
      },
      "6m": {
       "from": "2025-09-01",
-      "items": 46402,
+      "items": 68720,
       "duplicates": 0,
       "gaps": 1
      },
      "12m": {
       "from": "2025-03-01",
-      "items": 65185,
+      "items": 85324,
       "duplicates": 0,
       "gaps": 2
      },
      "ytd": {
       "from": "2025-12-01",
-      "items": 24117,
+      "items": 48818,
       "duplicates": 0,
       "gaps": 1
      },
      "24m": {
       "from": "2024-03-01",
-      "items": 87218,
+      "items": 104851,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 92807,
+      "items": 110015,
       "duplicates": 0,
       "gaps": 5
      }
@@ -1035,43 +1035,43 @@
     "presets": {
      "prev": {
       "from": "2026-03-01",
-      "items": 19016,
+      "items": 43712,
       "duplicates": 0,
       "gaps": 0
      },
      "3m": {
       "from": "2025-12-01",
-      "items": 36042,
+      "items": 58652,
       "duplicates": 0,
       "gaps": 1
      },
      "6m": {
       "from": "2025-10-01",
-      "items": 39983,
+      "items": 62613,
       "duplicates": 0,
       "gaps": 1
      },
      "12m": {
       "from": "2025-04-01",
-      "items": 64950,
+      "items": 85247,
       "duplicates": 0,
       "gaps": 2
      },
      "ytd": {
       "from": "2025-12-01",
-      "items": 36042,
+      "items": 58652,
       "duplicates": 0,
       "gaps": 1
      },
      "24m": {
       "from": "2024-04-01",
-      "items": 87431,
+      "items": 104758,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 94180,
+      "items": 111250,
       "duplicates": 0,
       "gaps": 5
      }
@@ -1179,37 +1179,37 @@
      },
      "3m": {
       "from": "2026-02-01",
-      "items": 25290,
+      "items": 49927,
       "duplicates": 0,
       "gaps": 0
      },
      "6m": {
       "from": "2025-11-01",
-      "items": 41359,
+      "items": 63948,
       "duplicates": 0,
       "gaps": 1
      },
      "12m": {
       "from": "2025-05-01",
-      "items": 64891,
+      "items": 85150,
       "duplicates": 0,
       "gaps": 2
      },
      "ytd": {
       "from": "2025-12-01",
-      "items": 38776,
+      "items": 61352,
       "duplicates": 0,
       "gaps": 1
      },
      "24m": {
       "from": "2024-05-01",
-      "items": 87366,
+      "items": 104631,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 94889,
+      "items": 111975,
       "duplicates": 0,
       "gaps": 5
      }
@@ -1317,37 +1317,37 @@
      },
      "3m": {
       "from": "2026-03-01",
-      "items": 25661,
+      "items": 50237,
       "duplicates": 0,
       "gaps": 0
      },
      "6m": {
       "from": "2025-12-01",
-      "items": 40984,
+      "items": 63605,
       "duplicates": 0,
       "gaps": 1
      },
      "12m": {
       "from": "2025-06-01",
-      "items": 64753,
+      "items": 85025,
       "duplicates": 0,
       "gaps": 2
      },
      "ytd": {
       "from": "2025-12-01",
-      "items": 40984,
+      "items": 63605,
       "duplicates": 0,
       "gaps": 1
      },
      "24m": {
       "from": "2024-06-01",
-      "items": 87140,
+      "items": 104451,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 95452,
+      "items": 112614,
       "duplicates": 0,
       "gaps": 5
      }
@@ -1449,43 +1449,43 @@
     "presets": {
      "prev": {
       "from": "2026-06-01",
-      "items": 18796,
+      "items": 43429,
       "duplicates": 0,
       "gaps": 0
      },
      "3m": {
       "from": "2026-04-01",
-      "items": 25425,
+      "items": 50066,
       "duplicates": 0,
       "gaps": 0
      },
      "6m": {
       "from": "2025-12-01",
-      "items": 48864,
+      "items": 70235,
       "duplicates": 0,
       "gaps": 1
      },
      "12m": {
       "from": "2025-07-01",
-      "items": 62560,
+      "items": 83370,
       "duplicates": 0,
       "gaps": 2
      },
      "ytd": {
       "from": "2025-12-01",
-      "items": 48864,
+      "items": 70235,
       "duplicates": 0,
       "gaps": 1
      },
      "24m": {
       "from": "2024-07-01",
-      "items": 85745,
+      "items": 104087,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 96789,
+      "items": 113796,
       "duplicates": 0,
       "gaps": 5
      }
@@ -1597,37 +1597,37 @@
      },
      "3m": {
       "from": "2026-05-01",
-      "items": 25632,
+      "items": 50231,
       "duplicates": 0,
       "gaps": 0
      },
      "6m": {
       "from": "2026-02-01",
-      "items": 41879,
+      "items": 64292,
       "duplicates": 0,
       "gaps": 0
      },
      "12m": {
       "from": "2025-07-01",
-      "items": 64358,
+      "items": 85191,
       "duplicates": 0,
       "gaps": 2
      },
      "ytd": {
       "from": "2025-12-01",
-      "items": 51225,
+      "items": 72621,
       "duplicates": 0,
       "gaps": 1
      },
      "24m": {
       "from": "2024-08-01",
-      "items": 85805,
+      "items": 104127,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 97675,
+      "items": 114747,
       "duplicates": 0,
       "gaps": 5
      }
@@ -1733,37 +1733,37 @@
      },
      "3m": {
       "from": "2026-06-01",
-      "items": 25715,
+      "items": 50302,
       "duplicates": 0,
       "gaps": 0
      },
      "6m": {
       "from": "2026-03-01",
-      "items": 42303,
+      "items": 64754,
       "duplicates": 0,
       "gaps": 0
      },
      "12m": {
       "from": "2025-09-01",
-      "items": 65654,
+      "items": 86527,
       "duplicates": 0,
       "gaps": 1
      },
      "ytd": {
       "from": "2025-12-01",
-      "items": 53156,
+      "items": 74595,
       "duplicates": 0,
       "gaps": 1
      },
      "24m": {
       "from": "2024-09-01",
-      "items": 85624,
+      "items": 103957,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 98245,
+      "items": 115374,
       "duplicates": 0,
       "gaps": 5
      }
@@ -1862,43 +1862,43 @@
     "presets": {
      "prev": {
       "from": "2026-09-01",
-      "items": 18825,
+      "items": 43807,
       "duplicates": 0,
       "gaps": 0
      },
      "3m": {
       "from": "2026-07-01",
-      "items": 25728,
+      "items": 50711,
       "duplicates": 0,
       "gaps": 0
      },
      "6m": {
       "from": "2026-04-01",
-      "items": 41838,
+      "items": 64433,
       "duplicates": 0,
       "gaps": 0
      },
      "12m": {
       "from": "2025-10-01",
-      "items": 61097,
+      "items": 81964,
       "duplicates": 0,
       "gaps": 1
      },
      "ytd": {
       "from": "2025-12-01",
-      "items": 58457,
+      "items": 79281,
       "duplicates": 0,
       "gaps": 1
      },
      "24m": {
       "from": "2024-10-01",
-      "items": 85325,
+      "items": 103793,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 99434,
+      "items": 116363,
       "duplicates": 0,
       "gaps": 5
      }
@@ -2006,37 +2006,37 @@
      },
      "3m": {
       "from": "2026-08-01",
-      "items": 25303,
+      "items": 50270,
       "duplicates": 0,
       "gaps": 0
      },
      "6m": {
       "from": "2026-05-01",
-      "items": 41744,
+      "items": 64371,
       "duplicates": 0,
       "gaps": 0
      },
      "12m": {
       "from": "2025-11-01",
-      "items": 62016,
+      "items": 82923,
       "duplicates": 0,
       "gaps": 1
      },
      "ytd": {
       "from": "2025-12-01",
-      "items": 60290,
+      "items": 81161,
       "duplicates": 0,
       "gaps": 1
      },
      "24m": {
       "from": "2024-11-01",
-      "items": 85389,
+      "items": 103848,
       "duplicates": 0,
       "gaps": 4
      },
      "all": {
       "from": "2023-10-01",
-      "items": 100073,
+      "items": 117065,
       "duplicates": 0,
       "gaps": 5
      }
