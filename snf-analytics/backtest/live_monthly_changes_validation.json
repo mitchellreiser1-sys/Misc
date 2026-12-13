@@ -1,0 +1,117 @@
+{
+ "site": "https://mitchellreiser1-sys.github.io/Misc/",
+ "pipeline_version": "ba6fd5a",
+ "checked_at": "2026-12-13",
+ "cms_release": "2026-11-01",
+ "engine_checks": {
+  "ok": true,
+  "problems": [],
+  "releases": 33,
+  "last_release": "2026-11-01",
+  "previous_release": {
+   "from": "2026-10-01",
+   "changes_json_from": "2026-10-01",
+   "engine": 4015,
+   "changes_json": 4015,
+   "differences": 0,
+   "examples": [],
+   "changes_json_event_level": true
+  },
+  "presets": {
+   "prev": {
+    "from": "2026-10-01",
+    "items": 4063,
+    "duplicates": 0,
+    "gaps": 0
+   },
+   "3m": {
+    "from": "2026-08-01",
+    "items": 25303,
+    "duplicates": 0,
+    "gaps": 0
+   },
+   "6m": {
+    "from": "2026-05-01",
+    "items": 41744,
+    "duplicates": 0,
+    "gaps": 0
+   },
+   "12m": {
+    "from": "2025-11-01",
+    "items": 62016,
+    "duplicates": 0,
+    "gaps": 1
+   },
+   "ytd": {
+    "from": "2025-12-01",
+    "items": 60290,
+    "duplicates": 0,
+    "gaps": 1
+   },
+   "24m": {
+    "from": "2024-11-01",
+    "items": 85389,
+    "duplicates": 0,
+    "gaps": 4
+   },
+   "all": {
+    "from": "2023-10-01",
+    "items": 100073,
+    "duplicates": 0,
+    "gaps": 5
+   }
+  }
+ },
+ "page_cards": {
+  "all": [
+   "Facilities with changes: 2,375 (unique facilities \u00b7 2,336 with original-category changes)",
+   "Total changes: 4,063 (one per facility and type \u00b7 4,015 original + 48 additional)"
+  ],
+  "portfolios": [
+   "Facilities with changes: 20 (unique facilities \u00b7 18 with original-category changes)",
+   "Total changes: 30 (one per facility and type \u00b7 28 original + 2 additional)"
+  ],
+  "Michigan 12x SNF Portfolio 2026": [
+   "Facilities with changes: 0 (unique facilities)",
+   "Total changes: 0 (one per facility and type)"
+  ],
+  "Hill Valley": [
+   "Facilities with changes: 20 (unique facilities \u00b7 18 with original-category changes)",
+   "Total changes: 30 (one per facility and type \u00b7 28 original + 2 additional)"
+  ],
+  "material6m": [
+   "Facilities with changes: 92 (unique facilities \u00b7 91 with original-category changes)",
+   "Total changes: 303 (one per facility and type \u00b7 259 original + 44 additional)"
+  ],
+  "adverse6m": [
+   "Facilities with changes: 72 (unique facilities \u00b7 70 with original-category changes)",
+   "Total changes: 168 (one per facility and type \u00b7 157 original + 11 additional)"
+  ]
+ },
+ "page_script_errors": [],
+ "exports": {
+  "excel_sheets": [
+   "Executive Summary (29 rows)",
+   "Facility Summary (97)",
+   "Detailed Changes (314)",
+   "Methodology (18)"
+  ],
+  "pdf_pages_portfolios_last_6_months": 34,
+  "phone_horizontal_overflow_px": 0
+ },
+ "unchanged_features": {
+  "site_pages_opened_without_script_errors": 21,
+  "hud_screening_defaults_facilities": 10913,
+  "sff_only": 88,
+  "ownership_supported_pages_correct": "48 of 48",
+  "ownership_register": {
+   "exact": 5285,
+   "supported": 48,
+   "not_matched": 7
+  },
+  "facility_pdf_pages_six_and_twelve_facility": [
+   2,
+   2
+  ]
+ }
+}
