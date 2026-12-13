@@ -62,6 +62,17 @@ for r in R:
     i = r.get("independent_counts_from_raw_cms_files")
     if i:
         out.append("| %s | %s |" % (md_date(r["cms_processing_date"]), "; ".join("%s: %d" % kv for kv in sorted(i["sff_moves"].items())) or "None"))
+out += ["", "## Change of ownership matching", "",
+        "Every row of CMS's change of ownership file must be accounted for exactly once. The same CMS file (September 2026) and the same",
+        "Enrollments file (November 2026) are used for every release, so the counts differ only because the facility list differs.",
+        "In one release the Enrollments file is withheld on purpose, to test that supported matches are kept from the saved copy.", "",
+        "| CMS release | Exact CCN | Supported | Kept from saved copy | Possible | Unmatched | Rows in CMS file | Ties to file | Enrollments file |", "|---|---|---|---|---|---|---|---|---|"]
+for r in R:
+    o = r.get("ownership_matching")
+    if o:
+        c = o["site_reconciliation"]
+        out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (md_date(r["cms_processing_date"]), "{:,}".format(c.get("exact", 0)), c.get("supported"), c.get("kept_from_cache"), c.get("possible"),
+                                                                 c.get("unmatched"), "{:,}".format(o["rows_in_cms_file"]), "Yes" if o["ok"] else "NO", o["enrollments_file"] + (" (saved copy used)" if c.get("enroll_cached") else "")))
 out += ["", "## Notes", "",
         "- CMS added the Fine ID to its penalty file in June 2026. For earlier releases, and for the June 2026 release itself, fines are matched by penalty date:",
         "  the same date with a different amount is a revision. From July 2026 on, fines are matched by Fine ID.",

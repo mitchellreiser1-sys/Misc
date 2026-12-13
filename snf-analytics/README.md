@@ -92,6 +92,17 @@ python -m http.server 8000 -d dist
 - A rating published for a facility that had none is "newly published", not a downgrade. A rating CMS stops publishing is not treated as zero stars.
 - Occupancy above 100% is shown as CMS's figures produce it, flagged, and left out of rankings, market occupancy and trend tests. Each place it is left out says so and gives the count.
 
+## How change of ownership transactions are matched to facilities
+
+CMS's Skilled Nursing Facility Change of Ownership file comes from its enrollment system. Each row is placed in one tier, and the Data status page shows the count in each tier tied to the file's row count.
+
+- **Exact CCN match.** The buyer CCN in the file is a CCN in the current release.
+- **Supported match.** About 1% of rows carry the facility's CCN followed by a letter or by 001 (475020B, 335528001). CMS does not explain the suffix and publishes no crosswalk, so it is never simply removed. The transaction is matched only when the buyer is exactly the facility's Legal Business Name and the address on the buyer's Medicare enrollment (CMS Skilled Nursing Facility Enrollments file) is the facility's address. Where only the street type, city or ZIP differs, the ownership file must also show an association dated the effective date. The original identifier and the evidence are shown wherever the transaction appears.
+- **Possible match.** The identifier starts with a current CCN but the address evidence is missing or incomplete, for example legal name and ownership date only. It is listed in the register and not added to a facility's history.
+- **Unmatched to a current CCN.** Everything else. This alone does not show a facility closed.
+
+The Enrollments file is supplementary. If it cannot be downloaded or read, the last copy that was read is used, matches supported in an earlier release are kept unless something now contradicts them, and the Data status page shows the date of the saved copy. It cannot stop a refresh. `backtest/OWNERSHIP_MATCHING.md` lists the evidence for every transaction that is not an exact match.
+
 ## Back-test
 
 `tools/backtest.py` replays CMS's archived monthly releases through the whole pipeline in order, and for each release recounts the changes straight from CMS's raw files with separate code. `backtest/results.json` keeps one record per release (pipeline result, the site's counts, the independent counts, and whether they agree); `backtest/RESULTS.md` is the readable summary.

@@ -182,7 +182,7 @@ def build(data, meta, results, site_src, out_dir, built_at, pipeline_version, ex
             "high_performing": flag(p["High Performing Icon"]),
             "insp_over_2y": flag(p["Most Recent Health Inspection More Than 2 Years Ago"]),
             "chow_12m": flag(p["Provider Changed Ownership in Last 12 Months"]),
-            "chow_history": [t[:4] for t in (extra.get("chow_official") or {}).get(ccn, []) if t[0] <= release_date],
+            "chow_history": [t[:4] + ([t[8], t[9]] if len(t) > 9 and t[9] else []) for t in (extra.get("chow_official") or {}).get(ccn, []) if t[0] <= release_date],
             "chow_deal": next((t[:4] for t in (extra.get("chow_official") or {}).get(ccn, []) if t[0] <= release_date), None)
             if flag(p["Provider Changed Ownership in Last 12 Months"]) else None,
             "sprinklers": text(p["Automatic Sprinkler Systems in All Required Areas"]),
@@ -335,6 +335,7 @@ def build(data, meta, results, site_src, out_dir, built_at, pipeline_version, ex
             "pbj": {"quarter": extra.get("pbj_quarter"), "period": extra.get("pbj_period")} if pbj else None,
             "vbp_fy": extra.get("vbp_fy"),
             "chow_version": extra.get("chow_version"),
+            "chow_recon": extra.get("chow_recon"),
             "vbp_median": (lambda v: (sorted(v)[len(v) // 2] if v else None))([m["multiplier"] for m in (vbp or {}).values() if m.get("multiplier") is not None]),
             "history_releases": len(history_mod.dates(hist)) if hist else 0,
             "history_first": history_mod.dates(hist)[0] if hist and history_mod.dates(hist) else None})

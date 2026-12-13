@@ -20,7 +20,7 @@ from . import build as builder
 from . import changes as changes_mod
 from . import extras, history, validate
 from .metrics import num
-from .sources import API, CATALOG, CHOW_TITLE, DATA_JSON, DATASETS, PBJ_TITLE, VBP_TITLE
+from .sources import API, CATALOG, CHOW_TITLE, ENROLL_TITLE, DATA_JSON, DATASETS, PBJ_TITLE, VBP_TITLE
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -94,11 +94,17 @@ def find_pbj(period_start):
     return None
 
 
-def find_chow():
+def find_enroll():
+    """Latest CMS Skilled Nursing Facility Enrollments file, or None. Used only to check a change of
+    ownership transaction against the address on the buyer's enrollment."""
+    return find_chow(ENROLL_TITLE)
+
+
+def find_chow(title=CHOW_TITLE):
     """Latest CMS Skilled Nursing Facility Change of Ownership file (published quarterly), or None."""
     best = None
     for d in json.loads(_get(DATA_JSON)).get("dataset", []):
-        m = re.match(CHOW_TITLE, d.get("title", ""))
+        m = re.match(title, d.get("title", ""))
         if not m or (best and m.group(1) <= best["version"]):
             continue
         for dist in d.get("distribution", []):
@@ -223,6 +229,7 @@ def main(argv=None):
             supp = {}
             fetch_supplementary("vbp", find_vbp, raw, supp)
             fetch_supplementary("chow", find_chow, raw, supp)
+            fetch_supplementary("enroll", find_enroll, raw, supp)
             if period_start:
                 fetch_supplementary("pbj", lambda: find_pbj(period_start), raw, supp)
             with open(supp_path, "w") as f:
@@ -285,6 +292,42 @@ def main(argv=None):
         snap = history.snapshot(data["provider"], data["health_def"], data["penalties"])
         results.append(validate.check_history_seed(snap, hist["snapshots"].get(date)))
         history.add_release(hist, date, snap)
+
+        # Change of ownership transactions filed under a longer enrollment identifier are linked to
+        # their facility only where CMS's enrollment address supports it (extras.link_chow). The
+        # Enrollments file is supplementary: if it is missing or unreadable, the last copy that was
+        # read is used, and links supported in an earlier release are kept. Nothing here can stop a release.
+        if extra.get("chow_official"):
+            try:
+                seed_links = extras.load_json_gz(os.path.join(HERE, "seed", "chow_links.json.gz")) or {}
+                enrollments, enroll_version, cached = None, None, False
+                if "enroll" in supp:
+                    try:
+                        eh, erows = load(os.path.join(raw, supp["enroll"]["file"]), lenient=True)
+                        if all(c in eh for c in extras.ENROLL_REQUIRED):
+                            enrollments, enroll_version = extras.read_enrollments(erows), supp["enroll"].get("version")
+                            meta["supp_enroll"]["rows"] = len(erows)
+                    except Exception as e:
+                        print(f"Enrollments file could not be read: {type(e).__name__}: {e}")
+                if enrollments is None:
+                    kept = hist.get("enroll") or seed_links.get("enroll")
+                    if kept:
+                        enrollments, enroll_version, cached = kept["rows"], kept.get("version"), True
+                else:
+                    hist["enroll"] = {"version": enroll_version, "rows": enrollments}
+                file_rows = supp.get("chow", {}).get("rows")
+                parsed = sum(len(v) for v in extra["chow_official"].values())
+                linked, links, counts = extras.link_chow(extra["chow_official"], data["provider"], data["ownership"], enrollments,
+                                                         hist.get("chow_links") or seed_links.get("links"), date)
+                hist["chow_links"] = links
+                extra["chow_official"] = linked
+                extra["chow_recon"] = dict(counts, file_rows=file_rows, not_usable=(file_rows - parsed) if file_rows is not None else None,
+                                           after_release=sum(1 for v in linked.values() for t in v if t[0] > date),
+                                           enroll_version=enroll_version, enroll_cached=cached, enroll_available=enrollments is not None)
+                print(f"Change of ownership matching: {counts['exact']:,} exact, {counts['supported']} supported, {counts['possible']} possible, "
+                      f"{counts['unmatched']} unmatched. Enrollments file: {enroll_version or 'not available'}{' (saved copy)' if cached else ''}.")
+            except Exception as e:
+                print(f"Change of ownership linking skipped: {type(e).__name__}: {e}")
         # Incentive payment multipliers by fiscal year, kept so a facility's
         # multiplier can be compared with the year before. Prior years come from
         # the saved state, backed by the seed built from CMS's archives.

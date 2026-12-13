@@ -160,6 +160,7 @@ VBP_TITLE = r"^FY (\d{4}) SNF VBP Facility-Level Dataset$"
 DATA_JSON = "https://data.cms.gov/data.json"
 PBJ_TITLE = "Payroll Based Journal Daily Nurse Staffing"
 CHOW_TITLE = r"^Skilled Nursing Facility Change of Ownership : (\d{4}-\d{2}-\d{2})$"
+ENROLL_TITLE = r"^Skilled Nursing Facility Enrollments : (\d{4}-\d{2}-\d{2})$"
 
 # Footnote codes, verbatim from the CMS Nursing Home Data Dictionary (Table 15,
 # October 2026 edition). Unknown codes are shown as "Footnote <code>".

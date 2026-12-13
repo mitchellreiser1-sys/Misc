@@ -163,6 +163,9 @@ for fn in sorted(os.listdir(ARCH)):
     if os.environ.get("CHOW_FILE") and os.environ.get("CHOW_SKIP") != fn[:10]:
         shutil.copy(os.environ["CHOW_FILE"], os.path.join(raw, "SNF_CHOW_test.csv"))
         supp["chow"] = {"version": "2026-09-01", "title": "", "url": "", "file": "SNF_CHOW_test.csv", "modified": date}
+    if os.environ.get("ENROLL_FILE") and "chow" in supp and os.environ.get("ENROLL_SKIP") != fn[:10]:
+        shutil.copy(os.environ["ENROLL_FILE"], os.path.join(raw, "SNF_Enrollments_test.csv"))
+        supp["enroll"] = {"version": os.environ.get("ENROLL_VERSION", "2026-11-01"), "title": "", "url": "", "file": "SNF_Enrollments_test.csv", "modified": date}
     json.dump(supp, open(os.path.join(work, "supp.json"), "w"))
     cmd = [sys.executable, "-m", "pipeline.run", "--offline", "--work", work, "--out", out, "--state-out", state + ".new"]
     if os.path.exists(state): cmd += ["--state-in", state]
@@ -204,6 +207,29 @@ for fn in sorted(os.listdir(ARCH)):
                        site_matches_independent_count=not diffs, differences_site_vs_independent=diffs)
             note += " | site vs raw recount: " + ("MATCH" if not diffs else "DIFFERENT " + json.dumps(diffs))
         before = (date, facts)
+        # Change of ownership: every row of CMS's file must be accounted for exactly once
+        tx_path = os.path.join(out, "data", "transactions.json")
+        if "chow" in supp and os.path.exists(tx_path):
+            tx = json.load(open(tx_path)); recon = json.load(open(os.path.join(out, "data", "lookups.json"))).get("chow_recon") or {}
+            with open(os.path.join(raw, supp["chow"]["file"]), encoding="cp1252", errors="replace", newline="") as f:
+                crows = list(csv.DictReader(f))
+            def iso(d):
+                m = re.match(r"\s*(\d{1,2})/(\d{1,2})/(\d{4})", d or "")
+                return "%s-%02d-%02d" % (m.group(3), int(m.group(1)), int(m.group(2))) if m else None
+            usable = [r for r in crows if iso(r.get("EFFECTIVE DATE")) and (r.get("CCN - BUYER") or "").strip()]
+            shown_expected = sum(1 for r in usable if iso(r["EFFECTIVE DATE"]) <= date)
+            ccns = set(facts["prov"])
+            exact_expected = sum(1 for r in usable if r["CCN - BUYER"].strip().zfill(6) in ccns)
+            keys = [(json.dumps(t[:5])) for t in tx["rows"]] + [json.dumps(t[:5]) for t in tx["former"]]
+            tied = (recon.get("exact", 0) + recon.get("supported", 0) + recon.get("possible", 0) + recon.get("unmatched", 0) + (recon.get("not_usable") or 0)) == len(crows)
+            own = {"rows_in_cms_file": len(crows), "site_reconciliation": recon, "reconciliation_ties_to_file": tied,
+                   "transactions_shown": len(tx["rows"]) + len(tx["former"]), "transactions_expected_from_raw_file": shown_expected,
+                   "exact_matches_expected_from_raw_file": exact_expected, "exact_matches_match": recon.get("exact") == exact_expected,
+                   "supported_shown": sum(1 for t in tx["rows"] if t[6]), "possible_shown": sum(1 for t in tx["former"] if t[7]),
+                   "enrollments_file": "supplied" if "enroll" in supp else "withheld for this release"}
+            own["ok"] = tied and own["transactions_shown"] == shown_expected and own["exact_matches_match"]
+            rec["ownership_matching"] = own
+            note += " | ownership: exact %s, supported %s, possible %s, unmatched %s, %s" % (recon.get("exact"), recon.get("supported"), recon.get("possible"), recon.get("unmatched"), "TIES" if own["ok"] else "DOES NOT TIE")
     records.append(rec)
     json.dump({"releases": records}, open(RESULTS, "w"), indent=1)
     dup = " (same processing date as an earlier archive)" if date in seen_dates else ""

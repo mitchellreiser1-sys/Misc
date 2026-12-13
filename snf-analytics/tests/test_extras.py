@@ -157,8 +157,8 @@ class Extras(unittest.TestCase):
     def test_transactions_register_keeps_former_facilities(self):
         official = {"000001": [["2026-12-01", "F", "X", "Change of ownership", "", ""], ["2025-11-01", "B", "S", "Change of ownership", "", ""]], "000007": [["2020-01-01", "B2", "S2", "Change of ownership", "OLD HOME", ""]]}
         out = extras.transactions_for_site(official, {"000001": 4}, "2026-11-01", {"000007": ["OLD HOME NURSING", "Y", "OH", "Z", 1.0, 2.0]})
-        self.assertEqual(out["rows"], [[4, "2025-11-01", "B", "S", "Change of ownership"]])           # a future-dated transaction is not shown yet
-        self.assertEqual(out["former"], [["000007", "2020-01-01", "B2", "S2", "Change of ownership", "OLD HOME NURSING", "OH"]])
+        self.assertEqual(out["rows"], [[4, "2025-11-01", "B", "S", "Change of ownership", "", ""]])           # a future-dated transaction is not shown yet
+        self.assertEqual(out["former"], [["000007", "2020-01-01", "B2", "S2", "Change of ownership", "OLD HOME NURSING", "OH", "", ""]])
         self.assertEqual(extras.transactions_for_site(official, {}, "2026-11-01")["former"][-1][5], "OLD HOME")   # no place on file: the name CMS gave the buyer
 
     def test_quarterly_history(self):
@@ -523,6 +523,138 @@ class AuditRegression(unittest.TestCase):
         self.assertEqual(notify.describe("overall", 3, 1), "Overall rating: 3 stars to 1 star")
         self.assertIn("revised", notify.describe("denial_rev", 63, 62))
         self.assertIn("New payment denial", notify.describe("denials", 1, 1))
+
+
+class OwnershipMatching(unittest.TestCase):
+    """CMS files some change of ownership transactions under a longer enrollment identifier.
+    Records are the ones in CMS's September 2026 change of ownership file, November 2026 Provider
+    Information, Ownership and Enrollments files."""
+
+    PROV = [  # CCN, legal name, address, city, state, ZIP
+        ("475020", "BERLIN OPERATIONS LLC", "98 HOSPITALITY DRIVE", "BARRE", "VT", "05641"),
+        ("475014", "300 PEARL STREET OPCO LLC", "300 PEARL STREET", "BURLINGTON", "VT", "05401"),
+        ("475025", "105 CHESTER ROAD OPCO LLC", "105 CHESTER ROAD", "SPRINGFIELD", "VT", "05156"),
+        ("475019", "1248 HOSPITAL DRIVE OPCO LLC", "1248 HOSPITAL DRIVE", "SAINT JOHNSBURY", "VT", "05819"),
+        ("395166", "AVENTURA AT PEMBROOKE LLC", "1130 WEST CHESTER PIKE", "WEST CHESTER", "PA", "19380"),
+        ("245244", "PREMIER HEALTHCARE MANAGEMENT OF LONG PRAIRIE LLC", "20 9TH STREET SE", "LONG PRAIRIE", "MN", "56347"),
+        ("505463", "EVERETT POST ACUTE, LLC", "2520 MADISON", "EVERETT", "WA", "98203"),
+        ("025025", "CENTENNIAL SNF HEALTHCARE LLC", "9100 CENTENNIAL DRIVE", "ANCHORAGE", "AK", "99504"),
+        ("015009", "BURNS NURSING HOME, INC.", "701 MONROE STREET NW", "RUSSELLVILLE", "AL", "35653"),
+        ("475030", "BERLIN OPERATIONS LLC", "1 OTHER ROAD", "MONTPELIER", "VT", "05602"),   # same legal name, another facility
+    ]
+    CHOW = [  # identifier in CMS's file, effective date, buyer, seller, enrollment ID
+        ("475020B", "12/18/2024", "BERLIN OPERATIONS LLC", "98 HOSPITALITY DRIVE OPERATIONS LLC", "E1"),
+        ("475014B", "12/18/2024", "300 PEARL STREET OPCO LLC", "300 PEARL STREET OPERATIONS LLC", "E2"),
+        ("475025B", "12/18/2024", "105 CHESTER ROAD OPCO LLC", "105 CHESTER ROAD OPERATIONS LLC", "E3"),
+        ("475019B", "12/18/2024", "1248 HOSPITAL DRIVE OPCO LLC", "1248 HOSPITAL DRIVE OPERATIONS LLC", "E4"),
+        ("395166B", "12/01/2018", "AVENTURA AT PEMBROOKE LLC", "SELLER A", "E5"),
+        ("245244A", "11/16/2022", "PREMIER HEALTHCARE MANAGEMENT OF LONG PRAIRIE LLC", "SELLER B", "E-OLD"),
+        ("505463A", "05/01/2024", "EVERETT POST ACUTE, LLC", "SUNRISE VIEW CONVALESCENT CENTER LLC", "E7"),
+        ("025025A", "08/01/2024", "CENTENNIAL SNF HEALTHCARE LLC", "CARE CENTER (ANCHORAGE) INC.", "E8"),
+        ("015009", "03/01/2020", "BURNS NURSING HOME, INC.", "SELLER C", "E9"),
+        ("155857", "04/01/2025", "REHAB MANAGEMENT GROUP LLC", "PULASKI MEMORIAL HOSPITAL", "E10"),
+    ]
+    ENROLL = [  # enrollment ID, identifier as enrolled, address, city, state, ZIP
+        ("E1", "475020B", "98 HOSPITALITY DR", "BARRE", "VT", "056415360"),
+        ("E2", "475014B", "300 PEARL ST", "BURLINGTON", "VT", "054018531"),
+        ("E3", "475025B", "105 CHESTER RD", "SPRINGFIELD", "VT", "051562106"),
+        ("E4", "475019B", "1248 HOSPITAL DR", "ST JOHNSBURY", "VT", "058199248"),
+        ("E5", "395166B", "1130 W CHESTER PIKE", "WEST CHESTER", "PA", "193825005"),
+        ("E6", "245244A", "20 9TH ST SE", "LONG PRAIRIE", "MN", "563471404"),
+        ("E7", "505463A", "2520 MADISON ST", "EVERETT", "WA", "982034868"),
+        ("E8", "025025A", "9100 CENTENNIAL CIR", "ANCHORAGE", "AK", "995041480"),
+    ]
+    DATES = {"475020": "12/18/2024", "475014": "12/18/2024", "475025": "12/18/2024", "475019": "12/18/2024", "395166": "12/01/2018",
+             "245244": "11/16/2022", "505463": "05/01/2024", "025025": "08/01/2024", "475030": "12/18/2024"}
+
+    def setUp(self):
+        self.providers = [{CCN: c, "Legal Business Name": n, "Provider Address": a, "City/Town": ci, "State": st, "ZIP Code": z}
+                          for c, n, a, ci, st, z in self.PROV]
+        self.ownership = [{CCN: c, "Association Date": "since " + d} for c, d in self.DATES.items()]
+        self.official = extras.read_chow([{"CCN - BUYER": c, "EFFECTIVE DATE": d, "ORGANIZATION NAME - BUYER": b, "ORGANIZATION NAME - SELLER": s,
+                                           "CHOW TYPE TEXT": "CHANGE OF OWNERSHIP", "ENROLLMENT ID - BUYER": e, "ENROLLMENT STATE - BUYER": "IN" if c == "155857" else ""}
+                                          for c, d, b, s, e in self.CHOW])
+        self.enroll = extras.read_enrollments([{"ENROLLMENT ID": e, "CCN": c, "ADDRESS LINE 1": a, "CITY": ci, "STATE": st, "ZIP CODE": z}
+                                               for e, c, a, ci, st, z in self.ENROLL])
+
+    def link(self, enroll="given", saved=None, providers=None):
+        return extras.link_chow(self.official, providers or self.providers, self.ownership, self.enroll if enroll == "given" else enroll, saved, "2026-11-01")
+
+    def test_vermont_transactions_join_their_facilities_once(self):
+        out, links, counts = self.link()
+        for ccn, filed in (("475020", "475020B"), ("475014", "475014B"), ("475025", "475025B"), ("475019", "475019B")):
+            self.assertEqual(len(out[ccn]), 1)
+            self.assertEqual(out[ccn][0][0], "2024-12-18")
+            self.assertEqual(out[ccn][0][8], filed)                       # the identifier in CMS's file is kept
+            self.assertEqual(out[ccn][0][9], "exact legal name and enrollment address and ownership date")
+            self.assertNotIn(filed, out)                                  # moved, not copied
+        self.assertEqual(out["475020"][0][1:3], ["BERLIN OPERATIONS LLC", "98 HOSPITALITY DRIVE OPERATIONS LLC"])
+        # every transaction is still there exactly once, and the tiers add up to the file
+        self.assertEqual(sum(len(v) for v in out.values()), len(self.CHOW))
+        self.assertEqual(counts["exact"] + counts["supported"] + counts["possible"] + counts["unmatched"], len(self.CHOW))
+        self.assertEqual((counts["exact"], counts["supported"], counts["possible"], counts["unmatched"]), (1, 8, 0, 1))
+        # the other facility with the same legal name and the same ownership date gets nothing
+        self.assertNotIn("475030", out)
+
+    def test_address_exceptions_need_the_ownership_date_and_say_what_differs(self):
+        out, _, _ = self.link()
+        self.assertIn("the ZIP code on the enrollment differs", out["395166"][0][9])       # 19382 on the enrollment, 19380 at CMS
+        self.assertIn("the street type on the enrollment differs", out["505463"][0][9])    # MADISON ST against MADISON
+        self.assertIn("the street type on the enrollment differs", out["025025"][0][9])    # CENTENNIAL CIR against CENTENNIAL DRIVE
+        # Long Prairie: the 2022 enrollment has left the file; the current enrollment under 245244A has the address
+        self.assertEqual(out["245244"][0][9], "exact legal name and enrollment address and ownership date")
+        # without the matching ownership date, a partial address is not enough
+        own = [r for r in self.ownership if r[CCN] != "395166"]
+        out2, _, c2 = extras.link_chow(self.official, self.providers, own, self.enroll, None, "2026-11-01")
+        self.assertNotIn("395166", out2)
+        self.assertEqual(out2["395166B"][0][8], "395166")                 # kept as a possible match with its candidate
+        self.assertEqual(c2["possible"], 1)
+
+    def test_legal_name_and_date_alone_is_only_a_possible_match(self):
+        out, links, counts = self.link(enroll=None)
+        self.assertEqual((counts["supported"], counts["possible"], counts["unmatched"]), (0, 8, 1))
+        self.assertNotIn("475020", out)
+        self.assertEqual(out["475020B"][0][8:], ["475020", "", "exact legal name, ownership date, no enrollment address on hand"])
+        self.assertEqual(links, {})
+
+    def test_supported_matches_are_kept_when_the_enrollments_file_is_missing(self):
+        _, links, _ = self.link()
+        out, kept, counts = self.link(enroll=None, saved=links)
+        self.assertEqual((counts["supported"], counts["kept_from_cache"], counts["possible"]), (8, 8, 0))
+        self.assertIn("as validated in the release of 2026-11-01", out["475020"][0][9])
+        self.assertEqual(kept, links)
+        # but not when something now contradicts the saved match: the enrollment shows a different address
+        moved = extras.read_enrollments([{"ENROLLMENT ID": "E1", "CCN": "475020B", "ADDRESS LINE 1": "5 ELSEWHERE AVE", "CITY": "BARRE", "STATE": "VT", "ZIP CODE": "05641"}])
+        out, kept, counts = self.link(enroll=moved, saved=links)
+        self.assertNotIn("475020", out)
+        self.assertNotIn("475020B|2024-12-18", kept)
+        self.assertIn("enrollment address differs", out["475020B"][0][10])
+        # or the facility's CCN is no longer in CMS's list: then it is simply unmatched
+        gone = [p for p in self.providers if p[CCN] != "475014"]
+        out, _, counts = self.link(enroll=None, saved=links, providers=gone)
+        self.assertEqual(len(out["475014B"][0]), 8)
+
+    def test_a_suffix_is_never_simply_removed(self):
+        # Right identifier pattern and a current base CCN, but another company at another address
+        self.official["475030C"] = [["2023-01-01", "SOMEONE ELSE LLC", "SELLER", "Change of ownership", "", "", "E99", "VT"]]
+        self.enroll["by_id"]["E99"] = ["475030C", "77 DIFFERENT ST", "RUTLAND", "VT", "05701"]
+        out, _, _ = self.link()
+        self.assertNotIn("475030", out)
+        # A six-character identifier that is not in the release stays as it is, with the buyer's enrollment state
+        self.assertEqual(out["155857"][0][7], "IN")
+        t = extras.transactions_for_site(out, {p[CCN]: i for i, p in enumerate(self.providers)}, "2026-11-01")
+        self.assertEqual(len(t["rows"]) + len(t["former"]), len(self.CHOW) + 1)
+        self.assertEqual([r for r in t["former"] if r[0] == "155857"][0][6], "IN")
+        self.assertEqual([r for r in t["former"] if r[0] == "475030C"][0][7], "475030")   # shown as a possible match
+        self.assertEqual([r[5] for r in t["rows"] if r[0] == 0], ["475020B"])
+
+    def test_address_comparison(self):
+        A = extras.address_parts
+        self.assertEqual(extras.compare_addresses(A("850 PAPER MILL RD", "GLENSIDE", "PA", "190387833"), A("850 PAPERMILL ROAD", "GLENSIDE", "PA", "19038")), ("full", []))
+        self.assertEqual(extras.compare_addresses(A("98 Hospitality Dr.", "Barre", "VT", "05641"), A("98 HOSPITALITY DRIVE", "BARRE", "VT", "05641-5360")), ("full", []))
+        self.assertEqual(extras.compare_addresses(A("98 HOSPITALITY DR", "BARRE", "VT", "05641"), A("99 HOSPITALITY DR", "BARRE", "VT", "05641"))[0], "different")
+        self.assertEqual(extras.compare_addresses(A("98 HOSPITALITY DR", "BARRE", "VT", "05641"), A("98 MAIN ST", "BARRE", "VT", "05641"))[0], "different")
+        self.assertEqual(extras.compare_addresses(A("PO BOX 12", "BARRE", "VT", "05641"), A("98 MAIN ST", "BARRE", "VT", "05641"))[0], None)
 
 
 if __name__ == "__main__":

@@ -405,8 +405,10 @@ CHOW_REQUIRED = ["CCN - BUYER", "ORGANIZATION NAME - BUYER", "ORGANIZATION NAME 
 
 def read_chow(rows):
     """CMS Skilled Nursing Facility Change of Ownership file as
-    {ccn: [[effective date, buyer, seller, type, buyer doing-business-as, seller doing-business-as], ...]}
-    newest first. The CCN is the buyer's, which is the facility's current CCN."""
+    {ccn: [[effective date, buyer, seller, type, buyer doing-business-as, seller doing-business-as,
+            buyer enrollment ID, buyer enrollment state], ...]}
+    newest first. The key is the buyer's CCN exactly as CMS's file gives it. For most rows that is
+    the facility's CCN; some rows carry a longer enrollment identifier (see link_chow)."""
     out = defaultdict(list)
     for r in rows:
         m = re.match(r"\s*(\d{1,2})/(\d{1,2})/(\d{4})\s*$", r.get("EFFECTIVE DATE") or "")
@@ -415,10 +417,153 @@ def read_chow(rows):
             continue
         date = "%s-%02d-%02d" % (m.group(3), int(m.group(1)), int(m.group(2)))
         out[ccn.zfill(6)].append([date, r["ORGANIZATION NAME - BUYER"].strip(), r["ORGANIZATION NAME - SELLER"].strip(), r["CHOW TYPE TEXT"].strip().capitalize(),
-                                  (r.get("DOING BUSINESS AS NAME - BUYER") or "").strip(), (r.get("DOING BUSINESS AS NAME - SELLER") or "").strip()])
+                                  (r.get("DOING BUSINESS AS NAME - BUYER") or "").strip(), (r.get("DOING BUSINESS AS NAME - SELLER") or "").strip(),
+                                  (r.get("ENROLLMENT ID - BUYER") or "").strip(), (r.get("ENROLLMENT STATE - BUYER") or "").strip()])
     for v in out.values():
         v.sort(reverse=True)
     return dict(out)
+
+
+def _name_key(s):
+    return re.sub(r"[^A-Z0-9]", "", (s or "").upper().replace("&", "AND"))
+
+
+_STREET_WORDS = {"STREET": "ST", "AVENUE": "AVE", "ROAD": "RD", "DRIVE": "DR", "BOULEVARD": "BLVD", "LANE": "LN", "COURT": "CT", "PLACE": "PL",
+                 "HIGHWAY": "HWY", "PARKWAY": "PKWY", "CIRCLE": "CIR", "TERRACE": "TER", "TRAIL": "TRL", "SQUARE": "SQ", "TURNPIKE": "TPKE",
+                 "NORTH": "N", "SOUTH": "S", "EAST": "E", "WEST": "W", "NORTHEAST": "NE", "NORTHWEST": "NW", "SOUTHEAST": "SE", "SOUTHWEST": "SW",
+                 "FIRST": "1ST", "SECOND": "2ND", "THIRD": "3RD", "FOURTH": "4TH", "FIFTH": "5TH", "SAINT": "ST", "MOUNT": "MT", "FORT": "FT",
+                 "ROUTE": "RT", "RTE": "RT", "POST": "PO"}
+
+
+def address_parts(address, city, state, zip_code):
+    """An address reduced to what can be compared: house number, street with common words
+    abbreviated the same way, city, state, five-digit ZIP."""
+    words = re.sub(r"[^A-Z0-9 ]", " ", (address or "").upper()).split()
+    number = words[0] if words and words[0][0].isdigit() else ""
+    street = " ".join(_STREET_WORDS.get(w, w) for w in (words[1:] if number else words))
+    return {"number": number, "street": street, "city": "".join(_STREET_WORDS.get(w, w) for w in re.sub(r"[^A-Z ]", " ", (city or "").upper()).split()),
+            "state": (state or "").strip().upper(), "zip": re.sub(r"\D", "", zip_code or "")[:5]}
+
+
+_STREET_TYPES = {"ST", "AVE", "RD", "DR", "BLVD", "LN", "CT", "PL", "HWY", "PKWY", "CIR", "TER", "TRL", "SQ", "TPKE", "WAY", "PIKE"}
+
+
+def compare_addresses(a, b):
+    """How two addresses from address_parts compare.
+    ("full", [])        house number, street, city, state and ZIP all agree
+    ("minor", [what])   house number, street name and state agree; what differs is listed and is only
+                        the street type (ST against DR, or left off), the city, or the ZIP code
+    ("different", [])   the house number, street name or state differs
+    (None, [])          either address has no house number or street to compare"""
+    if not a or not b or not a["number"] or not b["number"] or not a["street"] or not b["street"]:
+        return None, []
+    def core(x):
+        words = x["street"].split()
+        while len(words) > 1 and words[-1] in _STREET_TYPES:
+            words = words[:-1]
+        return "".join(words)
+    if a["number"] != b["number"] or a["state"] != b["state"] or core(a) != core(b):
+        return "different", []
+    differs = [label for label, same in (("street type", a["street"].replace(" ", "") == b["street"].replace(" ", "")),
+                                         ("city", a["city"] == b["city"]), ("ZIP code", a["zip"] == b["zip"])) if not same]
+    return ("minor", differs) if differs else ("full", [])
+
+
+ENROLL_REQUIRED = ["ENROLLMENT ID", "CCN", "ADDRESS LINE 1", "CITY", "STATE", "ZIP CODE"]
+SUFFIX = re.compile(r"^(.{6})([A-Z]|\d{3})$")      # a six-character CCN followed by one letter or three digits
+
+
+def read_enrollments(rows):
+    """The part of CMS's Skilled Nursing Facility Enrollments file needed to check a change of ownership
+    against an address: {"by_id": {enrollment ID: record}, "by_ccn": {identifier as enrolled: record}},
+    record = [identifier as enrolled, address, city, state, zip]. Only enrollments whose identifier is
+    longer than a six-character CCN are kept, which is a few hundred rows."""
+    out = {"by_id": {}, "by_ccn": {}}
+    for r in rows:
+        ccn = (r.get("CCN") or "").strip()
+        if len(ccn) <= 6:
+            continue
+        rec = [ccn, (r.get("ADDRESS LINE 1") or "").strip(), (r.get("CITY") or "").strip(), (r.get("STATE") or "").strip(), (r.get("ZIP CODE") or "").strip()]
+        if (r.get("ENROLLMENT ID") or "").strip():
+            out["by_id"][r["ENROLLMENT ID"].strip()] = rec
+        out["by_ccn"][ccn] = rec
+    return out
+
+
+def link_chow(official, providers, ownership_rows, enrollments=None, saved=None, release_date=None):
+    """Attach transactions that CMS's file lists under a longer enrollment identifier to the facility
+    they belong to, where CMS's own records support it.
+
+    CMS's change of ownership file comes from its enrollment system. For about 1% of rows the buyer
+    CCN is a six-character CCN followed by a letter (475020B) or by three digits (335528001). CMS's
+    data dictionary does not explain the suffix and CMS publishes no crosswalk, so a suffix is never
+    simply removed. Each such transaction is placed in one tier:
+
+      supported  the first six characters are a CCN in the current release, the buyer's legal name is
+                 exactly the facility's Legal Business Name, and the address on the buyer's enrollment
+                 (CMS Enrollments file) is the facility's address: house number, street, city, state
+                 and ZIP. Also supported: the same, where only the street type, city or ZIP differs, if the
+                 facility's ownership file also has an association dated the transaction's effective date.
+      possible   the first six characters are a current CCN but the evidence above is incomplete, for
+                 example legal name and ownership date with no enrollment address. Legal name and date
+                 alone produced false matches in testing, so these are not added to a facility's history.
+      unmatched  everything else.
+
+    `saved` is the links supported in an earlier release ({"identifier|date": {...}}). A saved link is
+    kept when this release cannot re-check it (the Enrollments file is unavailable, or the enrollment
+    has left it), unless something now contradicts it: the base CCN is no longer listed, or an
+    enrollment address on hand is a different address.
+
+    Returns (official with supported transactions moved under the facility's CCN, links to save, counts).
+    A moved transaction gets two more fields: the identifier in CMS's file, and the evidence."""
+    counts = {"exact": 0, "supported": 0, "possible": 0, "unmatched": 0, "kept_from_cache": 0}
+    if not official:
+        return official, dict(saved or {}), counts
+    prov = {p[CCN]: p for p in providers}
+    assoc = defaultdict(set)
+    for r in ownership_rows or []:
+        d = _iso_date(r.get("Association Date", ""))
+        if d:
+            assoc[r[CCN]].add(d)
+    by_id, by_ccn = (enrollments or {}).get("by_id", {}), (enrollments or {}).get("by_ccn", {})
+    out, links = {}, {}
+    for key, deals in official.items():
+        m = SUFFIX.match(key)
+        base = m.group(1) if m else None
+        if key in prov or not m or base not in prov:
+            out.setdefault(key, []).extend([t[:8] for t in deals])
+            counts["exact" if key in prov else "unmatched"] += len(deals)
+            continue
+        p = prov[base]
+        here = address_parts(p.get("Provider Address"), p.get("City/Town"), p.get("State"), p.get("ZIP Code"))
+        for t in deals:
+            legal = bool(_name_key(t[1])) and _name_key(t[1]) == _name_key(p.get("Legal Business Name"))
+            dated = t[0] in assoc[base]
+            e = by_id.get(t[6] if len(t) > 6 else "") or by_ccn.get(key)
+            addr, differs = compare_addresses(address_parts(e[1], e[2], e[3], e[4]), here) if e else (None, [])
+            tag = key + "|" + t[0]
+            basis = ""
+            if legal and addr == "full":
+                basis = "exact legal name and enrollment address" + (" and ownership date" if dated else "")
+            elif legal and addr == "minor" and dated:
+                basis = "exact legal name, ownership date, and enrollment address (same house number and street; the " + " and ".join(differs) + " on the enrollment differs)"
+            if basis:
+                links[tag] = {"ccn": base, "basis": basis, "validated": release_date}
+            elif tag in (saved or {}) and saved[tag].get("ccn") == base and addr != "different":
+                links[tag] = saved[tag]
+                basis = saved[tag]["basis"] + ", as validated in the release of " + str(saved[tag].get("validated"))
+                counts["kept_from_cache"] += 1
+            if basis:
+                out.setdefault(base, []).append(t[:8] + [key, basis])
+                counts["supported"] += 1
+            else:
+                why = [w for w, ok in (("exact legal name", legal), ("ownership date", dated)) if ok]
+                why.append("no enrollment address on hand" if addr is None else "enrollment address differs" if addr == "different" else "enrollment address agrees in part")
+                out.setdefault(key, []).append(t[:8] + [base, "", ", ".join(why)])
+                counts["possible"] += 1
+    for v in out.values():
+        v.sort(key=lambda t: t[0], reverse=True)
+    return out, links, counts
 
 
 MAX_QUARTERS = 28
@@ -610,19 +755,24 @@ def citation_details(before, now):
 
 def transactions_for_site(official, position, release_date, places=None):
     """Every CMS change of ownership transaction, newest first.
-    {"rows": [[index position, effective date, buyer, seller, type], ...]        facilities on the site
-     "former": [[ccn, effective date, buyer, seller, type, name, state], ...]}   facilities no longer in CMS's list
-    Nothing is dropped: a transaction at a facility that has closed or changed its CCN is kept under "former"."""
+    {"rows": [[index position, effective date, buyer, seller, type, identifier in CMS's file when it is
+               not the facility's CCN, evidence for the link], ...]              matched to a facility on the site
+     "former": [[identifier, effective date, buyer, seller, type, name, state, candidate CCN, evidence], ...]}
+    "former" holds transactions not matched to a CCN in the current release. Nothing is dropped. The
+    candidate CCN is set for a possible match (see link_chow); the state is the buyer's enrollment
+    state when the identifier was never in CMS's facility list."""
     rows, former = [], []
     for ccn, deals in (official or {}).items():
         for t in deals:
             if t[0] > release_date:
                 continue
             if ccn in position:
-                rows.append([position[ccn], t[0], t[1], t[2], t[3]])
+                rows.append([position[ccn], t[0], t[1], t[2], t[3], t[8] if len(t) > 9 and t[9] else "", t[9] if len(t) > 9 else ""])
             else:
                 place = (places or {}).get(ccn) or []
-                former.append([ccn, t[0], t[1], t[2], t[3], (place[0] if place else "") or (t[4] if len(t) > 4 else "") or t[1], place[2] if len(place) > 2 else ""])
+                former.append([ccn, t[0], t[1], t[2], t[3], (place[0] if place else "") or (t[4] if len(t) > 4 else "") or t[1],
+                               (place[2] if len(place) > 2 else "") or (t[7] if len(t) > 7 else ""),
+                               t[8] if len(t) > 10 else "", t[10] if len(t) > 10 else ""])
     rows.sort(key=lambda x: (x[1], x[0]), reverse=True)
     former.sort(key=lambda x: (x[1], x[0]), reverse=True)
     return {"rows": rows, "former": former}
