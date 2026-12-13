@@ -627,7 +627,7 @@ class OwnershipMatching(unittest.TestCase):
         moved = extras.read_enrollments([{"ENROLLMENT ID": "E1", "CCN": "475020B", "ADDRESS LINE 1": "5 ELSEWHERE AVE", "CITY": "BARRE", "STATE": "VT", "ZIP CODE": "05641"}])
         out, kept, counts = self.link(enroll=moved, saved=links)
         self.assertNotIn("475020", out)
-        self.assertNotIn("475020B|2024-12-18", kept)
+        self.assertEqual(kept["475020B|2024-12-18"]["contradicted"], "2026-11-01")
         self.assertIn("enrollment address differs", out["475020B"][0][10])
         # or the facility's CCN is no longer in CMS's list: then it is simply unmatched
         gone = [p for p in self.providers if p[CCN] != "475014"]
@@ -654,6 +654,58 @@ class OwnershipMatching(unittest.TestCase):
         self.assertEqual(tier("12 MAIN RD", "BETA", "22222")[0], "possible")            # street type, city and ZIP
         self.assertEqual(tier("12 MAIN RD", "ALPHA", "22222")[0], "possible")           # street type and ZIP
 
+    def enrollment_for_berlin(self, address, city, zip_code):
+        rows = [{"ENROLLMENT ID": i, "CCN": c, "ADDRESS LINE 1": a, "CITY": ci, "STATE": st, "ZIP CODE": z} for i, c, a, ci, st, z in self.ENROLL if i != "E1"]
+        rows.append({"ENROLLMENT ID": "E1", "CCN": "475020B", "ADDRESS LINE 1": address, "CITY": city, "STATE": "VT", "ZIP CODE": zip_code})
+        return extras.read_enrollments(rows)
+
+    def test_a_saved_match_is_not_kept_when_two_or_more_address_parts_now_differ(self):
+        _, links, _ = self.link()
+        tag = "475020B|2024-12-18"
+        cases = {"city and ZIP": ("98 HOSPITALITY DR", "MONTPELIER", "05602"),
+                 "street type and ZIP": ("98 HOSPITALITY RD", "BARRE", "05602"),
+                 "street type and city": ("98 HOSPITALITY RD", "MONTPELIER", "05641"),
+                 "street type, city and ZIP": ("98 HOSPITALITY RD", "MONTPELIER", "05602")}
+        for name, (a, ci, z) in cases.items():
+            out, kept, counts = self.link(enroll=self.enrollment_for_berlin(a, ci, z), saved=links)
+            self.assertNotIn("475020", out, name)                                  # not in the facility's history
+            self.assertEqual(out["475020B"][0][8], "475020", name)                 # a possible match with its candidate
+            self.assertIn("enrollment address agrees except the", out["475020B"][0][10], name)
+            self.assertEqual((counts["supported"], counts["possible"], counts["kept_from_cache"]), (7, 1, 0), name)
+            self.assertEqual(kept[tag]["contradicted"], "2026-11-01", name)
+        # one difference with the legal name since changed: the saved match stands (a fresh match would need the legal name)
+        renamed = [dict(p, **{"Legal Business Name": "NEW OPERATOR OF BERLIN LLC"}) if p[CCN] == "475020" else p for p in self.providers]
+        out, kept, counts = self.link(enroll=self.enrollment_for_berlin("98 HOSPITALITY DR", "BARRE", "05602"), saved=links, providers=renamed)
+        self.assertIn("as validated in the release of 2026-11-01", out["475020"][0][9])
+        self.assertNotIn("contradicted", kept[tag])
+
+    def test_a_contradicted_saved_match_does_not_return_in_a_later_enrollment_outage(self):
+        seed = self.link()[1]                                                       # the copy kept in the repository
+        tag = "475020B|2024-12-18"
+        # Release 1: CMS's enrollment now shows another city and ZIP. The match is set aside.
+        _, state, _ = self.link(enroll=self.enrollment_for_berlin("98 HOSPITALITY DR", "MONTPELIER", "05602"), saved=seed)
+        self.assertEqual(state[tag]["contradicted"], "2026-11-01")
+        # Release 2: no enrollment address on hand. Saved matches are loaded as the pipeline does:
+        # the repository copy first, then the site's own state on top.
+        def saved_for_next(state):
+            s = dict(seed); s.update({k: v for k, v in state.items() if "buyer" in v}); return s
+        for missing in (None, extras.read_enrollments([])):                        # file unavailable, or the enrollment has left it
+            out, state2, counts = self.link(enroll=missing, saved=saved_for_next(state))
+            self.assertNotIn("475020", out)
+            self.assertEqual((counts["supported"], counts["kept_from_cache"], counts["possible"]), (7, 7, 1))   # the other seven are kept
+            self.assertIn("was set aside in the release of 2026-11-01", out["475020B"][0][10])
+            self.assertEqual(state2[tag]["contradicted"], "2026-11-01")
+        # Release 3, still no enrollment address, and the transaction is absent from CMS's file: it stays set aside
+        del self.official["475020B"]
+        _, state3, _ = self.link(enroll=None, saved=saved_for_next(state2))
+        self.assertEqual(state3[tag]["contradicted"], "2026-11-01")
+        # Release 4: the transaction is back and the Enrollments file again shows the facility's address. A fresh validation restores it.
+        self.setUp()
+        out, state4, counts = self.link(saved=saved_for_next(state3))
+        self.assertEqual(out["475020"][0][9], "exact legal name and enrollment address and ownership date")
+        self.assertNotIn("contradicted", state4[tag])
+        self.assertEqual((counts["supported"], counts["kept_from_cache"]), (8, 0))
+
     def test_a_saved_match_is_dropped_when_cms_revises_the_transaction(self):
         _, links, _ = self.link()
         saved = links["475020B|2024-12-18"]
@@ -664,7 +716,7 @@ class OwnershipMatching(unittest.TestCase):
         self.official["475020B"][0][1] = "A COMPLETELY DIFFERENT BUYER LLC"
         out, kept, counts = self.link(enroll=None, saved=links)
         self.assertNotIn("475020", out)
-        self.assertNotIn("475020B|2024-12-18", kept)
+        self.assertEqual(kept["475020B|2024-12-18"]["contradicted"], "2026-11-01")
         self.assertIn("CMS has revised the buyer since this was matched in the release of 2026-11-01", out["475020B"][0][10])
         self.assertEqual(counts["kept_from_cache"], 7)
         # the same with the Enrollments file on hand: still not supported, because the buyer is not the legal name

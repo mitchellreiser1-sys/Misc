@@ -101,7 +101,7 @@ CMS's Skilled Nursing Facility Change of Ownership file comes from its enrollmen
 - **Possible match.** The identifier starts with a current CCN but the address evidence is missing or incomplete, for example legal name and ownership date only. It is listed in the register and not added to a facility's history.
 - **Unmatched to a current CCN.** Everything else. This alone does not show a facility closed.
 
-The Enrollments file is supplementary. If it cannot be downloaded or read, the last copy that was read is used, matches supported in an earlier release are kept unless something now contradicts them (a different enrollment address, or CMS revising the transaction's buyer or buyer enrollment; each saved match is stored with the buyer, seller, enrollment ID and address it was validated for), and the Data status page shows the date of the saved copy. It cannot stop a refresh. `backtest/OWNERSHIP_MATCHING.md` lists the evidence for every transaction that is not an exact match.
+The Enrollments file is supplementary. If it cannot be downloaded or read, the last copy that was read is used, matches supported in an earlier release are kept unless something now contradicts them (a different enrollment address, two or more of street type, city and ZIP now differing, or CMS revising the transaction's buyer or buyer enrollment; a contradicted match is recorded as set aside and can only be restored by a fresh validation against the Enrollments file; each saved match is stored with the buyer, seller, enrollment ID and address it was validated for), and the Data status page shows the date of the saved copy. It cannot stop a refresh. `backtest/OWNERSHIP_MATCHING.md` lists the evidence for every transaction that is not an exact match.
 
 ## Back-test
 

@@ -513,9 +513,11 @@ def link_chow(official, providers, ownership_rows, enrollments=None, saved=None,
     the transaction it was validated for: identifier, effective date, buyer, seller, buyer enrollment
     ID and the enrollment address. A saved link is kept when this release cannot re-check it (the
     Enrollments file is unavailable, or the enrollment has left it), unless something now contradicts
-    it: the base CCN is no longer listed, an enrollment address on hand is a different address, or CMS
-    has revised the transaction's buyer or buyer enrollment. A later change to the facility's own
-    legal name does not contradict it.
+    it: the base CCN is no longer listed, an enrollment address on hand is a different address or
+    differs in two or more of street type, city and ZIP, or CMS has revised the transaction's buyer
+    or buyer enrollment. A later change to the facility's own legal name does not contradict it.
+    A contradicted link is returned marked "contradicted" and is never used again as a saved match;
+    only a fresh validation against the Enrollments file replaces it.
 
     Returns (official with supported transactions moved under the facility's CCN, links to save, counts).
     A moved transaction gets two more fields: the identifier in CMS's file, and the evidence."""
@@ -557,7 +559,10 @@ def link_chow(official, providers, ownership_rows, enrollments=None, saved=None,
                 links[tag] = {"ccn": base, "basis": basis, "validated": release_date, "identifier": key, "effective": t[0],
                               "buyer": t[1], "seller": t[2], "enrollment_id": t[6] if len(t) > 6 else "",
                               "enrollment_address": ", ".join(e[1:5]) if e else ""}
-            elif (was and was.get("ccn") == base and addr != "different"
+            elif (was and not was.get("contradicted") and was.get("ccn") == base
+                  # no enrollment address on hand (file unavailable, or the enrollment has left it), or the
+                  # address still agrees with at most one of street type, city or ZIP differing
+                  and (addr is None or addr == "full" or (addr == "minor" and len(differs) <= 1))
                   # the transaction itself must still be the one that was validated: same buyer and same
                   # buyer enrollment. If CMS has revised either, the saved match is dropped and the
                   # transaction is judged afresh. A later change to the facility's own legal name is not
@@ -576,8 +581,18 @@ def link_chow(official, providers, ownership_rows, enrollments=None, saved=None,
                            else "enrollment address agrees except the " + " and ".join(differs) if differs else "enrollment address agrees")
                 if was and "buyer" in was and (_name_key(was["buyer"]) != _name_key(t[1]) or (was.get("enrollment_id") or "") != (t[6] if len(t) > 6 else "")):
                     why.append("CMS has revised the buyer since this was matched in the release of " + str(was.get("validated")))
+                if was and "buyer" in was:
+                    # Remember that the saved match was contradicted, so it cannot come back from an older
+                    # saved copy in a later release that has no enrollment address to check. Only a fresh
+                    # validation against the Enrollments file can restore it.
+                    links[tag] = was if was.get("contradicted") else dict(was, contradicted=release_date, contradicted_because=", ".join(why))
+                    if was.get("contradicted"):
+                        why.append("a match saved in the release of %s was set aside in the release of %s" % (was.get("validated"), was.get("contradicted")))
                 out.setdefault(key, []).append(t[:8] + [base, "", ", ".join(why)])
                 counts["possible"] += 1
+    for tag, was in (saved or {}).items():      # a set-aside match stays set aside even if its transaction is absent this release
+        if was.get("contradicted") and tag not in links:
+            links[tag] = was
     for v in out.values():
         v.sort(key=lambda t: t[0], reverse=True)
     return out, links, counts
