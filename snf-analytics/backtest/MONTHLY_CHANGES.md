@@ -62,3 +62,49 @@ compared over that part (all history at November 2026: 100,073 items before, 117
 
 Layout before and after: `layout/` (screenshots, and the automated overflow audit of 45 views:
 24 with overflow before, none after).
+
+## December 2026 final correction: revisions after first publication within a period
+
+A fine or payment denial first published during the selected period and revised later in the same
+period lost its revision history: only the new penalty was shown, at its end-release amount or length.
+Example: CCN 245596 (The Shores of Worthington, MN) has a payment denial (penalty date 12/12/2024,
+starting 01/10/2025) first published at 4 days in the May 2026 release and extended to 28 days (+24 days)
+in the June 2026 release (published 06/24/2026). Last 6 months showed the extension; all available
+history showed only a new 28-day denial. The same applied to fines (for example, Fine ID 138414 at the
+same facility, first published at $216,000 in May 2026 and revised to $107,550 in June 2026).
+
+Correction: the penalty is still counted once as new, at its end-release figure and noting the first
+published figure; each later revision is also listed under Fine amount revised or Payment denial length
+revised, with the original figure, every revision, the difference and the CMS processing and publication
+dates. A denial extension is adverse and material whether the denial was first published before or
+during the period. No facility, change type or underlying penalty is counted twice; a period of one
+release is unaffected.
+
+The back-test was rerun. All 15 builds passed, the June 2025 archive remained blocked and the partial
+August 6, 2026 archive was skipped as before. The 14 builds checked item for item still match `changes.json`
+with no differences, and every other result is identical to the previous back-test. The only change is
+higher item counts for periods longer than one release, from the added revision items. At November 2026:
+
+| Period | Items before | Items after |
+|---|---|---|
+| Previous release | 4,063 | 4,063 |
+| 3 months | 50,270 | 50,386 |
+| 6 months | 64,371 | 65,034 |
+| 12 months | 82,923 | 84,618 |
+| Year to date | 81,161 | 82,612 |
+| 24 months | 103,848 | 107,143 |
+| All history | 117,065 | 122,043 |
+
+Facility counts are unchanged in every period: each added revision belongs to a facility already listed
+for the same penalty.
+
+Correction to the earlier validation note: comparing the November 2026 release with the previous one,
+1,352 facilities appear under Adverse changes, of which 1,348 have a change that is adverse net of the
+period. The other four are not intervening rating downgrades. In each one, a single fine increased
+while the facility's revised fines fell in total:
+- 365879 Cityview Healthcare and Rehabilitation: Fine ID 138907 $17,345 to $17,610; revised fines
+  $33,695 to $28,238.
+- 675127 Focused Care at Humble: Fine ID 141067 $35,550 to $39,240; revised fines $78,605 to $67,226.
+- 145654 Landmark of Lincoln Park: Fine ID 137879 $10,868 to $11,038; revised fines $63,723 to $45,394.
+- 675229 Woodland Manor Nursing and Rehabilitation: Fine ID 138333 $13,605 to $13,848; revised fines
+  $36,525 to $28,746.
