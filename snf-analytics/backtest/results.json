@@ -1,0 +1,766 @@
+{
+ "releases": [
+  {
+   "archive": "2025-06-25.zip",
+   "cms_processing_date": "2025-06-01",
+   "status": "BLOCKED",
+   "validation_failures": [
+    "[FAIL] Weighted health survey scores tie to cycle scores: 14,698 facilities checked; 14444 do not tie.",
+    "[FAIL] Portfolio rollup method ties to CMS chain averages: 0 chains do not tie: "
+   ],
+   "blank_columns_added": [
+    "provider +17",
+    "health_def +1",
+    "averages +1"
+   ],
+   "notes": ""
+  },
+  {
+   "archive": "2025-07-30.zip",
+   "cms_processing_date": "2025-07-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +4",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 261 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 261) market cards ok: 4 | CHOW page: 261 rows, 217 with CMS buyer and seller, 27 estimated | occupancy charts: 4 | transactions: 5,099 of 5,099 shown | alerts: New this release 9 facilitiesContinuing 76 facilitiesResolved this release 8 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 1875 facilitiesContinuing 7794 facilitiesResolved this release 1067 facilitiesCounts are facilities. A facility with several items is one row."
+  },
+  {
+   "archive": "2025-09-24.zip",
+   "cms_processing_date": "2025-09-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +4",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 157 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 157) market cards ok: 4 | CHOW page: 157 rows, 131 with CMS buyer and seller, 14 estimated | occupancy charts: 4 | transactions: 5,164 of 5,164 shown | alerts: New this release 0 facilitiesContinuing 77 facilitiesResolved this release 0 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 39 facilitiesContinuing 8508 facilitiesResolved this release 40 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2025-07-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 0,
+    "harm": 0,
+    "fines": 0,
+    "denials": 0,
+    "fine_rev": 0,
+    "denial_rev": 0,
+    "new_fine_events": 0,
+    "revised_fine_events": 0
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 0,
+    "harm": 0,
+    "fines": 0,
+    "new_fine_events": 0,
+    "denials": 0,
+    "fine_rev": 0,
+    "revised_fine_events": 0,
+    "denial_rev": 0,
+    "count_rule_ij": 0,
+    "count_rule_harm": 0,
+    "count_rule_fines": 0,
+    "count_rule_denials": 0,
+    "ij_missed_by_count_rule": 0,
+    "harm_missed_by_count_rule": 0,
+    "fines_missed_by_count_rule": 0,
+    "denials_missed_by_count_rule": 0,
+    "denial_revisions_count_rule_called_new": 0,
+    "rating_published_at_1_or_2_not_a_downgrade": 7,
+    "over_100_occupancy": 154,
+    "sff_moves": {
+     "SFF Candidate -> SFF": 9,
+     "SFF -> None": 5,
+     "None -> SFF Candidate": 7,
+     "SFF -> SFF Candidate": 2,
+     "None -> SFF": 1
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2025-11-20.zip",
+   "cms_processing_date": "2025-10-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +3",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 113 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 113) market cards ok: 4 | CHOW page: 113 rows, 96 with CMS buyer and seller, 17 estimated | occupancy charts: 4 | transactions: 5,218 of 5,218 shown | alerts: New this release 34 facilitiesContinuing 71 facilitiesResolved this release 9 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 4144 facilitiesContinuing 7572 facilitiesResolved this release 1213 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2025-09-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 727,
+    "harm": 966,
+    "fines": 1587,
+    "denials": 196,
+    "fine_rev": 1721,
+    "denial_rev": 0,
+    "new_fine_events": 1940,
+    "revised_fine_events": 2054
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 727,
+    "harm": 966,
+    "fines": 1587,
+    "new_fine_events": 1940,
+    "denials": 196,
+    "fine_rev": 1721,
+    "revised_fine_events": 2054,
+    "denial_rev": 0,
+    "count_rule_ij": 692,
+    "count_rule_harm": 837,
+    "count_rule_fines": 1382,
+    "count_rule_denials": 171,
+    "ij_missed_by_count_rule": 35,
+    "harm_missed_by_count_rule": 130,
+    "fines_missed_by_count_rule": 205,
+    "denials_missed_by_count_rule": 25,
+    "denial_revisions_count_rule_called_new": 0,
+    "rating_published_at_1_or_2_not_a_downgrade": 5,
+    "over_100_occupancy": 147,
+    "sff_moves": {
+     "SFF Candidate -> None": 114,
+     "None -> SFF Candidate": 126,
+     "SFF Candidate -> SFF": 1,
+     "SFF -> None": 1
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2025-12-15.zip",
+   "cms_processing_date": "2025-11-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +3",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 82 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 82) market cards ok: 4 | CHOW page: 82 rows, 72 with CMS buyer and seller, 10 estimated | occupancy charts: 4 | transactions: 5,254 of 5,254 shown | alerts: New this release 6 facilitiesContinuing 73 facilitiesResolved this release 4 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 652 facilitiesContinuing 8283 facilitiesResolved this release 199 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2025-10-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 175,
+    "harm": 199,
+    "fines": 102,
+    "denials": 33,
+    "fine_rev": 96,
+    "denial_rev": 2,
+    "new_fine_events": 112,
+    "revised_fine_events": 101
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 175,
+    "harm": 199,
+    "fines": 102,
+    "new_fine_events": 112,
+    "denials": 33,
+    "fine_rev": 96,
+    "revised_fine_events": 101,
+    "denial_rev": 2,
+    "count_rule_ij": 173,
+    "count_rule_harm": 198,
+    "count_rule_fines": 93,
+    "count_rule_denials": 33,
+    "ij_missed_by_count_rule": 2,
+    "harm_missed_by_count_rule": 1,
+    "fines_missed_by_count_rule": 9,
+    "denials_missed_by_count_rule": 0,
+    "denial_revisions_count_rule_called_new": 2,
+    "rating_published_at_1_or_2_not_a_downgrade": 1,
+    "over_100_occupancy": 147,
+    "sff_moves": {
+     "None -> SFF Candidate": 43,
+     "SFF Candidate -> None": 46
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2026-01-14.zip",
+   "cms_processing_date": "2025-12-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +3",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 55 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 55) market cards ok: 4 | CHOW page: 55 rows, 48 with CMS buyer and seller, 6 estimated | occupancy charts: 4 | transactions: 5,280 of 5,280 shown | alerts: New this release 8 facilitiesContinuing 76 facilitiesResolved this release 0 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 1551 facilitiesContinuing 8189 facilitiesResolved this release 300 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2025-11-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 223,
+    "harm": 369,
+    "fines": 406,
+    "denials": 107,
+    "fine_rev": 504,
+    "denial_rev": 6,
+    "new_fine_events": 437,
+    "revised_fine_events": 567
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 223,
+    "harm": 369,
+    "fines": 406,
+    "new_fine_events": 437,
+    "denials": 107,
+    "fine_rev": 504,
+    "revised_fine_events": 567,
+    "denial_rev": 6,
+    "count_rule_ij": 217,
+    "count_rule_harm": 349,
+    "count_rule_fines": 380,
+    "count_rule_denials": 105,
+    "ij_missed_by_count_rule": 6,
+    "harm_missed_by_count_rule": 22,
+    "fines_missed_by_count_rule": 26,
+    "denials_missed_by_count_rule": 2,
+    "denial_revisions_count_rule_called_new": 6,
+    "rating_published_at_1_or_2_not_a_downgrade": 3,
+    "over_100_occupancy": 123,
+    "sff_moves": {
+     "None -> SFF Candidate": 56,
+     "SFF Candidate -> None": 53
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2026-02-25.zip",
+   "cms_processing_date": "2026-02-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +3",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 11 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 11) market cards ok: 4 | CHOW page: 11 rows, 8 with CMS buyer and seller, 3 estimated | occupancy charts: 4 | transactions: 5,326 of 5,326 shown | alerts: New this release 22 facilitiesContinuing 70 facilitiesResolved this release 6 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 2639 facilitiesContinuing 7601 facilitiesResolved this release 856 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2025-12-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 335,
+    "harm": 701,
+    "fines": 386,
+    "denials": 115,
+    "fine_rev": 704,
+    "denial_rev": 2,
+    "new_fine_events": 423,
+    "revised_fine_events": 798
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 335,
+    "harm": 701,
+    "fines": 386,
+    "new_fine_events": 423,
+    "denials": 115,
+    "fine_rev": 704,
+    "revised_fine_events": 798,
+    "denial_rev": 2,
+    "count_rule_ij": 320,
+    "count_rule_harm": 649,
+    "count_rule_fines": 346,
+    "count_rule_denials": 108,
+    "ij_missed_by_count_rule": 15,
+    "harm_missed_by_count_rule": 59,
+    "fines_missed_by_count_rule": 40,
+    "denials_missed_by_count_rule": 7,
+    "denial_revisions_count_rule_called_new": 2,
+    "rating_published_at_1_or_2_not_a_downgrade": 11,
+    "over_100_occupancy": 132,
+    "sff_moves": {
+     "None -> SFF Candidate": 71,
+     "SFF Candidate -> None": 61,
+     "SFF -> None": 10,
+     "SFF Candidate -> SFF": 10,
+     "None -> SFF": 3,
+     "SFF -> SFF Candidate": 2
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2026-03-25.zip",
+   "cms_processing_date": "2026-03-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +3",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 5 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 5) market cards ok: 4 | CHOW page: 5 rows, 3 with CMS buyer and seller, 2 estimated | occupancy charts: 4 | transactions: 5,331 of 5,331 shown | alerts: New this release 10 facilitiesContinuing 76 facilitiesResolved this release 1 facilityCounts are facilities. A facility with several items is one row. | all: New this release 1032 facilitiesContinuing 8056 facilitiesResolved this release 279 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2026-02-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 109,
+    "harm": 195,
+    "fines": 221,
+    "denials": 66,
+    "fine_rev": 286,
+    "denial_rev": 1,
+    "new_fine_events": 236,
+    "revised_fine_events": 311
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 109,
+    "harm": 195,
+    "fines": 221,
+    "new_fine_events": 236,
+    "denials": 66,
+    "fine_rev": 286,
+    "revised_fine_events": 311,
+    "denial_rev": 1,
+    "count_rule_ij": 108,
+    "count_rule_harm": 182,
+    "count_rule_fines": 207,
+    "count_rule_denials": 65,
+    "ij_missed_by_count_rule": 1,
+    "harm_missed_by_count_rule": 15,
+    "fines_missed_by_count_rule": 14,
+    "denials_missed_by_count_rule": 1,
+    "denial_revisions_count_rule_called_new": 1,
+    "rating_published_at_1_or_2_not_a_downgrade": 7,
+    "over_100_occupancy": 131,
+    "sff_moves": {
+     "SFF Candidate -> None": 38,
+     "None -> SFF Candidate": 44,
+     "SFF Candidate -> SFF": 6,
+     "SFF -> SFF Candidate": 1,
+     "SFF -> None": 8,
+     "None -> SFF": 1
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2026-04-29.zip",
+   "cms_processing_date": "2026-04-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +3",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 2 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 2) market cards ok: 4 | CHOW page: 2 rows, 1 with CMS buyer and seller, 1 estimated | occupancy charts: 4 | transactions: 5,338 of 5,338 shown | alerts: New this release 15 facilitiesContinuing 71 facilitiesResolved this release 6 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 1805 facilitiesContinuing 7591 facilitiesResolved this release 768 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2026-03-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 140,
+    "harm": 280,
+    "fines": 374,
+    "denials": 68,
+    "fine_rev": 362,
+    "denial_rev": 5,
+    "new_fine_events": 403,
+    "revised_fine_events": 397
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 140,
+    "harm": 280,
+    "fines": 374,
+    "new_fine_events": 403,
+    "denials": 68,
+    "fine_rev": 362,
+    "revised_fine_events": 397,
+    "denial_rev": 5,
+    "count_rule_ij": 137,
+    "count_rule_harm": 262,
+    "count_rule_fines": 355,
+    "count_rule_denials": 65,
+    "ij_missed_by_count_rule": 3,
+    "harm_missed_by_count_rule": 20,
+    "fines_missed_by_count_rule": 19,
+    "denials_missed_by_count_rule": 3,
+    "denial_revisions_count_rule_called_new": 5,
+    "rating_published_at_1_or_2_not_a_downgrade": 8,
+    "over_100_occupancy": 136,
+    "sff_moves": {
+     "SFF Candidate -> None": 62,
+     "None -> SFF Candidate": 68,
+     "SFF -> None": 7,
+     "SFF Candidate -> SFF": 7,
+     "SFF -> SFF Candidate": 1
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2026-05-27.zip",
+   "cms_processing_date": "2026-05-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +3",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 0 | missing outputs: none | pages: all 19 pages opened with no script errors (chow list 0) market cards ok: 3 | CHOW page: 0 rows, 0 with CMS buyer and seller, 0 estimated | occupancy charts: 3 | transactions: 5,339 of 5,339 shown | alerts: New this release 16 facilitiesContinuing 75 facilitiesResolved this release 5 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 1500 facilitiesContinuing 7927 facilitiesResolved this release 324 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2026-04-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 183,
+    "harm": 309,
+    "fines": 402,
+    "denials": 62,
+    "fine_rev": 516,
+    "denial_rev": 3,
+    "new_fine_events": 436,
+    "revised_fine_events": 570
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 183,
+    "harm": 309,
+    "fines": 402,
+    "new_fine_events": 436,
+    "denials": 62,
+    "fine_rev": 516,
+    "revised_fine_events": 570,
+    "denial_rev": 3,
+    "count_rule_ij": 180,
+    "count_rule_harm": 291,
+    "count_rule_fines": 378,
+    "count_rule_denials": 59,
+    "ij_missed_by_count_rule": 3,
+    "harm_missed_by_count_rule": 21,
+    "fines_missed_by_count_rule": 24,
+    "denials_missed_by_count_rule": 3,
+    "denial_revisions_count_rule_called_new": 3,
+    "rating_published_at_1_or_2_not_a_downgrade": 4,
+    "over_100_occupancy": 129,
+    "sff_moves": {
+     "SFF Candidate -> None": 63,
+     "None -> SFF Candidate": 68,
+     "None -> SFF": 1,
+     "SFF -> None": 3,
+     "SFF Candidate -> SFF": 5
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2026-06-24.zip",
+   "cms_processing_date": "2026-06-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +3",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 0 | missing outputs: none | pages: all 19 pages opened with no script errors (chow list 0) market cards ok: 3 | CHOW page: 0 rows, 0 with CMS buyer and seller, 0 estimated | occupancy charts: 3 | transactions: 5,340 of 5,340 shown | alerts: New this release 9 facilitiesContinuing 75 facilitiesResolved this release 1 facilityCounts are facilities. A facility with several items is one row. | all: New this release 1290 facilitiesContinuing 7949 facilitiesResolved this release 319 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2026-05-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 139,
+    "harm": 284,
+    "fines": 355,
+    "denials": 71,
+    "fine_rev": 401,
+    "denial_rev": 5,
+    "new_fine_events": 386,
+    "revised_fine_events": 440
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 139,
+    "harm": 284,
+    "fines": 355,
+    "new_fine_events": 386,
+    "denials": 71,
+    "fine_rev": 401,
+    "revised_fine_events": 440,
+    "denial_rev": 5,
+    "count_rule_ij": 135,
+    "count_rule_harm": 275,
+    "count_rule_fines": 330,
+    "count_rule_denials": 68,
+    "ij_missed_by_count_rule": 4,
+    "harm_missed_by_count_rule": 14,
+    "fines_missed_by_count_rule": 25,
+    "denials_missed_by_count_rule": 3,
+    "denial_revisions_count_rule_called_new": 5,
+    "rating_published_at_1_or_2_not_a_downgrade": 9,
+    "over_100_occupancy": 128,
+    "sff_moves": {
+     "None -> SFF Candidate": 54,
+     "SFF Candidate -> None": 50,
+     "SFF Candidate -> SFF": 4,
+     "SFF -> SFF Candidate": 1,
+     "SFF -> None": 5
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2026-07-29.zip",
+   "cms_processing_date": "2026-07-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +3",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 50 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 50) market cards ok: 4 | CHOW page: 50 rows, 49 with CMS buyer and seller, 0 estimated | occupancy charts: 4 | transactions: 5,340 of 5,340 shown | alerts: New this release 35 facilitiesContinuing 68 facilitiesResolved this release 4 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 2119 facilitiesContinuing 7558 facilitiesResolved this release 654 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2026-06-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 157,
+    "harm": 288,
+    "fines": 415,
+    "denials": 82,
+    "fine_rev": 443,
+    "denial_rev": 4,
+    "new_fine_events": 453,
+    "revised_fine_events": 489
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 157,
+    "harm": 288,
+    "fines": 415,
+    "new_fine_events": 453,
+    "denials": 82,
+    "fine_rev": 443,
+    "revised_fine_events": 489,
+    "denial_rev": 4,
+    "count_rule_ij": 152,
+    "count_rule_harm": 266,
+    "count_rule_fines": 402,
+    "count_rule_denials": 81,
+    "ij_missed_by_count_rule": 5,
+    "harm_missed_by_count_rule": 23,
+    "fines_missed_by_count_rule": 13,
+    "denials_missed_by_count_rule": 1,
+    "denial_revisions_count_rule_called_new": 4,
+    "rating_published_at_1_or_2_not_a_downgrade": 1,
+    "over_100_occupancy": 139,
+    "sff_moves": {
+     "None -> SFF Candidate": 54,
+     "SFF Candidate -> None": 51,
+     "SFF -> None": 1,
+     "SFF Candidate -> SFF": 2,
+     "None -> SFF": 1
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2026-08-06.zip",
+   "status": "NOT REPLAYED",
+   "reason": "CMS archive is missing health_def, fire_def, qm_mds, qm_claims, ownership, penalties, survey_dates, cutpoints, intervals"
+  },
+  {
+   "archive": "2026-08-26.zip",
+   "cms_processing_date": "2026-08-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [
+    "provider +3",
+    "health_def +1"
+   ],
+   "notes": "email step rc=0 | changes file: yes | chow: 113 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 113) market cards ok: 4 | CHOW page: 113 rows, 112 with CMS buyer and seller, 0 estimated | occupancy charts: 4 | transactions: 5,340 of 5,340 shown | alerts: New this release 5 facilitiesContinuing 78 facilitiesResolved this release 5 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 1576 facilitiesContinuing 8021 facilitiesResolved this release 334 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2026-07-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 154,
+    "harm": 331,
+    "fines": 393,
+    "denials": 75,
+    "fine_rev": 537,
+    "denial_rev": 1,
+    "new_fine_events": 435,
+    "revised_fine_events": 610
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 154,
+    "harm": 331,
+    "fines": 393,
+    "new_fine_events": 435,
+    "denials": 75,
+    "fine_rev": 537,
+    "revised_fine_events": 610,
+    "denial_rev": 1,
+    "count_rule_ij": 149,
+    "count_rule_harm": 315,
+    "count_rule_fines": 359,
+    "count_rule_denials": 73,
+    "ij_missed_by_count_rule": 5,
+    "harm_missed_by_count_rule": 21,
+    "fines_missed_by_count_rule": 34,
+    "denials_missed_by_count_rule": 2,
+    "denial_revisions_count_rule_called_new": 1,
+    "rating_published_at_1_or_2_not_a_downgrade": 7,
+    "over_100_occupancy": 145,
+    "sff_moves": {
+     "SFF Candidate -> None": 55,
+     "None -> SFF Candidate": 60,
+     "SFF -> None": 7,
+     "SFF Candidate -> SFF": 3
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2026-10-08.zip",
+   "cms_processing_date": "2026-09-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [],
+   "notes": "email step rc=0 | changes file: yes | chow: 86 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 86) market cards ok: 4 | CHOW page: 86 rows, 85 with CMS buyer and seller, 0 estimated | occupancy charts: 4 | transactions: 5,340 of 5,340 shown | alerts: New this release 11 facilitiesContinuing 76 facilitiesResolved this release 2 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 1300 facilitiesContinuing 8033 facilitiesResolved this release 349 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2026-08-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 97,
+    "harm": 267,
+    "fines": 393,
+    "denials": 75,
+    "fine_rev": 446,
+    "denial_rev": 5,
+    "new_fine_events": 437,
+    "revised_fine_events": 489
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 97,
+    "harm": 267,
+    "fines": 393,
+    "new_fine_events": 437,
+    "denials": 75,
+    "fine_rev": 446,
+    "revised_fine_events": 489,
+    "denial_rev": 5,
+    "count_rule_ij": 95,
+    "count_rule_harm": 247,
+    "count_rule_fines": 372,
+    "count_rule_denials": 73,
+    "ij_missed_by_count_rule": 2,
+    "harm_missed_by_count_rule": 24,
+    "fines_missed_by_count_rule": 21,
+    "denials_missed_by_count_rule": 2,
+    "denial_revisions_count_rule_called_new": 5,
+    "rating_published_at_1_or_2_not_a_downgrade": 9,
+    "over_100_occupancy": 146,
+    "sff_moves": {
+     "None -> SFF Candidate": 60,
+     "SFF Candidate -> None": 56,
+     "SFF Candidate -> SFF": 8,
+     "SFF -> None": 3,
+     "None -> SFF": 1,
+     "SFF -> SFF Candidate": 3
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "2026-10-28.zip",
+   "cms_processing_date": "2026-10-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [],
+   "notes": "email step rc=0 | changes file: yes | chow: 60 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 60) market cards ok: 4 | CHOW page: 60 rows, 59 with CMS buyer and seller, 1 estimated | occupancy charts: 4 | transactions: 5,340 of 5,340 shown | alerts: New this release 13 facilitiesContinuing 69 facilitiesResolved this release 7 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 1714 facilitiesContinuing 7597 facilitiesResolved this release 777 facilitiesCounts are facilities. A facility with several items is one row.",
+   "compared_with": "2026-09-01",
+   "event_level": true,
+   "site_counts": {
+    "ij": 121,
+    "harm": 277,
+    "fines": 329,
+    "denials": 47,
+    "fine_rev": 484,
+    "denial_rev": 3,
+    "new_fine_events": 373,
+    "revised_fine_events": 547
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 121,
+    "harm": 277,
+    "fines": 329,
+    "new_fine_events": 373,
+    "denials": 47,
+    "fine_rev": 484,
+    "revised_fine_events": 547,
+    "denial_rev": 3,
+    "count_rule_ij": 119,
+    "count_rule_harm": 256,
+    "count_rule_fines": 308,
+    "count_rule_denials": 47,
+    "ij_missed_by_count_rule": 2,
+    "harm_missed_by_count_rule": 25,
+    "fines_missed_by_count_rule": 21,
+    "denials_missed_by_count_rule": 0,
+    "denial_revisions_count_rule_called_new": 3,
+    "rating_published_at_1_or_2_not_a_downgrade": 2,
+    "over_100_occupancy": 122,
+    "sff_moves": {
+     "None -> SFF Candidate": 57,
+     "SFF Candidate -> None": 55,
+     "SFF -> None": 2,
+     "SFF -> SFF Candidate": 1,
+     "SFF Candidate -> SFF": 3
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  },
+  {
+   "archive": "current release (CMS Provider Data Catalog, November 2026 files)",
+   "cms_processing_date": "2026-11-01",
+   "status": "OK",
+   "validation_failures": [],
+   "blank_columns_added": [],
+   "notes": "Built from the current CMS files rather than an archive zip. pages: all pages opened with no script errors (checked separately)",
+   "compared_with": "2026-10-01",
+   "event_level": {
+    "penalties": true,
+    "citations": true
+   },
+   "site_counts": {
+    "ij": 122,
+    "harm": 331,
+    "fines": 398,
+    "denials": 70,
+    "fine_rev": 393,
+    "denial_rev": 2,
+    "new_fine_events": 451,
+    "revised_fine_events": 435
+   },
+   "independent_counts_from_raw_cms_files": {
+    "ij": 122,
+    "harm": 331,
+    "fines": 398,
+    "new_fine_events": 451,
+    "denials": 70,
+    "fine_rev": 393,
+    "revised_fine_events": 435,
+    "denial_rev": 2,
+    "count_rule_ij": 116,
+    "count_rule_harm": 307,
+    "count_rule_fines": 374,
+    "count_rule_denials": 69,
+    "ij_missed_by_count_rule": 6,
+    "harm_missed_by_count_rule": 26,
+    "fines_missed_by_count_rule": 24,
+    "denials_missed_by_count_rule": 1,
+    "denial_revisions_count_rule_called_new": 2,
+    "rating_published_at_1_or_2_not_a_downgrade": 6,
+    "over_100_occupancy": 120,
+    "sff_moves": {
+     "None -> SFF Candidate": 62,
+     "SFF Candidate -> SFF": 6,
+     "SFF Candidate -> None": 55,
+     "SFF -> None": 3,
+     "SFF -> SFF Candidate": 2
+    }
+   },
+   "site_matches_independent_count": true,
+   "differences_site_vs_independent": {}
+  }
+ ]
+}
