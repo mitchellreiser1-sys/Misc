@@ -24,7 +24,32 @@
     "provider +4",
     "health_def +1"
    ],
-   "notes": "email step rc=0 | changes file: yes | chow: 261 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 261) market cards ok: 4 | CHOW page: 261 rows, 217 with CMS buyer and seller, 27 estimated | occupancy charts: 4 | transactions: 5,099 of 5,099 shown | alerts: New this release 9 facilitiesContinuing 76 facilitiesResolved this release 8 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 1875 facilitiesContinuing 7794 facilitiesResolved this release 1067 facilitiesCounts are facilities. A facility with several items is one row."
+   "notes": "email step rc=0 | changes file: yes | chow: 261 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 261) market cards ok: 4 | CHOW page: 261 rows, 226 with CMS buyer and seller, 19 estimated | occupancy charts: 4 | transactions: 5,099 of 5,099 shown | alerts: New this release 9 facilitiesContinuing 76 facilitiesResolved this release 8 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 1875 facilitiesContinuing 7794 facilitiesResolved this release 1067 facilitiesCounts are facilities. A facility with several items is one row.",
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5289,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 3,
+     "kept_from_cache": 6,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 241,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5099,
+    "transactions_expected_from_raw_file": 5099,
+    "exact_matches_expected_from_raw_file": 5289,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2025-09-24.zip",
@@ -35,7 +60,7 @@
     "provider +4",
     "health_def +1"
    ],
-   "notes": "email step rc=0 | changes file: yes | chow: 157 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 157) market cards ok: 4 | CHOW page: 157 rows, 131 with CMS buyer and seller, 14 estimated | occupancy charts: 4 | transactions: 5,164 of 5,164 shown | alerts: New this release 0 facilitiesContinuing 77 facilitiesResolved this release 0 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 39 facilitiesContinuing 8508 facilitiesResolved this release 40 facilitiesCounts are facilities. A facility with several items is one row.",
+   "notes": "email step rc=0 | changes file: yes | chow: 157 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 157) market cards ok: 4 | CHOW page: 157 rows, 137 with CMS buyer and seller, 8 estimated | occupancy charts: 4 | transactions: 5,164 of 5,164 shown | alerts: New this release 0 facilitiesContinuing 77 facilitiesResolved this release 0 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 39 facilitiesContinuing 8508 facilitiesResolved this release 40 facilitiesCounts are facilities. A facility with several items is one row.",
    "compared_with": "2025-07-01",
    "event_level": true,
    "site_counts": {
@@ -77,7 +102,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5289,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 3,
+     "kept_from_cache": 6,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 176,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5164,
+    "transactions_expected_from_raw_file": 5164,
+    "exact_matches_expected_from_raw_file": 5289,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2025-11-20.zip",
@@ -88,7 +138,7 @@
     "provider +3",
     "health_def +1"
    ],
-   "notes": "email step rc=0 | changes file: yes | chow: 113 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 113) market cards ok: 4 | CHOW page: 113 rows, 96 with CMS buyer and seller, 17 estimated | occupancy charts: 4 | transactions: 5,218 of 5,218 shown | alerts: New this release 34 facilitiesContinuing 71 facilitiesResolved this release 9 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 4144 facilitiesContinuing 7572 facilitiesResolved this release 1213 facilitiesCounts are facilities. A facility with several items is one row.",
+   "notes": "email step rc=0 | changes file: yes | chow: 113 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 113) market cards ok: 4 | CHOW page: 113 rows, 98 with CMS buyer and seller, 15 estimated | occupancy charts: 4 | transactions: 5,218 of 5,218 shown | alerts: New this release 34 facilitiesContinuing 71 facilitiesResolved this release 9 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 4144 facilitiesContinuing 7572 facilitiesResolved this release 1213 facilitiesCounts are facilities. A facility with several items is one row.",
    "compared_with": "2025-09-01",
    "event_level": true,
    "site_counts": {
@@ -129,7 +179,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5287,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 5,
+     "kept_from_cache": 5,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 122,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5218,
+    "transactions_expected_from_raw_file": 5218,
+    "exact_matches_expected_from_raw_file": 5287,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2025-12-15.zip",
@@ -140,7 +215,7 @@
     "provider +3",
     "health_def +1"
    ],
-   "notes": "email step rc=0 | changes file: yes | chow: 82 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 82) market cards ok: 4 | CHOW page: 82 rows, 72 with CMS buyer and seller, 10 estimated | occupancy charts: 4 | transactions: 5,254 of 5,254 shown | alerts: New this release 6 facilitiesContinuing 73 facilitiesResolved this release 4 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 652 facilitiesContinuing 8283 facilitiesResolved this release 199 facilitiesCounts are facilities. A facility with several items is one row.",
+   "notes": "email step rc=0 | changes file: yes | chow: 82 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 82) market cards ok: 4 | CHOW page: 82 rows, 73 with CMS buyer and seller, 9 estimated | occupancy charts: 4 | transactions: 5,254 of 5,254 shown | alerts: New this release 6 facilitiesContinuing 73 facilitiesResolved this release 4 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 652 facilitiesContinuing 8283 facilitiesResolved this release 199 facilitiesCounts are facilities. A facility with several items is one row.",
    "compared_with": "2025-10-01",
    "event_level": true,
    "site_counts": {
@@ -179,7 +254,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5287,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 5,
+     "kept_from_cache": 5,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 86,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5254,
+    "transactions_expected_from_raw_file": 5254,
+    "exact_matches_expected_from_raw_file": 5287,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2026-01-14.zip",
@@ -190,7 +290,7 @@
     "provider +3",
     "health_def +1"
    ],
-   "notes": "email step rc=0 | changes file: yes | chow: 55 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 55) market cards ok: 4 | CHOW page: 55 rows, 48 with CMS buyer and seller, 6 estimated | occupancy charts: 4 | transactions: 5,280 of 5,280 shown | alerts: New this release 8 facilitiesContinuing 76 facilitiesResolved this release 0 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 1551 facilitiesContinuing 8189 facilitiesResolved this release 300 facilitiesCounts are facilities. A facility with several items is one row.",
+   "notes": "email step rc=0 | changes file: yes | chow: 55 | missing outputs: none | pages: all 21 pages opened with no script errors (chow list 55) market cards ok: 4 | CHOW page: 55 rows, 49 with CMS buyer and seller, 5 estimated | occupancy charts: 4 | transactions: 5,280 of 5,280 shown | alerts: New this release 8 facilitiesContinuing 76 facilitiesResolved this release 0 facilitiesCounts are facilities. A facility with several items is one row. | all: New this release 1551 facilitiesContinuing 8189 facilitiesResolved this release 300 facilitiesCounts are facilities. A facility with several items is one row.",
    "compared_with": "2025-11-01",
    "event_level": true,
    "site_counts": {
@@ -229,7 +329,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5287,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 5,
+     "kept_from_cache": 5,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 60,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5280,
+    "transactions_expected_from_raw_file": 5280,
+    "exact_matches_expected_from_raw_file": 5287,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2026-02-25.zip",
@@ -283,7 +408,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5287,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 5,
+     "kept_from_cache": 3,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 14,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5326,
+    "transactions_expected_from_raw_file": 5326,
+    "exact_matches_expected_from_raw_file": 5287,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2026-03-25.zip",
@@ -337,7 +487,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5287,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 5,
+     "kept_from_cache": 0,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 9,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5331,
+    "transactions_expected_from_raw_file": 5331,
+    "exact_matches_expected_from_raw_file": 5287,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2026-04-29.zip",
@@ -390,7 +565,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5287,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 5,
+     "kept_from_cache": 0,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 2,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5338,
+    "transactions_expected_from_raw_file": 5338,
+    "exact_matches_expected_from_raw_file": 5287,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2026-05-27.zip",
@@ -443,7 +643,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5287,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 5,
+     "kept_from_cache": 0,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 1,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5339,
+    "transactions_expected_from_raw_file": 5339,
+    "exact_matches_expected_from_raw_file": 5287,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2026-06-24.zip",
@@ -496,7 +721,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5287,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 5,
+     "kept_from_cache": 0,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 0,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": true,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5340,
+    "transactions_expected_from_raw_file": 5340,
+    "exact_matches_expected_from_raw_file": 5287,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "withheld for this release",
+    "ok": true
+   }
   },
   {
    "archive": "2026-07-29.zip",
@@ -549,7 +799,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5287,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 5,
+     "kept_from_cache": 0,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 0,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5340,
+    "transactions_expected_from_raw_file": 5340,
+    "exact_matches_expected_from_raw_file": 5287,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2026-08-06.zip",
@@ -606,7 +881,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5287,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 5,
+     "kept_from_cache": 0,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 0,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5340,
+    "transactions_expected_from_raw_file": 5340,
+    "exact_matches_expected_from_raw_file": 5287,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2026-10-08.zip",
@@ -657,7 +957,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5287,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 5,
+     "kept_from_cache": 0,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 0,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5340,
+    "transactions_expected_from_raw_file": 5340,
+    "exact_matches_expected_from_raw_file": 5287,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "2026-10-28.zip",
@@ -707,7 +1032,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5286,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 6,
+     "kept_from_cache": 0,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 0,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5340,
+    "transactions_expected_from_raw_file": 5340,
+    "exact_matches_expected_from_raw_file": 5286,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   },
   {
    "archive": "current release (CMS Provider Data Catalog, November 2026 files)",
@@ -760,7 +1110,32 @@
     }
    },
    "site_matches_independent_count": true,
-   "differences_site_vs_independent": {}
+   "differences_site_vs_independent": {},
+   "ownership_matching": {
+    "rows_in_cms_file": 5340,
+    "site_reconciliation": {
+     "exact": 5285,
+     "supported": 48,
+     "possible": 0,
+     "unmatched": 7,
+     "kept_from_cache": 0,
+     "file_rows": 5340,
+     "not_usable": 0,
+     "after_release": 0,
+     "enroll_version": "2026-11-01",
+     "enroll_cached": false,
+     "enroll_available": true
+    },
+    "reconciliation_ties_to_file": true,
+    "transactions_shown": 5340,
+    "transactions_expected_from_raw_file": 5340,
+    "exact_matches_expected_from_raw_file": 5285,
+    "exact_matches_match": true,
+    "supported_shown": 48,
+    "possible_shown": 0,
+    "enrollments_file": "supplied",
+    "ok": true
+   }
   }
  ]
 }

@@ -76,8 +76,34 @@ Counts are facilities unless the heading says events. "Missed by count rule" is 
 | 10/01/2026 | None -> SFF Candidate: 57; SFF -> None: 2; SFF -> SFF Candidate: 1; SFF Candidate -> None: 55; SFF Candidate -> SFF: 3 |
 | 11/01/2026 | None -> SFF Candidate: 62; SFF -> None: 3; SFF -> SFF Candidate: 2; SFF Candidate -> None: 55; SFF Candidate -> SFF: 6 |
 
+## Change of ownership matching
+
+Every row of CMS's change of ownership file must be accounted for exactly once. The same CMS file (September 2026) and the same
+Enrollments file (November 2026) are used for every release, so the counts differ only because the facility list differs.
+In one release the Enrollments file is withheld on purpose, to test that supported matches are kept from the saved copy.
+
+| CMS release | Exact CCN | Supported | Kept from saved copy | Possible | Unmatched | Rows in CMS file | Ties to file | Enrollments file |
+|---|---|---|---|---|---|---|---|---|
+| 07/01/2025 | 5,289 | 48 | 6 | 0 | 3 | 5,340 | Yes | supplied |
+| 09/01/2025 | 5,289 | 48 | 6 | 0 | 3 | 5,340 | Yes | supplied |
+| 10/01/2025 | 5,287 | 48 | 5 | 0 | 5 | 5,340 | Yes | supplied |
+| 11/01/2025 | 5,287 | 48 | 5 | 0 | 5 | 5,340 | Yes | supplied |
+| 12/01/2025 | 5,287 | 48 | 5 | 0 | 5 | 5,340 | Yes | supplied |
+| 02/01/2026 | 5,287 | 48 | 3 | 0 | 5 | 5,340 | Yes | supplied |
+| 03/01/2026 | 5,287 | 48 | 0 | 0 | 5 | 5,340 | Yes | supplied |
+| 04/01/2026 | 5,287 | 48 | 0 | 0 | 5 | 5,340 | Yes | supplied |
+| 05/01/2026 | 5,287 | 48 | 0 | 0 | 5 | 5,340 | Yes | supplied |
+| 06/01/2026 | 5,287 | 48 | 0 | 0 | 5 | 5,340 | Yes | withheld for this release (saved copy used) |
+| 07/01/2026 | 5,287 | 48 | 0 | 0 | 5 | 5,340 | Yes | supplied |
+| 08/01/2026 | 5,287 | 48 | 0 | 0 | 5 | 5,340 | Yes | supplied |
+| 09/01/2026 | 5,287 | 48 | 0 | 0 | 5 | 5,340 | Yes | supplied |
+| 10/01/2026 | 5,286 | 48 | 0 | 0 | 6 | 5,340 | Yes | supplied |
+| 11/01/2026 | 5,285 | 48 | 0 | 0 | 7 | 5,340 | Yes | supplied |
+
 ## Notes
 
+- Ownership matching in older releases: a supported match is "kept from the saved copy" where that release's legal name differs from the buyer's
+  (for example before a later name change) while the enrollment address still agrees. The saved matches were validated on the November 2026 release.
 - CMS added the Fine ID to its penalty file in June 2026. For earlier releases, and for the June 2026 release itself, fines are matched by penalty date:
   the same date with a different amount is a revision. From July 2026 on, fines are matched by Fine ID.
 - Where two archives are more than a month apart, the comparison spans the gap, so counts are larger.

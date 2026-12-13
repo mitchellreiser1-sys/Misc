@@ -74,6 +74,8 @@ for r in R:
         out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (md_date(r["cms_processing_date"]), "{:,}".format(c.get("exact", 0)), c.get("supported"), c.get("kept_from_cache"), c.get("possible"),
                                                                  c.get("unmatched"), "{:,}".format(o["rows_in_cms_file"]), "Yes" if o["ok"] else "NO", o["enrollments_file"] + (" (saved copy used)" if c.get("enroll_cached") else "")))
 out += ["", "## Notes", "",
+        "- Ownership matching in older releases: a supported match is \"kept from the saved copy\" where that release's legal name differs from the buyer's",
+        "  (for example before a later name change) while the enrollment address still agrees. The saved matches were validated on the November 2026 release.",
         "- CMS added the Fine ID to its penalty file in June 2026. For earlier releases, and for the June 2026 release itself, fines are matched by penalty date:",
         "  the same date with a different amount is a revision. From July 2026 on, fines are matched by Fine ID.",
         "- Where two archives are more than a month apart, the comparison spans the gap, so counts are larger.",
