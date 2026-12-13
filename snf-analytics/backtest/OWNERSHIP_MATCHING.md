@@ -20,7 +20,7 @@ A suffix is never simply removed. A transaction is matched to a facility only wh
 1. the first six characters are a CCN in the current release;
 2. the buyer's legal name is exactly the facility's Legal Business Name in Provider Information; and
 3. the address on the buyer's Medicare enrollment is the facility's address: house number, street, city, state and ZIP.
-   Where the house number, street name and state agree and only the street type, city or ZIP differs, the facility's ownership file
+   Where the house number, street name and state agree and exactly one of street type, city or ZIP differs, the facility's ownership file
    must also show an association dated the transaction's effective date.
 
 Legal name and ownership date without an enrollment address is a possible match only, and is not added to a facility's history.

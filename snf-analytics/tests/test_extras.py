@@ -634,6 +634,62 @@ class OwnershipMatching(unittest.TestCase):
         out, _, counts = self.link(enroll=None, saved=links, providers=gone)
         self.assertEqual(len(out["475014B"][0]), 8)
 
+    def test_more_than_one_address_difference_is_only_a_possible_match(self):
+        # Legal name, base identifier and ownership date all agree; only the enrollment address varies.
+        prov = [{CCN: "495001", "Legal Business Name": "ALPHA OPCO LLC", "Provider Address": "12 MAIN ST", "City/Town": "ALPHA", "State": "VA", "ZIP Code": "11111"}]
+        own = [{CCN: "495001", "Association Date": "since 06/01/2024"}]
+        off = {"495001A": [["2024-06-01", "ALPHA OPCO LLC", "SELLER", "Change of ownership", "", "", "E1", "VA"]]}
+        def tier(address, city, zip_code):
+            enr = extras.read_enrollments([{"ENROLLMENT ID": "E1", "CCN": "495001A", "ADDRESS LINE 1": address, "CITY": city, "STATE": "VA", "ZIP CODE": zip_code}])
+            out, links, c = extras.link_chow(off, prov, own, enr, None, "2026-11-01")
+            return "supported" if c["supported"] else "possible", out
+        self.assertEqual(tier("12 MAIN ST", "ALPHA", "11111")[0], "supported")
+        self.assertEqual(tier("99 BROADWAY", "ALPHA", "11111")[0], "possible")
+        self.assertEqual(tier("12 MAIN ST", "ALPHA", "22222")[0], "supported")          # one difference: ZIP
+        self.assertEqual(tier("12 MAIN ST", "BETA", "11111")[0], "supported")           # one difference: city
+        self.assertEqual(tier("12 MAIN RD", "ALPHA", "11111")[0], "supported")          # one difference: street type
+        t, out = tier("12 MAIN ST", "BETA", "22222")                                     # city and ZIP
+        self.assertEqual(t, "possible")
+        self.assertIn("enrollment address agrees except the city and ZIP code", out["495001A"][0][10])
+        self.assertEqual(tier("12 MAIN RD", "BETA", "22222")[0], "possible")            # street type, city and ZIP
+        self.assertEqual(tier("12 MAIN RD", "ALPHA", "22222")[0], "possible")           # street type and ZIP
+
+    def test_a_saved_match_is_dropped_when_cms_revises_the_transaction(self):
+        _, links, _ = self.link()
+        saved = links["475020B|2024-12-18"]
+        self.assertEqual((saved["identifier"], saved["effective"], saved["buyer"], saved["seller"], saved["enrollment_id"]),
+                         ("475020B", "2024-12-18", "BERLIN OPERATIONS LLC", "98 HOSPITALITY DRIVE OPERATIONS LLC", "E1"))
+        self.assertEqual(saved["enrollment_address"], "98 HOSPITALITY DR, BARRE, VT, 056415360")
+        # CMS changes the buyer on the same identifier and date; the Enrollments file is not on hand
+        self.official["475020B"][0][1] = "A COMPLETELY DIFFERENT BUYER LLC"
+        out, kept, counts = self.link(enroll=None, saved=links)
+        self.assertNotIn("475020", out)
+        self.assertNotIn("475020B|2024-12-18", kept)
+        self.assertIn("CMS has revised the buyer since this was matched in the release of 2026-11-01", out["475020B"][0][10])
+        self.assertEqual(counts["kept_from_cache"], 7)
+        # the same with the Enrollments file on hand: still not supported, because the buyer is not the legal name
+        out, kept, _ = self.link(saved=links)
+        self.assertNotIn("475020", out)
+        # a different buyer enrollment on the transaction also needs revalidation
+        self.official["475020B"][0][1] = "BERLIN OPERATIONS LLC"
+        self.official["475020B"][0][6] = "E-NEW"
+        out, kept, _ = self.link(enroll=None, saved=links)
+        self.assertNotIn("475020", out)
+        # a match saved before the transaction's identity was stored cannot be vouched for
+        self.official["475020B"][0][6] = "E1"
+        old = {k: {"ccn": v["ccn"], "basis": v["basis"], "validated": v["validated"]} for k, v in links.items()}
+        out, kept, counts = self.link(enroll=None, saved=old)
+        self.assertEqual(counts["kept_from_cache"], 0)
+
+    def test_a_saved_match_survives_a_later_change_of_the_facility_legal_name(self):
+        _, links, _ = self.link()
+        renamed = [dict(p, **{"Legal Business Name": "NEW OPERATOR OF BERLIN LLC"}) if p[CCN] == "475020" else p for p in self.providers]
+        for enroll in ("given", None):                                   # with and without the Enrollments file
+            out, kept, counts = self.link(enroll=enroll, saved=links, providers=renamed)
+            self.assertEqual(out["475020"][0][1], "BERLIN OPERATIONS LLC")
+            self.assertIn("as validated in the release of 2026-11-01", out["475020"][0][9])
+            self.assertIn("475020B|2024-12-18", kept)
+
     def test_a_suffix_is_never_simply_removed(self):
         # Right identifier pattern and a current base CCN, but another company at another address
         self.official["475030C"] = [["2023-01-01", "SOMEONE ELSE LLC", "SELLER", "Change of ownership", "", "", "E99", "VT"]]

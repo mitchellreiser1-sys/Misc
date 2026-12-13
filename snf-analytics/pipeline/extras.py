@@ -502,17 +502,20 @@ def link_chow(official, providers, ownership_rows, enrollments=None, saved=None,
       supported  the first six characters are a CCN in the current release, the buyer's legal name is
                  exactly the facility's Legal Business Name, and the address on the buyer's enrollment
                  (CMS Enrollments file) is the facility's address: house number, street, city, state
-                 and ZIP. Also supported: the same, where only the street type, city or ZIP differs, if the
-                 facility's ownership file also has an association dated the transaction's effective date.
+                 and ZIP. Also supported: the same, where exactly one of street type, city or ZIP differs,
+                 if the facility's ownership file also has an association dated the effective date.
       possible   the first six characters are a current CCN but the evidence above is incomplete, for
                  example legal name and ownership date with no enrollment address. Legal name and date
                  alone produced false matches in testing, so these are not added to a facility's history.
       unmatched  everything else.
 
-    `saved` is the links supported in an earlier release ({"identifier|date": {...}}). A saved link is
-    kept when this release cannot re-check it (the Enrollments file is unavailable, or the enrollment
-    has left it), unless something now contradicts it: the base CCN is no longer listed, or an
-    enrollment address on hand is a different address.
+    `saved` is the links supported in an earlier release ({"identifier|date": {...}}), each stored with
+    the transaction it was validated for: identifier, effective date, buyer, seller, buyer enrollment
+    ID and the enrollment address. A saved link is kept when this release cannot re-check it (the
+    Enrollments file is unavailable, or the enrollment has left it), unless something now contradicts
+    it: the base CCN is no longer listed, an enrollment address on hand is a different address, or CMS
+    has revised the transaction's buyer or buyer enrollment. A later change to the facility's own
+    legal name does not contradict it.
 
     Returns (official with supported transactions moved under the facility's CCN, links to save, counts).
     A moved transaction gets two more fields: the identifier in CMS's file, and the evidence."""
@@ -545,12 +548,23 @@ def link_chow(official, providers, ownership_rows, enrollments=None, saved=None,
             basis = ""
             if legal and addr == "full":
                 basis = "exact legal name and enrollment address" + (" and ownership date" if dated else "")
-            elif legal and addr == "minor" and dated:
-                basis = "exact legal name, ownership date, and enrollment address (same house number and street; the " + " and ".join(differs) + " on the enrollment differs)"
+            elif legal and addr == "minor" and len(differs) == 1 and dated:
+                # One difference only. Two or more (say city and ZIP) could be another facility at the
+                # same numbered address in another town, so that is a possible match, not a supported one.
+                basis = "exact legal name, ownership date, and enrollment address (same house number and street; the " + differs[0] + " on the enrollment differs)"
+            was = (saved or {}).get(tag)
             if basis:
-                links[tag] = {"ccn": base, "basis": basis, "validated": release_date}
-            elif tag in (saved or {}) and saved[tag].get("ccn") == base and addr != "different":
-                links[tag] = saved[tag]
+                links[tag] = {"ccn": base, "basis": basis, "validated": release_date, "identifier": key, "effective": t[0],
+                              "buyer": t[1], "seller": t[2], "enrollment_id": t[6] if len(t) > 6 else "",
+                              "enrollment_address": ", ".join(e[1:5]) if e else ""}
+            elif (was and was.get("ccn") == base and addr != "different"
+                  # the transaction itself must still be the one that was validated: same buyer and same
+                  # buyer enrollment. If CMS has revised either, the saved match is dropped and the
+                  # transaction is judged afresh. A later change to the facility's own legal name is not
+                  # a revision of the transaction and does not drop it.
+                  and "buyer" in was and _name_key(was["buyer"]) == _name_key(t[1])
+                  and (was.get("enrollment_id") or "") == (t[6] if len(t) > 6 else "")):
+                links[tag] = was
                 basis = saved[tag]["basis"] + ", as validated in the release of " + str(saved[tag].get("validated"))
                 counts["kept_from_cache"] += 1
             if basis:
@@ -558,7 +572,10 @@ def link_chow(official, providers, ownership_rows, enrollments=None, saved=None,
                 counts["supported"] += 1
             else:
                 why = [w for w, ok in (("exact legal name", legal), ("ownership date", dated)) if ok]
-                why.append("no enrollment address on hand" if addr is None else "enrollment address differs" if addr == "different" else "enrollment address agrees in part")
+                why.append("no enrollment address on hand" if addr is None else "enrollment address differs" if addr == "different"
+                           else "enrollment address agrees except the " + " and ".join(differs) if differs else "enrollment address agrees")
+                if was and "buyer" in was and (_name_key(was["buyer"]) != _name_key(t[1]) or (was.get("enrollment_id") or "") != (t[6] if len(t) > 6 else "")):
+                    why.append("CMS has revised the buyer since this was matched in the release of " + str(was.get("validated")))
                 out.setdefault(key, []).append(t[:8] + [base, "", ", ".join(why)])
                 counts["possible"] += 1
     for v in out.values():

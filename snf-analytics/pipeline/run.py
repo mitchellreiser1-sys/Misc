@@ -317,8 +317,12 @@ def main(argv=None):
                     hist["enroll"] = {"version": enroll_version, "rows": enrollments}
                 file_rows = supp.get("chow", {}).get("rows")
                 parsed = sum(len(v) for v in extra["chow_official"].values())
+                # Saved matches: the copy in the repository, then this site's own, newer ones. A match saved
+                # before the transaction's identity was stored with it cannot be vouched for and is left out.
+                saved_links = dict(seed_links.get("links") or {})
+                saved_links.update({k: v for k, v in (hist.get("chow_links") or {}).items() if "buyer" in v})
                 linked, links, counts = extras.link_chow(extra["chow_official"], data["provider"], data["ownership"], enrollments,
-                                                         hist.get("chow_links") or seed_links.get("links"), date)
+                                                         saved_links, date)
                 hist["chow_links"] = links
                 extra["chow_official"] = linked
                 extra["chow_recon"] = dict(counts, file_rows=file_rows, not_usable=(file_rows - parsed) if file_rows is not None else None,
