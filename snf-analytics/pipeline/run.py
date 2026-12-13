@@ -305,10 +305,16 @@ def main(argv=None):
             if seed_pen and seed_pen.get("date") == prev_date:
                 pen_before = seed_pen.get("map")
         hist["pen_events"], hist["pen_events_date"] = pen_now, date
+        new_fines = extras.new_fine_details(data["penalties"], pen_before)
+        # Quarterly census, beds and nurse hours, kept by the quarter CMS reports them for
+        quarters = extras.merge_quarters(hist.get("quarters") or extras.load_json_gz(os.path.join(HERE, "seed", "quarterly_history.json.gz")),
+                                         data["provider"], extras.staffing_quarter(data["intervals"]))
+        hist["quarters"] = quarters
+        extra["quarters"] = quarters
         hist.pop("pen_latest", None); hist.pop("pen_latest_date", None)
         if prev_date:
             items = changes_mod.diff(hist["snapshots"][prev_date], snap, pen_before, pen_now)
-            extra["changes"] = {"from": prev_date, "to": date, "summary": changes_mod.summarize(items), "items": items}
+            extra["changes"] = {"from": prev_date, "to": date, "summary": changes_mod.summarize(items), "items": items, "new_fines": new_fines}
     for r in results:
         print(f"[{r['status'].upper():4}] {r['name']}: {r['detail']}")
     if not validate.passed(results):

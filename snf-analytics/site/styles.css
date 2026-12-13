@@ -374,6 +374,31 @@ table.cmp tr.grp th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06
 .mktcard .s.strong{color:var(--ink);font-weight:600;margin-top:2px}
 @media screen and (max-width:760px){.mkt{grid-template-columns:1fr}}
 
+.mkt.four{grid-template-columns:repeat(4,1fr)}
+.customr{display:inline-flex;align-items:center;gap:6px;padding-left:8px;border-left:1px solid var(--line)}
+.customr input{width:64px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+tr.excluded td{opacity:.55}
+tr.excluded td:first-child,tr.excluded td:nth-child(2){opacity:1}
+.subh{font-size:14px;font-weight:650;margin:22px 0 10px}
+.rgrid.three{grid-template-columns:repeat(3,1fr)}
+.hcard.dual{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px 16px 8px}
+.hc-line2{stroke:var(--ink2);stroke-dasharray:5 4;stroke-width:1.75}
+.hc-dot2{fill:var(--ink2);stroke:var(--card);stroke-width:1.5}
+.lg{display:inline-block;width:18px;height:0;border-top:2px solid var(--meter);margin-right:5px;vertical-align:middle}
+.lg.b{border-top:2px dashed var(--ink2)}
+@media screen and (max-width:760px){.mkt.four,.rgrid.three{grid-template-columns:1fr}.customr{border-left:0;padding-left:0}}
+
+.tagchip{display:inline-block;white-space:nowrap;margin:1px 6px 1px 0;font-size:12.5px}
+.tagchip .sev{font-size:11px;min-width:16px;padding:0 4px}
+
+.scnote .callout{margin:0 0 14px;font-size:13.5px}
+.presets button{border-radius:999px}
+
+.altabs{margin:0 0 14px}
+.altabs button b{font-weight:680;margin-left:4px}
+.alitem{margin:0 0 4px}
+.alitem .chip{white-space:normal}
+
 /* ---------- Print and PDF ----------
    A purpose-built report layout. Colors are forced to the light values so a
    PDF looks the same whatever the viewer's screen setting. The page footer
@@ -467,6 +492,22 @@ table.cmp tr.grp th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06
   .chip{font-size:7.5pt}
   details{display:block}
   .term{border:0}
+  .rgrid.three{grid-template-columns:repeat(3,1fr)!important}
+  #pocc .rgrid.three{grid-template-columns:repeat(5,1fr)!important;gap:6px}
+  #pocc .hc-head{font-size:7pt}
+  #pocc .hc-head b{font-size:9pt}
+  #pocc .subh{margin:6px 0 4px}
+  #pocc .src{display:none}
+  #pocc .subh{display:none}
+  #pocc{margin-top:6px}
+  #pdetail>.src{display:none}
+  #pdetail{padding-bottom:6px}
+  #pocc .hcard svg{margin-top:0}
+  #pdetail .rgrid.four .hcard svg{margin-top:0}
+  .alitem .chip{font-size:7.5pt}
+  .mkt.four{grid-template-columns:repeat(4,1fr)}
+  .hcard.dual svg{max-height:1.9in}
+  .subh{font-size:10pt;margin:10px 0 6px}
   button.mktcard{display:flex!important;border:1px solid #cfd4dc;box-shadow:none;background:#fff;padding:7px 10px}
   .mktcard .v{font-size:14pt}
   .mktcard .k,.mktcard .s{font-size:7.5pt}

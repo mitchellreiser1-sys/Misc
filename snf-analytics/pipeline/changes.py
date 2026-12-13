@@ -13,6 +13,7 @@ def diff(prev, cur, pen_before=None, pen_now=None):
     Types: overall/health/staffing/qm (rating changed, None means not rated),
     sff (status changed), abuse (icon gained or removed), chow (newly flagged as
     changed ownership), ij (more immediate jeopardy citations than last release),
+    harm (more actual harm citations than last release),
     fines (more fines than last release; old and new are dollar totals),
     denials (more payment denials), added, dropped.
     """
@@ -33,6 +34,8 @@ def diff(prev, cur, pen_before=None, pen_now=None):
             out.append([ccn, "chow", False, True])
         if c[F["ij"]] > p[F["ij"]]:
             out.append([ccn, "ij", p[F["ij"]], c[F["ij"]]])
+        if c[F["harm"]] > p[F["harm"]]:
+            out.append([ccn, "harm", p[F["harm"]], c[F["harm"]]])
         # A new penalty is one whose Fine ID (or, for a payment denial, whose dates) was not in
         # the prior release. This catches a new fine even when an older one left the three-year
         # window at the same time, when it carries an older date, or when it shares a date with

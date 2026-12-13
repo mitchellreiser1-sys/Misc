@@ -340,3 +340,95 @@ def read_chow(rows):
     for v in out.values():
         v.sort(reverse=True)
     return dict(out)
+
+
+MAX_QUARTERS = 28
+
+
+def staffing_quarter(interval_rows):
+    """(from, to) ISO dates of the quarter CMS's census and staffing figures cover, or None."""
+    def iso(s):
+        m = re.match(r"\s*(\d{1,2})/(\d{1,2})/(\d{4})", s or "")
+        return "%s-%02d-%02d" % (m.group(3), int(m.group(1)), int(m.group(2))) if m else (s or "").strip()[:10]
+    for r in interval_rows:
+        if r.get("Measure Code") == "STAFFING_LEVELS":
+            a, b = iso(r.get("Data Collection Period From Date")), iso(r.get("Data Collection Period Through Date"))
+            if re.match(r"\d{4}-\d{2}-\d{2}$", a) and re.match(r"\d{4}-\d{2}-\d{2}$", b):
+                return [a, b]
+    return None
+
+
+def merge_quarters(base, providers, quarter):
+    """Quarterly census, certified beds and nurse hours per facility.
+
+    CMS reports average residents per day and staffing hours for one calendar
+    quarter and repeats them in each monthly release until the next quarter is
+    published, so the history is kept by quarter, not by release. `base` is the
+    saved history (or the seed built from CMS's archives):
+    {"periods": [[from, to], ...], "data": {ccn: [[residents, beds, nurse hours] or None, ...]}}.
+    The current release fills, or refreshes, its own quarter."""
+    out = {"periods": [list(p) for p in (base or {}).get("periods", [])],
+           "data": {c: list(v) for c, v in (base or {}).get("data", {}).items()}}
+    if not quarter:
+        return out
+    quarter = list(quarter)
+    if quarter not in out["periods"]:
+        out["periods"].append(quarter)
+        order = sorted(range(len(out["periods"])), key=lambda i: out["periods"][i])
+        out["periods"] = [out["periods"][i] for i in order]
+        for c, v in out["data"].items():
+            v = v + [None] * (len(order) - len(v))
+            out["data"][c] = [v[i] for i in order]
+    i, n = out["periods"].index(quarter), len(out["periods"])
+    for p in providers:
+        res, beds, hp = num(p.get("Average Number of Residents per Day")), num(p.get("Number of Certified Beds")), num(p.get("Reported Total Nurse Staffing Hours per Resident per Day"))
+        row = out["data"].setdefault(p[CCN], [None] * n)
+        if len(row) < n:
+            row.extend([None] * (n - len(row)))
+        row[i] = [res, int(beds) if beds is not None else None, round(hp, 3) if hp is not None else None]
+    if n > MAX_QUARTERS:
+        cut = n - MAX_QUARTERS
+        out["periods"] = out["periods"][cut:]
+        out["data"] = {c: v[cut:] for c, v in out["data"].items()}
+    return out
+
+
+def quarters_for_site(quarters, ccns):
+    """The quarterly history for the facilities on the site, in index order:
+    {"periods": [...], "r": [[residents per quarter]...], "b": [[beds]...], "h": [[nurse hours]...]}."""
+    n = len(quarters.get("periods", []))
+    r, b, h = [], [], []
+    for c in ccns:
+        v = quarters.get("data", {}).get(c) or []
+        v = list(v) + [None] * (n - len(v))
+        r.append([x[0] if x else None for x in v])
+        b.append([x[1] if x else None for x in v])
+        h.append([x[2] if x and len(x) > 2 else None for x in v])
+    return {"periods": quarters.get("periods", []), "r": r, "b": b, "h": h}
+
+
+def new_fine_details(penalty_rows, before):
+    """{ccn: [[penalty date, amount], ...]} for fines whose Fine ID was not on file in the prior release."""
+    if before is None:
+        return {}
+    out = {}
+    for r in penalty_rows:
+        if r.get("Penalty Type") != "Fine":
+            continue
+        fid = (r.get("Fine ID") or "").strip() or "date:%s:%s" % ((r.get("Penalty Date") or "").strip(), (r.get("Fine Amount") or "").strip())
+        if fid not in set((before.get(r[CCN]) or [[], []])[0]):
+            out.setdefault(r[CCN], []).append([(r.get("Penalty Date") or "").strip(), num(r.get("Fine Amount"))])
+    return out
+
+
+def transactions_for_site(official, position, release_date):
+    """Every CMS change of ownership transaction for facilities on the site, newest first:
+    [[index position, effective date, buyer, seller, type], ...]."""
+    out = []
+    for ccn, deals in (official or {}).items():
+        if ccn in position:
+            for t in deals:
+                if t[0] <= release_date:
+                    out.append([position[ccn], t[0], t[1], t[2], t[3]])
+    out.sort(key=lambda x: (x[1], x[0]), reverse=True)
+    return out

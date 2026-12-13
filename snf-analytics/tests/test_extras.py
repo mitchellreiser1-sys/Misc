@@ -100,6 +100,39 @@ class Extras(unittest.TestCase):
                 {CCN: "1", "Penalty Type": "Payment Denial", "Penalty Date": "2024-10-11", "Payment Denial Start Date": "2024-11-01", "Payment Denial Length in Days": "30"}]
         self.assertEqual(extras.penalty_events(rows), {"1": [["77", "date:2026-05-14:250"], ["2024-10-11|2024-11-01|30"]]})
 
+    def test_quarterly_history(self):
+        base = {"periods": [["2025-10-01", "2025-12-31"], ["2026-01-01", "2026-03-31"]], "data": {"000001": [[50.0, 60, 3.5], [52.0, 60, 3.6]], "000009": [[10.0, 20, 3.0], None]}}
+        prov = [{CCN: "000001", "Average Number of Residents per Day": "55.5", "Number of Certified Beds": "62", "Reported Total Nurse Staffing Hours per Resident per Day": "3.71234"},
+                {CCN: "000002", "Average Number of Residents per Day": "", "Number of Certified Beds": "40", "Reported Total Nurse Staffing Hours per Resident per Day": ""}]
+        rows = [{"Measure Code": "STAFFING_LEVELS", "Data Collection Period From Date": "04/01/2026", "Data Collection Period Through Date": "06/30/2026"}]
+        q = extras.staffing_quarter(rows)
+        self.assertEqual(q, ["2026-04-01", "2026-06-30"])
+        out = extras.merge_quarters(base, prov, q)
+        self.assertEqual(out["periods"][-1], q)
+        self.assertEqual(out["data"]["000001"], [[50.0, 60, 3.5], [52.0, 60, 3.6], [55.5, 62, 3.712]])
+        self.assertEqual(out["data"]["000002"], [None, None, [None, 40, None]])                 # new facility, no census yet
+        self.assertEqual(out["data"]["000009"], [[10.0, 20, 3.0], None, None])                  # closed facility keeps its past
+        again = extras.merge_quarters(out, prov, q)                                             # the next monthly release repeats the quarter
+        self.assertEqual(len(again["periods"]), 3)
+        self.assertEqual(base["data"]["000001"], [[50.0, 60, 3.5], [52.0, 60, 3.6]])            # the input is not altered
+        early = extras.merge_quarters(out, prov, ["2025-07-01", "2025-09-30"])                  # an out-of-order quarter is slotted in by date
+        self.assertEqual(early["periods"][0], ["2025-07-01", "2025-09-30"])
+        self.assertEqual(early["data"]["000009"], [None, [10.0, 20, 3.0], None, None])
+        self.assertEqual(extras.merge_quarters(base, prov, None)["periods"], base["periods"])   # no quarter reported: nothing added
+        site = extras.quarters_for_site(out, ["000002", "000001", "999999"])
+        self.assertEqual(site["r"], [[None, None, None], [50.0, 52.0, 55.5], [None, None, None]])
+        self.assertEqual(site["b"][1], [60, 60, 62])
+        self.assertEqual(extras.staffing_quarter([{"Measure Code": "OTHER"}]), None)
+
+    def test_new_fine_details_and_transactions(self):
+        rows = [{CCN: "1", "Penalty Type": "Fine", "Penalty Date": "2026-09-25", "Fine ID": "9", "Fine Amount": "73698"},
+                {CCN: "1", "Penalty Type": "Fine", "Penalty Date": "2025-01-01", "Fine ID": "3", "Fine Amount": "100"},
+                {CCN: "1", "Penalty Type": "Payment Denial", "Penalty Date": "2026-01-01"}]
+        self.assertEqual(extras.new_fine_details(rows, {"1": [["3"], []]}), {"1": [["2026-09-25", 73698.0]]})
+        self.assertEqual(extras.new_fine_details(rows, None), {})
+        official = {"000001": [["2026-12-01", "F", "X", "Change of ownership", "", ""], ["2025-11-01", "B", "S", "Change of ownership", "", ""]], "000007": [["2020-01-01", "B2", "S2", "Change of ownership", "", ""]]}
+        self.assertEqual(extras.transactions_for_site(official, {"000001": 4}, "2026-11-01"), [[4, "2025-11-01", "B", "S", "Change of ownership"]])
+
     def test_vbp_years(self):
         seed = {"2025": {"000001": 0.98, "000002": 0.99}, "2026": {"000001": 0.981}}
         saved = {"2026": {"000001": 0.985, "000002": 0.97}}

@@ -182,6 +182,7 @@ def build(data, meta, results, site_src, out_dir, built_at, pipeline_version, ex
             "high_performing": flag(p["High Performing Icon"]),
             "insp_over_2y": flag(p["Most Recent Health Inspection More Than 2 Years Ago"]),
             "chow_12m": flag(p["Provider Changed Ownership in Last 12 Months"]),
+            "chow_history": [t[:4] for t in (extra.get("chow_official") or {}).get(ccn, []) if t[0] <= release_date],
             "chow_deal": next((t[:4] for t in (extra.get("chow_official") or {}).get(ccn, []) if t[0] <= release_date), None)
             if flag(p["Provider Changed Ownership in Last 12 Months"]) else None,
             "sprinklers": text(p["Automatic Sprinkler Systems in All Required Areas"]),
@@ -288,6 +289,8 @@ def build(data, meta, results, site_src, out_dir, built_at, pipeline_version, ex
 
     position = {row[0]: i for i, row in enumerate(index)}
     _write(os.path.join(out_dir, "data", "owners.json"), extras.owner_index(data["ownership"], position))
+    _write(os.path.join(out_dir, "data", "occ.json"), extras.quarters_for_site(extra.get("quarters") or {}, [row[0] for row in index]))
+    _write(os.path.join(out_dir, "data", "transactions.json"), extras.transactions_for_site(extra.get("chow_official"), position, release_date))
     _write(os.path.join(out_dir, "data", "chow.json"), extras.chow_list(providers, data["ownership"], release_date, extra.get("chow_official")))
     if extra.get("changes"):
         _write(os.path.join(out_dir, "data", "changes.json"), extra["changes"])

@@ -24,7 +24,7 @@ from email.message import EmailMessage
 LABELS = {
     "overall": "Overall rating", "health": "Health inspection rating", "staffing": "Staffing rating",
     "qm": "Quality measure rating", "sff": "Special Focus status", "abuse": "Abuse icon",
-    "ij": "New immediate jeopardy citations", "fines": "New fines", "denials": "New payment denials",
+    "ij": "New immediate jeopardy citations", "harm": "New actual harm citations", "fines": "New fines", "denials": "New payment denials",
     "chow": "Change of ownership", "added": "Added to CMS list", "dropped": "Removed from CMS list",
 }
 ORDER = list(LABELS)
@@ -47,6 +47,8 @@ def describe(kind, old, new):
         return "Abuse icon added" if new else "Abuse icon removed"
     if kind == "ij":
         return f"Immediate jeopardy citations in the last 3 cycles: {old} to {new}"
+    if kind == "harm":
+        return f"Actual harm citations in the last 3 cycles: {old} to {new}"
     if kind == "fines":
         return f"New fine. Fine total: ${old:,.0f} to ${new:,.0f}"
     if kind == "denials":

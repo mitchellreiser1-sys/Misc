@@ -236,7 +236,7 @@
         var share = total ? tcAll[i] / total : 0;
         return '<tr><td><span class="chip tier t' + i + '">' + esc(t[2]) + '</span></td><td class="n strong">' + tcAll[i].toLocaleString() + '</td><td class="n">' + fmt(share * 100, 1) + '%</td><td style="width:36%"><div class="tbar"><i class="tsw t' + i + '" style="width:' + (share * 100).toFixed(1) + '%"></i></div></td></tr>';
       }).join('') + '</tbody></table><p style="margin:14px 0 0"><a href="#/risk">How the screening score works</a></p></div>' +
-      '<div class="card"><h2>Shortcuts</h2><ul class="links"><li><a href="#/owners">Look up an owner or operator</a></li><li><a href="#/chow">See which facilities changed ownership</a></li><li><a href="#/changes">See everything that changed in this release</a></li><li><a href="#/portfolios">Create a portfolio</a></li><li><a href="#/status">Check when the data was last refreshed</a></li></ul></div></div>';
+      '<div class="card"><h2>Shortcuts</h2><ul class="links"><li><a href="#/owners">Look up an owner or operator</a></li><li><a href="#/alerts">See what needs attention in your portfolios</a></li><li><a href="#/chow">See which facilities changed ownership</a></li><li><a href="#/changes">See everything that changed in this release</a></li><li><a href="#/portfolios">Create a portfolio</a></li><li><a href="#/status">Check when the data was last refreshed</a></li></ul></div></div>';
     getChanges().then(function (ch) {
       var box = document.getElementById('dashchg');
       if (!box) return;
@@ -383,6 +383,7 @@
   }
 
   function drawFacility(f) {
+    S.curFac = f;
     var L = S.lookups, bs = L.benchmarks[f.state] || { staffing: {}, qm: {}, ratings: {} }, bn = L.benchmarks.NATION;
     var asof = fdate(S.manifest.processing_date);
     var src = function (file) { return '<p class="src">Source: CMS ' + esc(file) + ', processing date ' + asof + '.</p>'; };
@@ -545,7 +546,7 @@
     var cycles = {};
     D.forEach(function (d) { cycles[d[4]] = 1; });
     h += '<div class="sect" id="sec-deficiencies"><span>Deficiencies cited <span class="muted" style="font-weight:400">· ' + D.length + ' in the three most recent inspection cycles</span></span></div>' +
-      '<div class="bands">' + bands + '</div>' +
+      '<div class="bands">' + bands + '</div>' + seriousTimeline(f) +
       (f.repeat && f.repeat.length ? '<div class="callout"><strong>' + f.repeat.length + (f.repeat.length === 1 ? ' repeat citation' : ' repeat citations') + ':</strong> ' + esc(f.repeat.join(', ')) + '<div class="small muted" style="margin-top:4px">Health deficiency tags cited in more than one of the last three inspection cycles.</div></div>' : '') +
       '<div class="card"><div class="controls"><label class="cb"><input type="checkbox" id="fH" checked> Health</label><label class="cb"><input type="checkbox" id="fF"> Fire safety</label>' +
       '<label class="cb"><input type="checkbox" id="fG"> Actual harm or immediate jeopardy only</label>' +
@@ -629,6 +630,10 @@
     h += '<div class="sect" id="sec-ownership"><span>Ownership and management <span class="muted" style="font-weight:400">· ' + f.owners.length + ' reported</span></span></div><div class="card">' +
       (deal ? '<div class="callout" style="margin-bottom:14px"><strong>Change of ownership effective ' + fdate(deal[0]) + '.</strong> Buyer: ' + esc(deal[1] || 'not reported') + '. Seller: ' + esc(deal[2] || 'not reported') + '.<div class="small muted" style="margin-top:4px">As reported in CMS\'s Skilled Nursing Facility Change of Ownership file, which records Medicare enrollment transactions. It does not by itself establish a sale of the real estate.</div></div>' :
         f.chow_12m ? '<div class="callout" style="margin-bottom:14px"><strong>CMS flags a change of ownership in the last 12 months.</strong> No transaction for this facility is in CMS\'s change of ownership file yet.</div>' : '') +
+      (f.chow_history && f.chow_history.length ? '<h3 class="subh" style="margin-top:0">Changes of ownership on file with CMS</h3><div class="scroll"><table class="cards"><thead><tr><th>Effective date</th><th>Buyer</th><th>Seller</th><th>Type</th></tr></thead><tbody>' +
+        f.chow_history.map(function (t) { return '<tr><td style="white-space:nowrap">' + fdate(t[0]) + '</td><td>' + esc(t[1] || 'Not reported') + '</td><td>' + esc(t[2] || 'Not reported') + '</td><td>' + esc(t[3] || '') + '</td></tr>'; }).join('') +
+        '</tbody></table></div><p class="src" style="margin:8px 0 0">CMS\'s file starts in 2016 and records Medicare enrollment changes of ownership. It does not show real estate sales or prices, and a transaction takes months to appear.</p><div id="chowperf"></div><h3 class="subh">Current owners and managers</h3>' :
+        '<p class="muted small" style="margin:0 0 12px">CMS\'s change of ownership file, which starts in 2016, has no transaction for this facility.</p>') +
       (f.owners.length ? '<div class="scroll tall"><table><thead><tr><th>Name</th><th>Role</th><th>Type</th><th class="n">Ownership</th><th>Associated since</th></tr></thead><tbody>' +
         f.owners.map(function (o) {
           return '<tr><td class="strong">' + (o[2] ? '<a href="#/owner/' + encodeURIComponent(o[2]) + '">' + esc(o[2]) + '</a>' : NA) + '</td><td>' + esc(o[0]) + '</td><td>' + esc(o[1] || '') + '</td><td class="n">' + esc(o[3] || '') + '</td><td>' + esc((o[4] || '').replace(/^since\s+/i, '')) + '</td></tr>';
@@ -1468,7 +1473,8 @@
     if (!v.length) return null;
     return v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
   }
-  function trendChart(label, dates, values, dec, suffix) {
+  function trendChart(label, dates, values, dec, suffix, labels) {
+    var nameAt = function (i) { return labels ? labels[i] : monthLabel(dates[i]); };
     var W = 280, H = 118, L = 30, R = 10, T = 8, B = 22, n = dates.length, have = values.filter(function (v) { return v != null; });
     var lo = have.length ? Math.min.apply(null, have) : 0, hi = have.length ? Math.max.apply(null, have) : 1;
     if (hi === lo) { hi = lo + 1; lo = Math.max(0, lo - 1); }
@@ -1488,12 +1494,12 @@
     });
     var hits = values.map(function (v, i) {
       var left = i === 0 ? L : (x(i - 1) + x(i)) / 2, right = i === n - 1 ? W - R : (x(i) + x(i + 1)) / 2;
-      return '<rect x="' + left.toFixed(1) + '" y="' + T + '" width="' + Math.max(1, right - left).toFixed(1) + '" height="' + (H - T - B) + '" class="hc-hit" tabindex="-1" data-tip="' + esc(label + ', ' + monthLabel(dates[i]) + ': ' + show(v)) + '"/>';
+      return '<rect x="' + left.toFixed(1) + '" y="' + T + '" width="' + Math.max(1, right - left).toFixed(1) + '" height="' + (H - T - B) + '" class="hc-hit" tabindex="-1" data-tip="' + esc(label + ', ' + nameAt(i) + ': ' + show(v)) + '"/>';
     }).join('');
     return '<div class="card hcard"><div class="hc-head"><span>' + esc(label) + '</span><b>' + (last >= 0 ? show(values[last]) : 'Not available') + '</b></div>' +
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label + ' from ' + monthLabel(dates[0]) + ' to ' + monthLabel(dates[n - 1]) + (have.length ? ': first ' + show(have[0]) + ', latest ' + show(have[have.length - 1]) : '')) + '">' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label + ' from ' + nameAt(0) + ' to ' + nameAt(n - 1) + (have.length ? ': first ' + show(have[0]) + ', latest ' + show(have[have.length - 1]) : '')) + '">' +
       grid + '<path d="' + path + '" class="hc-line"/>' + (last >= 0 ? '<circle cx="' + x(last).toFixed(1) + '" cy="' + y(values[last]).toFixed(1) + '" r="4" class="hc-dot"/>' : '') +
-      '<text x="' + L + '" y="' + (H - 6) + '" class="hc-tick">' + monthLabel(dates[0]) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" class="hc-tick" text-anchor="end">' + monthLabel(dates[n - 1]) + '</text>' + hits + '</svg></div>';
+      '<text x="' + L + '" y="' + (H - 6) + '" class="hc-tick">' + nameAt(0) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" class="hc-tick" text-anchor="end">' + nameAt(n - 1) + '</text>' + hits + '</svg></div>';
   }
   /* A status that moves between a few named levels (for example None, SFF candidate, SFF). */
   function levelChart(label, dates, values, names) {
@@ -1600,27 +1606,151 @@
     var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
     return 3958.8 * 2 * Math.asin(Math.sqrt(h));
   }
+  /* ---------- Shared: quarterly census, beds and nurse hours (loaded when first needed) ---------- */
+  function getOcc() { if (!S.occ) S.occ = getJSON('data/occ.json'); return S.occ; }
+  function posOf() { if (!S.pos) { S.pos = {}; S.index.forEach(function (r, i) { S.pos[r[0]] = i; }); } return S.pos; }
+  function qLabel(p) { return 'Q' + (Math.floor((+p[0].slice(5, 7) - 1) / 3) + 1) + ' ' + p[0].slice(0, 4); }
+  /* Total residents over total certified beds for a set of facilities in one quarter, counting only those reporting both. */
+  function marketAt(O, positions, i) {
+    var res = 0, beds = 0, n = 0;
+    positions.forEach(function (k) { var r = O.r[k][i], b = O.b[k][i]; if (r != null && b) { res += r; beds += b; n++; } });
+    return { res: res, beds: beds, n: n, occ: beds ? res / beds : null };
+  }
+  function pts(a, b) { return a == null || b == null ? null : (a - b) * 100; }
+  function ptsTxt(v) { if (v == null) return NA; var r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1) + ' pts'; }
+  /* Two lines on one scale: this facility (solid) against a comparison (dashed). Values are fractions shown as percentages. */
+  function dualChart(title, labels, a, b, nameA, nameB) {
+    var W = 640, H = 200, L = 40, R = 14, T = 12, B = 26, n = labels.length, all = a.concat(b).filter(function (v) { return v != null; });
+    if (!all.length) return '<p class="muted" style="margin:0">No occupancy history is available.</p>';
+    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), pad = Math.max(0.02, (hi - lo) * 0.15);
+    lo = Math.max(0, lo - pad); hi = hi + pad;
+    var x = function (i) { return L + (W - L - R) * (n > 1 ? i / (n - 1) : 0.5); }, y = function (v) { return T + (H - T - B) * (hi - v) / (hi - lo); };
+    var grid = [0, 1, 2, 3].map(function (k) { var v = lo + (hi - lo) * k / 3; return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" class="hc-grid"/><text x="' + (L - 6) + '" y="' + (y(v) + 3).toFixed(1) + '" class="hc-tick" text-anchor="end">' + (v * 100).toFixed(0) + '%</text>'; }).join('');
+    var path = function (vals) { var d = '', pen = false; vals.forEach(function (v, i) { if (v == null) { pen = false; return; } d += (pen ? ' L' : ' M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; }); return d; };
+    var dots = function (vals, cls) { return vals.map(function (v, i) { return v == null ? '' : '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="' + (i === n - 1 ? 4 : 2.5) + '" class="' + cls + '"/>'; }).join(''); };
+    var pc = function (v) { return v == null ? 'not available' : (v * 100).toFixed(1) + '%'; };
+    var step = Math.ceil(n / 6);
+    var ticks = labels.map(function (t, i) { return (i % step === 0 && n - 1 - i >= step * 0.7) || i === n - 1 ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" class="hc-tick" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '">' + esc(t) + '</text>' : ''; }).join('');
+    var hits = labels.map(function (t, i) {
+      var left = i === 0 ? L : (x(i - 1) + x(i)) / 2, right = i === n - 1 ? W - R : (x(i) + x(i + 1)) / 2;
+      return '<rect x="' + left.toFixed(1) + '" y="' + T + '" width="' + Math.max(1, right - left).toFixed(1) + '" height="' + (H - T - B) + '" class="hc-hit" tabindex="-1" data-tip="' + esc(t + ': ' + nameA + ' ' + pc(a[i]) + ', ' + nameB + ' ' + pc(b[i])) + '"/>';
+    }).join('');
+    return '<div class="hcard dual"><div class="hc-head"><span>' + esc(title) + '</span><span class="legend"><span><i class="lg a"></i>' + esc(nameA) + '</span><span><i class="lg b"></i>' + esc(nameB) + '</span></span></div>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(title + '. ' + nameA + ' ' + pc(a[n - 1]) + ' and ' + nameB + ' ' + pc(b[n - 1]) + ' in ' + labels[n - 1]) + '">' + grid +
+      '<path d="' + path(b) + '" class="hc-line hc-line2"/>' + dots(b, 'hc-dot2') + '<path d="' + path(a) + '" class="hc-line"/>' + dots(a, 'hc-dot') + ticks + hits + '</svg></div>';
+  }
+
+  /* ---------- Serious deficiencies grouped by survey date ---------- */
+  function seriousTimeline(f) {
+    var by = {}, order = [];
+    f.deficiencies.forEach(function (d) {
+      if (d[1] !== 'H' || 'GHIJKL'.indexOf(d[3]) === -1) return;
+      if (!by[d[0]]) { by[d[0]] = []; order.push(d[0]); }
+      by[d[0]].push(d);
+    });
+    if (!order.length) return '';
+    order.sort().reverse();
+    var tagDates = {};
+    order.forEach(function (dt) { by[dt].forEach(function (d) { (tagDates[d[2]] = tagDates[d[2]] || {})[dt] = 1; }); });
+    var repeats = Object.keys(tagDates).filter(function (t) { return Object.keys(tagDates[t]).length > 1; }).sort();
+    var total = order.reduce(function (a, dt) { return a + by[dt].length; }, 0);
+    return '<div class="card"><h2>Serious citations by survey date <span class="muted" style="font-weight:400;font-size:13px">· scope and severity G or higher</span></h2>' +
+      '<p style="margin:0 0 10px">' + total + (total === 1 ? ' serious citation' : ' serious citations') + ' on ' + order.length + (order.length === 1 ? ' survey date' : ' survey dates') + ' in the last three inspection cycles.' +
+      (repeats.length ? ' Cited at this level on more than one survey date: <b>' + esc(repeats.map(function (t) { return t.replace(/^F0/, 'F'); }).join(', ')) + '</b>.' : order.length > 1 ? ' No tag was cited at this level on more than one survey date.' : '') + '</p>' +
+      '<div class="scroll"><table class="cards"><thead><tr><th>Survey date</th><th>Cycle</th><th>Found during</th><th>Highest severity</th><th>Tags cited at G or higher</th><th>Latest reported correction</th></tr></thead><tbody>' + order.map(function (dt) {
+        var rows = by[dt], top = rows.map(function (d) { return d[3]; }).sort().pop();
+        var found = [rows.some(function (d) { return d[6]; }) ? 'Standard survey' : null, rows.some(function (d) { return d[7]; }) ? 'Complaint' : null, rows.some(function (d) { return d[8]; }) ? 'Infection control' : null].filter(Boolean).join(', ');
+        var fixed = rows.map(function (d) { return d[10]; }).filter(Boolean).sort(), open = rows.filter(function (d) { return !d[10]; }).length;
+        var cyc = rows.map(function (d) { return d[4]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort().join(', ');
+        return '<tr><td style="white-space:nowrap">' + fdate(dt) + '</td><td>' + esc(cyc) + '</td><td>' + esc(found) + '</td><td><span class="sev ' + sevClass(top) + '">' + esc(top) + '</span></td><td>' +
+          rows.slice().sort(function (a, b) { return b[3].localeCompare(a[3]) || a[2].localeCompare(b[2]); }).map(function (d) { var ds = S.lookups.descs[d[5]] || ['', '']; return '<span class="tagchip" data-tip="' + esc(ds[0]) + '">' + esc(d[2].replace(/^F0/, 'F')) + ' <span class="sev ' + sevClass(d[3]) + '">' + esc(d[3]) + '</span></span>'; }).join(' ') +
+          '</td><td>' + (fixed.length ? fdate(fixed[fixed.length - 1]) : '<span class="na">Not reported</span>') + (open && fixed.length ? '<div class="muted small">' + open + ' without a correction date</div>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="src">Citations on one survey date are grouped together, but they do not necessarily come from one incident. A reported correction date does not establish sustained compliance. Source: CMS Health Deficiencies.</p></div>';
+  }
+
+  /* ---------- Performance before and after a change of ownership ---------- */
+  function chowPerformance(peerCcns, where) {
+    var box = document.getElementById('chowperf'), f = S.curFac;
+    if (!box || !f || !f.chow_history || !f.chow_history.length) return;
+    var deal = f.chow_history[0], when = deal[0];
+    getOcc().then(function (O) {
+      if (!document.getElementById('chowperf') || S.curFac !== f) return;
+      var pos = posOf(), k = pos[f.ccn], labels = O.periods.map(qLabel), n = O.periods.length;
+      var mkt = peerCcns.map(function (c) { return pos[c]; }).filter(function (v) { return v != null; });
+      var before = -1, after = -1;
+      O.periods.forEach(function (p, i) { if (p[1] < when) before = i; });
+      for (var i = n - 1; i >= 0; i--) if (O.periods[i][0] >= when && k != null && O.r[k][i] != null) { after = i; break; }
+      var occAt = function (i) { return i < 0 || k == null || O.r[k][i] == null || !O.b[k][i] ? null : O.r[k][i] / O.b[k][i]; };
+      var mAt = function (i) { return i < 0 ? null : marketAt(O, mkt, i).occ; };
+      var H = f.history, hb = -1;
+      if (H) H.dates.forEach(function (d, i) { if (d <= when) hb = i; });
+      var hl = H ? H.dates.length - 1 : -1, tooOld = !H || hb < 0;
+      var star = function (v) { return v == null ? '<span class="na">Not rated</span>' : stars(v); };
+      var delta = function (a, b, dec, better) { if (a == null || b == null) return ''; var d = b - a; if (Math.abs(d) < Math.pow(10, -dec) / 2) return '<span class="muted">No change</span>'; return '<span class="dir ' + ((d > 0) === (better > 0) ? 'good' : 'bad') + '">' + (d > 0 ? '+' : '−') + Math.abs(d).toFixed(dec) + '</span>'; };
+      var D = f.deficiencies.filter(function (d) { return d[1] === 'H' && 'GHIJKL'.indexOf(d[3]) !== -1; });
+      var split = function (list, dateOf) { return [list.filter(function (x) { return dateOf(x) < when; }), list.filter(function (x) { return dateOf(x) >= when; })]; };
+      var g = split(D, function (d) { return d[0]; }), ijs = split(D.filter(function (d) { return 'JKL'.indexOf(d[3]) !== -1; }), function (d) { return d[0]; });
+      var fines = split((f.penalties.rows || []).filter(function (r) { return r[1] === 'Fine'; }), function (r) { return r[0]; }), dens = split((f.penalties.rows || []).filter(function (r) { return r[1] !== 'Fine'; }), function (r) { return r[0]; });
+      var sum = function (l) { return l.reduce(function (a, r) { return a + (r[2] || 0); }, 0); };
+      var qb = before >= 0 ? labels[before] : null, qa = after >= 0 ? labels[after] : null;
+      var num = function (v, dec, suf) { return v == null ? NA : fmt(v, dec) + (suf || ''); };
+      var rowQ = function (label, a, b, dec, suf, better, m) { return '<tr><td>' + label + '</td><td class="n">' + num(a, dec, suf) + '</td><td class="n strong">' + num(b, dec, suf) + '</td><td class="n">' + delta(a, b, dec, better) + '</td><td class="n">' + (m || '') + '</td></tr>'; };
+      var ob = occAt(before), oa = occAt(after), mb = mAt(before), ma = mAt(after);
+      var SFFN = ['None', 'SFF candidate', 'SFF'];
+      if (before < 0 && tooOld) { box.innerHTML = '<p class="muted small" style="margin:10px 0 0">The most recent change of ownership took effect ' + fdate(when) + ', before the history on file begins, so a before-and-after comparison is not available.</p>'; return; }
+      var h = '<h3 class="subh">Performance before and after the change of ownership <span class="muted" style="font-weight:400">· effective ' + fdate(when) + '</span></h3>';
+      h += '<div class="scroll"><table class="cards"><thead><tr><th>Quarterly measures</th><th class="n">Before' + (qb ? ' (' + qb + ')' : '') + '</th><th class="n">Latest' + (qa ? ' (' + qa + ')' : '') + '</th><th class="n">Change</th><th class="n">Market ' + esc(where) + '</th></tr></thead><tbody>' +
+        rowQ('Occupancy (Certified Beds)', ob == null ? null : ob * 100, oa == null ? null : oa * 100, 1, '%', 1, mb == null || ma == null ? '<span class="na">Not available</span>' : fmt(mb * 100, 1) + '% to ' + fmt(ma * 100, 1) + '% (' + ptsTxt(pts(ma, mb)) + ')') +
+        rowQ('Average residents per day', before < 0 || k == null ? null : O.r[k][before], after < 0 ? null : O.r[k][after], 1, '', 1) +
+        rowQ('Certified beds', before < 0 || k == null ? null : O.b[k][before], after < 0 ? null : O.b[k][after], 0, '', 0) +
+        rowQ('Nurse hours per resident day', before < 0 || k == null ? null : O.h[k][before], after < 0 ? null : O.h[k][after], 2, '', 1) + '</tbody></table></div>' +
+        (before < 0 ? '<p class="muted small" style="margin:6px 0 0">The change took effect before the first quarter on file (' + labels[0] + '), so there is no "before" quarter.</p>' : '') +
+        (after < 0 ? '<p class="muted small" style="margin:6px 0 0">No quarter that starts after the change is on file yet. The latest quarter CMS has published is ' + labels[n - 1] + '.</p>' : '');
+      h += '<div class="scroll" style="margin-top:12px"><table class="cards"><thead><tr><th>Ratings and status</th><th class="n">At the change' + (tooOld ? '' : ' (' + monthLabel(H.dates[hb]) + ' release)') + '</th><th class="n">Now</th><th class="n">Change</th></tr></thead><tbody>' +
+        [['Overall rating', 'overall'], ['Health inspection rating', 'health'], ['Staffing rating', 'staffing'], ['Quality measure rating', 'qm']].map(function (x) {
+          var a = tooOld ? null : H[x[1]][hb], b = hl < 0 ? null : H[x[1]][hl];
+          return '<tr><td>' + x[0] + '</td><td class="n">' + (tooOld ? '<span class="na">Before the history on file</span>' : star(a)) + '</td><td class="n">' + star(b) + '</td><td class="n">' + delta(a, b, 0, 1) + '</td></tr>';
+        }).join('') +
+        '<tr><td>Special Focus status</td><td class="n">' + (tooOld || !H.sff || H.sff[hb] == null ? '<span class="na">Not available</span>' : SFFN[H.sff[hb]]) + '</td><td class="n">' + (f.sff ? esc(f.sff) : 'None') + '</td><td></td></tr></tbody></table></div>';
+      h += '<div class="scroll" style="margin-top:12px"><table class="cards"><thead><tr><th>Dated events on CMS\'s current files</th><th class="n">Dated before the change</th><th class="n">Dated on or after the change</th></tr></thead><tbody>' +
+        '<tr><td>Citations at scope and severity G or higher</td><td class="n">' + g[0].length + '</td><td class="n strong">' + g[1].length + '</td></tr>' +
+        '<tr><td>Of those, immediate jeopardy</td><td class="n">' + ijs[0].length + '</td><td class="n strong">' + ijs[1].length + '</td></tr>' +
+        '<tr><td>Fines</td><td class="n">' + fines[0].length + (fines[0].length ? ' · ' + money(sum(fines[0])) : '') + '</td><td class="n strong">' + fines[1].length + (fines[1].length ? ' · ' + money(sum(fines[1])) : '') + '</td></tr>' +
+        '<tr><td>Payment denials</td><td class="n">' + dens[0].length + '</td><td class="n strong">' + dens[1].length + '</td></tr></tbody></table></div>' +
+        '<p class="src">The change date, buyer and seller are from CMS\'s Skilled Nursing Facility Change of Ownership file. "Before" is the last quarter that ended before the change; "Latest" is the most recent quarter that starts on or after it. Ratings at the change are from the last monthly release on or before it; the release history starts in ' + (H ? monthLabel(H.dates[0]) : 'October 2023') + '. Citations cover the last three inspection cycles and penalties the last three years, so events before those windows are not counted on either side. A survey after the change can cite conditions that began before it, and a change in a rating is not proof of what the new owner did. The market is the one selected in the Nearby section.</p>';
+      box.innerHTML = h;
+      labelCells(box);
+    }).catch(function () { var b = document.getElementById('chowperf'); if (b) b.innerHTML = ''; });
+  }
+
   var PEER_METRICS = [['Overall rating', IX.overall, 0, 1], ['Health inspection rating', IX.health, 0, 1], ['Staffing rating', IX.staffing, 0, 1], ['Quality measure rating', IX.qm, 0, 1],
     ['Occupancy (Certified Beds)', 'occ', 'p', 1], ['Total nurse hours per resident day', IX.hprd, 2, 1], ['Regulatory screening score', IX.risk, 0, -1]];
   function drawPeers(ccn) {
     var el = document.getElementById('peers'), me = byCcn()[ccn];
     if (!el || !me) return;
-    var mode = S.peerMode || '10', hasXY = me[IX.lat] != null && me[IX.lon] != null;
+    var mode = S.peerMode || '10', hasXY = me[IX.lat] != null && me[IX.lon] != null, miles = S.peerMiles || 15;
     if (!hasXY && mode !== 'county') mode = 'county';
-    var others = S.index.filter(function (r) { return r[0] !== ccn; }).map(function (r) {
+    S.peerExcl = S.peerExcl || {};
+    var excl = S.peerExcl[ccn] = S.peerExcl[ccn] || {}, nExcl = Object.keys(excl).length;
+    var every = S.index.filter(function (r) { return r[0] !== ccn; }).map(function (r) {
       var d = hasXY && r[IX.lat] != null && r[IX.lon] != null ? milesBetween([me[IX.lat], me[IX.lon]], [r[IX.lat], r[IX.lon]]) : null;
       return { r: r, d: d };
     });
-    var inScope = function (m) { return function (p) { return m === 'county' ? p.r[IX.state] === me[IX.state] && p.r[IX.county] === me[IX.county] : p.d != null && p.d <= +m; }; };
+    var others = every.filter(function (p) { return !excl[p.r[0]]; });
+    var inScope = function (m) { return function (p) { return m === 'county' ? p.r[IX.state] === me[IX.state] && p.r[IX.county] === me[IX.county] : p.d != null && p.d <= (m === 'custom' ? miles : +m); }; };
+    var byDist = function (a, b) { return (a.d == null ? 1e9 : a.d) - (b.d == null ? 1e9 : b.d) || a.r[IX.name].localeCompare(b.r[IX.name]); };
     /* Market occupancy for each area: total residents divided by total certified beds across the other
        facilities that report both. Larger facilities count for more, unlike the median in the table. */
     var myOcc = pval(me, 'occ');
-    var market = [['10', 'Within 10 miles'], ['25', 'Within 25 miles'], ['county', me[IX.county] ? countyLabel(me[IX.county], me[IX.state]) : 'Same county']].map(function (m) {
+    var areas = [['10', 'Within 10 miles'], ['25', 'Within 25 miles'], ['county', me[IX.county] ? countyLabel(me[IX.county], me[IX.state]) : 'Same county']];
+    if (mode === 'custom') areas.push(['custom', 'Within ' + miles + ' miles']);
+    var market = areas.map(function (m) {
       var list = !hasXY && m[0] !== 'county' ? [] : others.filter(inScope(m[0])).filter(function (p) { return p.r[IX.beds] && p.r[IX.residents] != null; });
       var beds = list.reduce(function (a, p) { return a + p.r[IX.beds]; }, 0), res = list.reduce(function (a, p) { return a + p.r[IX.residents]; }, 0);
       return { key: m[0], label: m[1], n: list.length, beds: beds, res: res, occ: beds ? res / beds : null };
     });
-    var marketHtml = '<div class="mkt">' + market.map(function (k) {
+    var marketHtml = '<div class="mkt' + (market.length === 4 ? ' four' : '') + '">' + market.map(function (k) {
       var gap = k.occ == null || myOcc == null ? null : (myOcc - k.occ) * 100;
       return '<button class="mktcard' + (mode === k.key ? ' on' : '') + '" data-peer="' + k.key + '"' + (!hasXY && k.key !== 'county' ? ' disabled' : '') + ' aria-pressed="' + (mode === k.key) + '">' +
         '<span class="k">Market occupancy · ' + esc(k.label) + '</span><span class="v">' + (k.occ == null ? 'Not available' : fmt(k.occ * 100, 1) + '%') + '</span>' +
@@ -1628,38 +1758,98 @@
         (k.n && k.n < 5 ? '<span class="s"><span class="chip tiny warn">' + (k.n < 3 ? 'Very limited sample' : 'Limited sample') + '</span></span>' : '') +
         '<span class="s strong">' + (gap == null ? '&nbsp;' : 'This facility at ' + fmt(myOcc * 100, 1) + '% is ' + (Math.abs(gap) < 0.05 ? 'in line with the market' : fmt(Math.abs(gap), 1) + ' points ' + (gap > 0 ? 'above' : 'below') + ' the market')) + '</span></button>';
     }).join('') + '</div>';
-    var peers = others.filter(inScope(mode)).sort(function (a, b) { return (a.d == null ? 1e9 : a.d) - (b.d == null ? 1e9 : b.d) || a.r[IX.name].localeCompare(b.r[IX.name]); });
-    var where = mode === 'county' ? 'in ' + esc(me[IX.county] ? countyLabel(me[IX.county], me[IX.state]) : 'the same county') + ', ' + esc(me[IX.state]) : 'within ' + mode + ' miles';
+    var listed = every.filter(inScope(mode)).sort(byDist);            // everything in the area, including excluded competitors
+    var peers = listed.filter(function (p) { return !excl[p.r[0]]; });
+    var where = mode === 'county' ? 'in ' + esc(me[IX.county] ? countyLabel(me[IX.county], me[IX.state]) : 'the same county') + ', ' + esc(me[IX.state]) : 'within ' + (mode === 'custom' ? miles : mode) + ' miles';
     var show = function (v, c) { return v == null ? NA : c[2] === 'p' ? fmt(v * 100, 1) + '%' : fmt(v, c[2]); };
     var h = '<div class="controls" style="margin-bottom:14px">' + [['10', 'Within 10 miles'], ['25', 'Within 25 miles'], ['county', 'Same county']].map(function (m) {
       return '<button data-peer="' + m[0] + '" aria-pressed="' + (mode === m[0]) + '"' + (!hasXY && m[0] !== 'county' ? ' disabled' : '') + ' class="' + (mode === m[0] ? 'primary' : '') + '">' + m[1] + '</button>';
-    }).join('') + '<span class="muted small">' + peers.length + (peers.length === 1 ? ' other facility ' : ' other facilities ') + where + '</span>' +
+    }).join('') + '<span class="customr noprint"><label for="peermi" class="small">Custom</label><input id="peermi" type="number" min="1" max="200" step="1" value="' + miles + '"' + (hasXY ? '' : ' disabled') + ' aria-label="Custom radius in miles"><span class="small">miles</span><button id="peermigo"' + (hasXY ? '' : ' disabled') + ' class="' + (mode === 'custom' ? 'primary' : '') + '">Apply</button></span>' +
+      '<span class="muted small">' + peers.length + (peers.length === 1 ? ' other facility ' : ' other facilities ') + where + (nExcl ? ' · ' + nExcl + ' excluded' : '') + '</span>' +
+      (nExcl ? '<button id="peerreset" class="noprint">Restore excluded</button>' : '') +
       (peers.length ? '<span style="flex:1"></span><a class="btn" href="#/p/' + [ccn].concat(peers.slice(0, 200).map(function (p) { return p.r[0]; })).join(',') + '">Open as portfolio</a>' : '') + '</div>' + marketHtml;
-    if (!peers.length) { el.innerHTML = h + '<p class="muted" style="margin:0">CMS lists no other nursing home ' + where + '.</p>'; wirePeers(ccn); return; }
+    var listHtml = listed.length ? '<details style="margin-top:14px" class="printopen"' + (listed.length <= 12 || nExcl ? ' open' : '') + '><summary class="small">List the ' + listed.length + ' nearby ' + (listed.length === 1 ? 'facility' : 'facilities') + ' and choose which count as competitors</summary><div class="scroll tall" style="margin-top:8px"><table class="cards"><thead><tr><th class="noprint">In market</th><th>Facility</th><th class="n">Miles</th><th class="n">Beds</th><th class="n">Occupancy</th><th class="n">Overall ★</th><th class="n">Health ★</th><th class="n">Staffing ★</th><th class="n">QM ★</th><th class="n">Screening score</th></tr></thead><tbody>' +
+      listed.map(function (p) {
+        var r = p.r, st = function (v) { return v == null ? '<span class="na">NR</span>' : '<i class="sw s' + v + '"></i>' + v; }, o = pval(r, 'occ'), out = !!excl[r[0]];
+        return '<tr' + (out ? ' class="excluded"' : '') + '><td class="noprint"><input type="checkbox" data-excl="' + esc(r[0]) + '"' + (out ? '' : ' checked') + ' aria-label="Count ' + esc(r[IX.name]) + ' as a competitor"></td><td>' + nameCell(r) + (out ? '<div><span class="chip tiny warn">Excluded</span></div>' : '') + '</td><td class="n">' + (p.d == null ? NA : fmt(p.d, 1)) + '</td><td class="n">' + fmt(r[IX.beds], 0) + '</td><td class="n">' + (o == null ? NA : fmt(o * 100, 1) + '%') + '</td><td class="n">' + st(r[IX.overall]) + '</td><td class="n">' + st(r[IX.health]) + '</td><td class="n">' + st(r[IX.staffing]) + '</td><td class="n">' + st(r[IX.qm]) + '</td><td class="n">' + fmt(r[IX.risk], 0) + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="muted small noprint" style="margin:8px 0 0">Untick a facility to leave it out of the market, for example a hospital-based unit or a specialty facility. Every figure in this section recalculates. Exclusions last for this visit only.</p></details>' : '';
+    var srcHtml = '<p class="src">Distance is a straight line between the coordinates CMS publishes, not driving distance. Rank 1 is the best of this facility and the nearby facilities that report the measure. The median covers the nearby facilities only. Market occupancy is calculated: total average residents divided by total certified beds across the other facilities in the area that report both, so it excludes this facility and larger facilities count for more. Differences are calculated before rounding, so they can differ by 0.1 from the rounded figures shown. An area with fewer than five other facilities is marked as a limited sample (fewer than three, very limited); this is a Bravo convention, not a CMS or HUD rule. Certified beds can include beds that are not in service, so true operating occupancy may be higher. Proximity does not establish that a facility is a true competitor. This is not a market study.</p>';
+    if (!peers.length) { el.innerHTML = h + '<p class="muted" style="margin:0">' + (listed.length ? 'Every nursing home ' + where + ' is excluded.' : 'CMS lists no other nursing home ' + where + '.') + '</p>' + listHtml + '<div id="peertrend" class="peertrend"></div>' + srcHtml; labelCells(el); wirePeers(ccn); peerTrend(ccn, [], where, mode); chowPerformance([], where); return; }
     h += '<div class="scroll"><table class="cards"><thead><tr><th>Measure</th><th class="n">This facility</th><th class="n">Nearby median</th><th class="n">Rank</th><th>Position</th></tr></thead><tbody>' + PEER_METRICS.map(function (c) {
-      var mine = pval(me, c[1]), others = peers.map(function (p) { return pval(p.r, c[1]); }).filter(function (v) { return v != null; });
-      var better = others.filter(function (v) { return c[3] > 0 ? v > mine : v < mine; }).length, n = others.length + 1;
-      var rankTxt = mine == null || !others.length ? NA : (better + 1) + ' of ' + n;
-      var pos = mine == null || !others.length ? '' : better === 0 ? '<span class="chip good">Best nearby</span>' : better + 1 <= n / 2 ? '<span class="chip">Top half</span>' : better + 1 === n ? '<span class="chip warn">Lowest nearby</span>' : '<span class="chip">Bottom half</span>';
-      return '<tr><td>' + c[0] + (c[3] < 0 ? ' <span class="muted small">(lower is better)</span>' : '') + '</td><td class="n strong">' + show(mine, c) + '</td><td class="n">' + show(median(others), c) + '</td><td class="n">' + rankTxt + '</td><td>' + pos + '</td></tr>';
-    }).join('') + '</tbody></table></div>' +
-      '<details style="margin-top:14px" class="printopen"' + (peers.length <= 12 ? ' open' : '') + '><summary class="small">List the ' + peers.length + ' nearby ' + (peers.length === 1 ? 'facility' : 'facilities') + '</summary><div class="scroll tall" style="margin-top:8px"><table class="cards"><thead><tr><th>Facility</th><th class="n">Miles</th><th class="n">Beds</th><th class="n">Occupancy</th><th class="n">Overall ★</th><th class="n">Health ★</th><th class="n">Staffing ★</th><th class="n">QM ★</th><th class="n">Screening score</th></tr></thead><tbody>' +
-      peers.map(function (p) {
-        var r = p.r, st = function (v) { return v == null ? '<span class="na">NR</span>' : '<i class="sw s' + v + '"></i>' + v; }, o = pval(r, 'occ');
-        return '<tr><td>' + nameCell(r) + '</td><td class="n">' + (p.d == null ? NA : fmt(p.d, 1)) + '</td><td class="n">' + fmt(r[IX.beds], 0) + '</td><td class="n">' + (o == null ? NA : fmt(o * 100, 1) + '%') + '</td><td class="n">' + st(r[IX.overall]) + '</td><td class="n">' + st(r[IX.health]) + '</td><td class="n">' + st(r[IX.staffing]) + '</td><td class="n">' + st(r[IX.qm]) + '</td><td class="n">' + fmt(r[IX.risk], 0) + '</td></tr>';
-      }).join('') + '</tbody></table></div></details>' +
-      '<div class="noprint" style="margin-top:14px"><div class="controls" style="margin:0"><button id="peermapbtn">' + (S.peerMap ? 'Hide map' : 'Show map') + '</button>' + mapLegend(true) + '</div><div id="peermap" class="pmap"></div></div>' +
-      '<p class="src">Distance is a straight line between the coordinates CMS publishes, not driving distance. Rank 1 is the best of this facility and the nearby facilities that report the measure. The median covers the nearby facilities only. Market occupancy is derived: total average residents divided by total certified beds across the other facilities in the area that report both, so it excludes this facility and larger facilities count for more. Differences are calculated before rounding, so they can differ by 0.1 from the rounded figures shown. An area with fewer than five other facilities is marked as a limited sample (fewer than three, very limited); this is a Bravo convention, not a CMS or HUD rule. Certified beds can include beds that are not in service, so true operating occupancy may be higher. This is not a market study.</p>';
+      var mine = pval(me, c[1]), vals = peers.map(function (p) { return pval(p.r, c[1]); }).filter(function (v) { return v != null; });
+      var better = vals.filter(function (v) { return c[3] > 0 ? v > mine : v < mine; }).length, n = vals.length + 1;
+      var rankTxt = mine == null || !vals.length ? NA : (better + 1) + ' of ' + n;
+      var pos = mine == null || !vals.length ? '' : better === 0 ? '<span class="chip good">Best nearby</span>' : better + 1 <= n / 2 ? '<span class="chip">Top half</span>' : better + 1 === n ? '<span class="chip warn">Lowest nearby</span>' : '<span class="chip">Bottom half</span>';
+      return '<tr><td>' + c[0] + (c[3] < 0 ? ' <span class="muted small">(lower is better)</span>' : '') + '</td><td class="n strong">' + show(mine, c) + '</td><td class="n">' + show(median(vals), c) + '</td><td class="n">' + rankTxt + '</td><td>' + pos + '</td></tr>';
+    }).join('') + '</tbody></table></div>' + listHtml +
+      '<div id="peertrend" class="peertrend"><p class="muted small" style="margin:14px 0 0">Loading occupancy history…</p></div>' +
+      '<div class="noprint" style="margin-top:14px"><div class="controls" style="margin:0"><button id="peermapbtn">' + (S.peerMap ? 'Hide map' : 'Show map') + '</button>' + mapLegend(true) + '</div><div id="peermap" class="pmap"></div></div>' + srcHtml;
     el.innerHTML = h;
     labelCells(el);
     wirePeers(ccn);
+    peerTrend(ccn, peers.map(function (p) { return p.r[0]; }), where, mode);
+    chowPerformance(peers.map(function (p) { return p.r[0]; }), where);
     var mb = document.getElementById('peermapbtn'), drawMap = function () { showMap(document.getElementById('peermap'), [me].concat(peers.map(function (p) { return p.r; })), { subject: ccn }); };
     mb.addEventListener('click', function () { S.peerMap = !S.peerMap; drawPeers(ccn); });
     if (S.peerMap) drawMap();
   }
+  /* Occupancy over time for the facility and for the market currently selected in the Nearby section. */
+  function peerTrend(ccn, peerCcns, where, mode) {
+    var box = document.getElementById('peertrend');
+    if (!box) return;
+    getOcc().then(function (O) {
+      if (!document.getElementById('peertrend') || S.peerShown !== ccn) return;
+      var pos = posOf(), k = pos[ccn], n = O.periods.length;
+      if (k == null || !n) { box.innerHTML = ''; return; }
+      var labels = O.periods.map(qLabel), mkt = peerCcns.map(function (c) { return pos[c]; }).filter(function (v) { return v != null; });
+      var res = O.r[k], beds = O.b[k], hrs = O.h[k], occ = res.map(function (v, i) { return v != null && beds[i] ? v / beds[i] : null; });
+      var M = O.periods.map(function (p, i) { return marketAt(O, mkt, i); }), mocc = M.map(function (m) { return m.occ; });
+      var last = -1; occ.forEach(function (v, i) { if (v != null) last = i; });
+      if (last < 0) { box.innerHTML = '<h3 class="subh">Occupancy over time</h3><p class="muted" style="margin:0">CMS has not published a census for this facility in any quarter on file.</p>'; return; }
+      var first = occ.findIndex(function (v) { return v != null; });
+      var yearAgo = -1; O.periods.forEach(function (p, i) { if (p[0].slice(5) === O.periods[last][0].slice(5) && +p[0].slice(0, 4) === +O.periods[last][0].slice(0, 4) - 1) yearAgo = i; });
+      var prior = last - 1 >= 0 && occ[last - 1] != null ? last - 1 : -1;
+      var pick = [['Latest quarter', last], ['Prior quarter', prior], ['Year earlier', yearAgo >= 0 && occ[yearAgo] != null ? yearAgo : -1], ['Earliest on file', first !== last ? first : -1]].filter(function (x) { return x[1] >= 0; });
+      var row = function (lab, i) {
+        return '<tr><td>' + lab + '</td><td>' + labels[i] + '</td><td class="n">' + fmt(res[i], 1) + '</td><td class="n">' + fmt(beds[i], 0) + '</td><td class="n strong">' + (occ[i] == null ? NA : fmt(occ[i] * 100, 1) + '%') + '</td><td class="n">' + (mocc[i] == null ? NA : fmt(mocc[i] * 100, 1) + '%') + '</td><td class="n">' + ptsTxt(pts(occ[i], mocc[i])) + '</td><td class="n">' + (M[i].n || '') + '</td></tr>';
+      };
+      var head = '<thead><tr><th></th><th>Quarter</th><th class="n">Avg residents</th><th class="n">Certified beds</th><th class="n">Occupancy</th><th class="n">Market occupancy</th><th class="n">Facility vs market</th><th class="n">Market facilities</th></tr></thead>';
+      /* What moved occupancy: the census, or the number of certified beds */
+      var base = yearAgo >= 0 && occ[yearAgo] != null ? yearAgo : first, why = '';
+      if (base !== last && occ[base] != null) {
+        var total = pts(occ[last], occ[base]), census = (res[last] - res[base]) / beds[base] * 100, cap = total - census;
+        why = '<p style="margin:10px 0 0">Since ' + labels[base] + ', occupancy moved ' + ptsTxt(total) + ' (from ' + fmt(occ[base] * 100, 1) + '% to ' + fmt(occ[last] * 100, 1) + '%). ' +
+          (beds[last] === beds[base] ? 'Certified beds were unchanged at ' + fmt(beds[last], 0) + ', so the whole change came from the census, which went from ' + fmt(res[base], 1) + ' to ' + fmt(res[last], 1) + ' residents.' :
+            'The census went from ' + fmt(res[base], 1) + ' to ' + fmt(res[last], 1) + ' residents, which accounts for ' + ptsTxt(census) + '. Certified beds went from ' + fmt(beds[base], 0) + ' to ' + fmt(beds[last], 0) + ', which accounts for the other ' + ptsTxt(cap) + '.') +
+          (mocc[last] != null && mocc[base] != null ? ' Over the same period the market moved ' + ptsTxt(pts(mocc[last], mocc[base])) + ' (from ' + fmt(mocc[base] * 100, 1) + '% to ' + fmt(mocc[last] * 100, 1) + '%).' : '') + '</p>';
+      }
+      var bedChanges = [];
+      for (var i = 1; i < n; i++) if (beds[i] != null && beds[i - 1] != null && beds[i] !== beds[i - 1]) bedChanges.push(labels[i] + ': ' + fmt(beds[i - 1], 0) + ' to ' + fmt(beds[i], 0));
+      var gapQ = false; for (var j = 1; j < n; j++) { var a = new Date(O.periods[j - 1][0]), b = new Date(O.periods[j][0]); if ((b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() > 3) gapQ = true; }
+      box.innerHTML = '<h3 class="subh">Occupancy over time <span class="muted" style="font-weight:400">· this facility against the market ' + where + '</span></h3>' +
+        dualChart('Occupancy (Certified Beds) by quarter', labels, occ, mocc, 'This facility', mkt.length ? 'Market' : 'Market (none selected)') +
+        '<div class="rgrid three" style="margin-top:10px">' + trendChart('Average residents per day', O.periods.map(function (p) { return p[0]; }), res, 1, '', labels) + trendChart('Certified beds', O.periods.map(function (p) { return p[0]; }), beds, 0, '', labels) + trendChart('Nurse hours per resident day', O.periods.map(function (p) { return p[0]; }), hrs, 2, '', labels) + '</div>' + why +
+        (bedChanges.length ? '<p class="small" style="margin:8px 0 0"><b>Certified bed changes:</b> ' + esc(bedChanges.join('; ')) + '.</p>' : '') +
+        (occ.some(function (v) { return v != null && v > 1; }) ? '<p class="small" style="margin:8px 0 0"><b>Occupancy above 100%:</b> CMS\'s census is for a past quarter and its bed count is current, so a facility that reduced its certified beds can show more residents than beds. Read those quarters with care.</p>' : '') +
+        '<div class="scroll" style="margin-top:10px"><table class="cards">' + head + '<tbody>' + pick.map(function (x) { return row(x[0], x[1]); }).join('') + '</tbody></table></div>' +
+        '<details style="margin-top:8px" class="printopen"><summary class="small">Show all ' + n + ' quarters</summary><div class="scroll" style="margin-top:8px"><table class="cards">' + head + '<tbody>' + O.periods.map(function (p, i) { return i; }).reverse().map(function (i) { return row('', i); }).join('') + '</tbody></table></div></details>' +
+        '<p class="src" style="margin-top:10px">CMS reports average residents per day once a quarter, from resident assessments, and repeats it in each monthly release until the next quarter is published; the latest quarter on file is ' + labels[n - 1] + '. Certified beds are as of the last monthly release for each quarter. The market line uses the facilities counted as competitors today' + (mode === 'county' ? ' in the county' : '') + ', with each quarter\'s own census and beds, and counts only those reporting both.' + (gapQ ? ' CMS did not publish every quarter, so the line skips any quarter that is missing.' : '') + ' Source: CMS Provider Information monthly releases and archives.</p>';
+      labelCells(box);
+    }).catch(function () { var b = document.getElementById('peertrend'); if (b) b.innerHTML = '<p class="muted small" style="margin:14px 0 0">Occupancy history could not be loaded.</p>'; });
+  }
   function wirePeers(ccn) {
+    S.peerShown = ccn;
     Array.prototype.forEach.call(document.querySelectorAll('#peers [data-peer]'), function (b) {
       b.addEventListener('click', function () { S.peerMode = b.dataset.peer; drawPeers(ccn); });
+    });
+    var mi = document.getElementById('peermi'), go = document.getElementById('peermigo');
+    var apply = function () { var v = Math.round(+mi.value); if (!(v >= 1)) return; S.peerMiles = Math.min(200, v); S.peerMode = 'custom'; drawPeers(ccn); };
+    if (go) go.addEventListener('click', apply);
+    if (mi) mi.addEventListener('keydown', function (e) { if (e.key === 'Enter') apply(); });
+    var rs = document.getElementById('peerreset');
+    if (rs) rs.addEventListener('click', function () { S.peerExcl[ccn] = {}; drawPeers(ccn); });
+    Array.prototype.forEach.call(document.querySelectorAll('#peers [data-excl]'), function (cb) {
+      cb.addEventListener('change', function () { if (cb.checked) delete S.peerExcl[ccn][cb.dataset.excl]; else S.peerExcl[ccn][cb.dataset.excl] = 1; drawPeers(ccn); });
     });
   }
 
@@ -1800,6 +1990,22 @@
     });
   }
 
+  /* Occupancy by quarter for a group of facilities: total residents over total certified beds. */
+  function portfolioOccupancy(rows) {
+    getOcc().then(function (O) {
+      var box = document.getElementById('pocc');
+      if (!box || !O.periods.length) return;
+      var pos = posOf(), ks = rows.map(function (r) { return pos[r[0]]; }).filter(function (v) { return v != null; }), labels = O.periods.map(qLabel), dates = O.periods.map(function (p) { return p[0]; });
+      var M = O.periods.map(function (p, i) { return marketAt(O, ks, i); });
+      if (!M.some(function (m) { return m.occ != null; })) return;
+      var last = M.length - 1, first = M.findIndex(function (m) { return m.occ != null; });
+      box.innerHTML = '<h3 class="subh">Occupancy by quarter</h3><div class="rgrid three">' +
+        trendChart('Occupancy (Certified Beds)', dates, M.map(function (m) { return m.occ == null ? null : m.occ * 100; }), 1, '%', labels) +
+        trendChart('Average residents per day', dates, M.map(function (m) { return m.n ? m.res : null; }), 0, '', labels) +
+        trendChart('Certified beds', dates, M.map(function (m) { return m.n ? m.beds : null; }), 0, '', labels) + '</div>' +
+        '<p class="src" style="margin-top:8px">Total residents divided by total certified beds for the facilities in this list today, by the quarter CMS reports the census for. ' + (M[first].n !== M[last].n ? M[first].n + ' of them reported in ' + labels[first] + ' and ' + M[last].n + ' in ' + labels[last] + ', so part of any change in the totals is a change in which facilities reported. ' : '') + 'Source: CMS Provider Information monthly releases and archives.</p>';
+    }).catch(function () {});
+  }
   function wirePortfolioDetail(rows, title) {
     var box = document.getElementById('pdetail');
     if (!box) return;
@@ -1807,7 +2013,8 @@
       box.innerHTML = '<p class="muted" style="margin:0">Loading ' + rows.length + ' facility files…</p>';
       loadFacilities(rows.map(function (r) { return r[0]; })).then(function (fs) {
         var trend = portfolioTrend(fs, title || 'Portfolio');
-        box.innerHTML = trend.html;
+        box.innerHTML = trend.html + '<div id="pocc"></div>';
+        portfolioOccupancy(rows);
         trend.wire();
       });
     };
@@ -1898,7 +2105,7 @@
         }).join('') + '</tbody></table></div>' : '<p class="muted" style="margin:0">' + (chainRows.length ? 'No operator on this list matches.' : 'None of these facilities is in a CMS chain.') + '</p>';
       };
       app.innerHTML = printHead('Ownership changes') + '<div class="phead"><div><h1>Ownership changes</h1><div class="sub">' + all.length + ' facilities CMS flags as having changed ownership in the last 12 months · CMS data as of ' + fdate(S.manifest.processing_date) + '</div></div>' +
-        '<div class="controls"><button id="copen" class="primary">Open as portfolio</button><button id="cxlsx">Download Excel</button><button onclick="window.print()">Print / PDF</button></div></div>' +
+        '<div class="controls"><a class="btn" href="#/chow/all">Every transaction since 2016</a><button id="copen" class="primary">Open as portfolio</button><button id="cxlsx">Download Excel</button><button onclick="window.print()">Print / PDF</button></div></div>' +
         '<div class="callout"><strong>This list runs several months behind.</strong> ' + (latest ? 'The most recent change on file took effect ' + fdate(latest) + '. ' : '') +
           'CMS publishes its change of ownership file quarterly, and a transaction takes months to appear in it, so a recent sale may not be listed yet.' +
           (nEst + nNone ? ' ' + (all.length - nEst - nNone) + ' of these ' + all.length + ' have an effective date, buyer, and seller reported by CMS. ' + (nEst ? nEst + (nEst === 1 ? ' has' : ' have') + ' an estimated date, marked as such. ' : '') + (nNone ? nNone + (nNone === 1 ? ' has' : ' have') + ' no date on file.' : '') :
@@ -1997,36 +2204,212 @@
     }).catch(function (e) { S.chow = null; app.innerHTML = '<div class="card"><h1>Ownership changes</h1><p>' + esc(e.message) + '</p></div>'; });
   }
 
+  /* ---------- Early warning: one prioritized list of what needs attention ---------- */
+  var ALERT_FINE = 25000, ALERT_OCC_DROP = 5;
+  function renderAlerts() {
+    app.innerHTML = '<p class="muted">Loading early warning report…</p>';
+    Promise.all([getChanges().catch(function () { return null; }), getOcc().catch(function () { return null; })]).then(function (res) {
+      var ch = res[0], O = res[1], map = byCcn(), pos = posOf(), T = S.lookups.risk.tiers, saved = loadPortfolios();
+      S.alScope = S.alScope || (S.shared.length ? 'bravo' : saved.length ? 'mine' : 'all');
+      S.alView = S.alView || 'new';
+      var names = {};
+      S.shared.concat(saved).forEach(function (p) { p.ccns.forEach(function (c) { (names[c] = names[c] || []).push(p.name); }); });
+      var changed = {}, newFines = (ch && ch.new_fines) || {};
+      if (ch) ch.items.forEach(function (c) { (changed[c[0]] = changed[c[0]] || {})[c[1]] = c; });
+      var labels = O ? O.periods.map(qLabel) : [];
+      /* One facility's alerts: [severity, group, label, detail] */
+      function alertsFor(r) {
+        var out = [], c = changed[r[0]] || {}, k = pos[r[0]];
+        if (c.sff) { if (c.sff[3] !== 'None') out.push([10, 'new', 'New ' + (c.sff[3] === 'SFF' ? 'Special Focus Facility' : 'SFF candidate'), 'Was ' + c.sff[2]]); else out.push([0, 'resolved', 'No longer ' + c.sff[2], 'Special Focus status removed']); }
+        if (c.abuse) { if (c.abuse[3]) out.push([9, 'new', 'Abuse icon added', '']); else out.push([0, 'resolved', 'Abuse icon removed', '']); }
+        if (c.ij) out.push([9, 'new', 'New immediate jeopardy citation', c.ij[2] + ' to ' + c.ij[3] + ' in the last 3 cycles']);
+        if (c.denials) out.push([8, 'new', 'New payment denial', c.denials[2] + ' to ' + c.denials[3]]);
+        if (c.harm) out.push([6, 'new', 'New actual harm citation', c.harm[2] + ' to ' + c.harm[3] + ' in the last 3 cycles']);
+        if (c.fines) {
+          var nf = newFines[r[0]] || [], big = nf.filter(function (x) { return x[1] >= ALERT_FINE; });
+          var txt = nf.length ? nf.map(function (x) { return money(x[1]).replace(/<[^>]+>/g, '') + ' dated ' + fdate(x[0]); }).join('; ') : 'Fine total now ' + money(c.fines[3]).replace(/<[^>]+>/g, '');
+          out.push([big.length ? 7 : 3, 'new', big.length ? 'New fine of $25,000 or more' : 'New fine', txt]);
+        }
+        if (c.overall && c.overall[3] != null && c.overall[3] <= 2 && (c.overall[2] == null || c.overall[2] > c.overall[3])) out.push([6, 'new', 'Overall rating fell to ' + c.overall[3] + (c.overall[3] === 1 ? ' star' : ' stars'), 'Was ' + starTxt(c.overall[2])]);
+        if (c.overall && c.overall[2] != null && c.overall[2] <= 2 && c.overall[3] != null && c.overall[3] > 2) out.push([0, 'resolved', 'Overall rating rose to ' + c.overall[3] + ' stars', 'Was ' + starTxt(c.overall[2])]);
+        if (c.chow) out.push([2, 'new', 'Newly flagged as changed ownership', '']);
+        if (O && k != null) {
+          var occ = O.r[k].map(function (v, i) { return v != null && O.b[k][i] ? v / O.b[k][i] : null; }), n = occ.length, last = n - 1;
+          if (occ[last] != null) {
+            var ya = -1; O.periods.forEach(function (p, i) { if (p[0].slice(5) === O.periods[last][0].slice(5) && +p[0].slice(0, 4) === +O.periods[last][0].slice(0, 4) - 1) ya = i; });
+            if (ya >= 0 && occ[ya] != null && (occ[ya] - occ[last]) * 100 >= ALERT_OCC_DROP) out.push([7, 'cont', 'Occupancy down ' + fmt((occ[ya] - occ[last]) * 100, 1) + ' points in a year', fmt(occ[ya] * 100, 1) + '% in ' + labels[ya] + ' to ' + fmt(occ[last] * 100, 1) + '% in ' + labels[last]]);
+            if (n >= 3 && occ[last - 1] != null && occ[last - 2] != null && occ[last] < occ[last - 1] && occ[last - 1] < occ[last - 2]) out.push([4, 'cont', 'Occupancy fell two quarters in a row', fmt(occ[last - 2] * 100, 1) + '%, ' + fmt(occ[last - 1] * 100, 1) + '%, ' + fmt(occ[last] * 100, 1) + '% (' + labels[last - 2] + ' to ' + labels[last] + ')']);
+          }
+        }
+        if (r[IX.sff] && !(c.sff && c.sff[3] !== 'None')) out.push([8, 'cont', r[IX.sff] === 'SFF' ? 'Special Focus Facility' : 'SFF candidate', 'Unchanged this release']);
+        if (r[IX.abuse] && !(c.abuse && c.abuse[3])) out.push([5, 'cont', 'Abuse icon', 'Unchanged this release']);
+        if (r[IX.overall] != null && r[IX.overall] <= 2 && !(c.overall && c.overall[3] === r[IX.overall] && (c.overall[2] == null || c.overall[2] > c.overall[3]))) out.push([3, 'cont', 'Overall rating of ' + r[IX.overall] + (r[IX.overall] === 1 ? ' star' : ' stars'), 'Not new this release']);
+        return out;
+      }
+      function draw() {
+        var set = null;
+        if (S.alScope === 'bravo') { set = {}; S.shared.forEach(function (p) { p.ccns.forEach(function (c) { set[c] = 1; }); }); }
+        else if (S.alScope === 'mine') { set = {}; saved.forEach(function (p) { p.ccns.forEach(function (c) { set[c] = 1; }); }); }
+        else if (S.alScope.indexOf('shared:') === 0) { set = {}; (S.shared.filter(function (p) { return 'shared:' + p.id === S.alScope; })[0] || { ccns: [] }).ccns.forEach(function (c) { set[c] = 1; }); }
+        else if (S.alScope !== 'all') { set = {}; (saved.filter(function (p) { return p.id === S.alScope; })[0] || { ccns: [] }).ccns.forEach(function (c) { set[c] = 1; }); }
+        var rows = S.index.filter(function (r) { return !set || set[r[0]]; }), nFac = rows.length;
+        var all = rows.map(function (r) { return { r: r, a: alertsFor(r) }; });
+        var count = function (g) { return all.filter(function (x) { return x.a.some(function (y) { return y[1] === g; }); }).length; };
+        var view = S.alView, list = all.map(function (x) { var a = x.a.filter(function (y) { return y[1] === view; }).sort(function (p, q) { return q[0] - p[0]; }); return { r: x.r, a: a, w: a.reduce(function (s, y) { return s + y[0]; }, 0), top: a.length ? a[0][0] : 0 }; })
+          .filter(function (x) { return x.a.length; }).sort(function (p, q) { return q.top - p.top || q.w - p.w || p.r[IX.name].localeCompare(q.r[IX.name]); });
+        var CAP = 400;
+        var chipCls = function (sev) { return sev >= 8 ? 'bad' : sev >= 5 ? 'warn' : sev === 0 ? 'good' : ''; };
+        var h = printHead('Early warning') + '<div class="phead"><div><h1>Early warning</h1><div class="sub">' + nFac.toLocaleString() + (nFac === 1 ? ' facility' : ' facilities') + ' checked' + (ch ? ' · CMS release ' + fdate(ch.to) + ' against ' + fdate(ch.from) : '') + (O && labels.length ? ' · occupancy through ' + labels[labels.length - 1] : '') + '</div></div>' +
+          '<div class="controls"><select id="alscope" aria-label="Facilities to include">' + (S.shared.length ? '<option value="bravo">All portfolios</option>' + S.shared.map(function (p) { return '<option value="shared:' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('') : '') +
+          (saved.length ? '<option value="mine">Portfolios on this device only</option>' : '') + saved.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('') + '<option value="all">All facilities</option></select><button id="alxlsx">Download Excel</button><button onclick="window.print()">Print / PDF</button></div></div>' +
+          '<div class="controls altabs noprint">' + [['new', 'New this release'], ['cont', 'Continuing'], ['resolved', 'Resolved this release']].map(function (v) { return '<button data-alview="' + v[0] + '" class="' + (view === v[0] ? 'primary' : '') + '">' + v[1] + ' <b>' + count(v[0]) + '</b></button>'; }).join('') + '</div>' +
+          '<h2 class="printonly" style="margin:0 0 8px">' + (view === 'new' ? 'New this release' : view === 'cont' ? 'Continuing' : 'Resolved this release') + '</h2>' +
+          (list.length ? '<div class="card" style="padding:6px 8px"><div class="scroll"><table class="cards"><thead><tr><th style="min-width:230px">Facility</th><th>State</th><th>Portfolio</th><th>Tier</th><th class="n">Occupancy</th><th>' + (view === 'resolved' ? 'What improved' : 'What needs attention') + '</th></tr></thead><tbody>' + list.slice(0, CAP).map(function (x) {
+            var r = x.r, ti = Rollup.tierOf(r, T), o = pval(r, 'occ');
+            return '<tr><td>' + nameCell(r) + '</td><td>' + esc(r[IX.state]) + '</td><td class="small">' + esc((names[r[0]] || []).join(', ')) + '</td><td>' + (ti == null ? '' : '<span class="chip tier t' + ti + '">' + esc(T[ti][2]) + '</span>') + '</td><td class="n">' + (o == null ? NA : fmt(o * 100, 1) + '%') + '</td><td>' +
+              x.a.map(function (y) { return '<div class="alitem"><span class="chip ' + chipCls(y[0]) + '">' + esc(y[2]) + '</span>' + (y[3] ? ' <span class="muted small">' + esc(y[3]) + '</span>' : '') + '</div>'; }).join('') + '</td></tr>';
+          }).join('') + '</tbody></table></div>' + (list.length > CAP ? '<p class="muted small" style="padding:8px">Showing the first ' + CAP + ' of ' + list.length.toLocaleString() + ', most serious first. Choose a portfolio, or download the Excel file for all of them.</p>' : '') + '</div>' :
+            '<div class="card"><p style="margin:0">' + (view === 'new' ? 'Nothing new needs attention in this release for the facilities selected.' : view === 'cont' ? 'No continuing conditions for the facilities selected.' : 'Nothing was resolved in this release for the facilities selected.') + '</p></div>') +
+          '<p class="src"><b>New this release</b> compares the two most recent CMS releases: a new Special Focus designation, abuse icon, immediate jeopardy or actual harm citation, payment denial, fine (flagged at ' + money(ALERT_FINE).replace(/<[^>]+>/g, '') + ' or more), an overall rating that fell to 1 or 2 stars, or a new change of ownership flag. New fines are matched by CMS Fine ID. <b>Continuing</b> lists conditions that were already present: Special Focus status, the abuse icon, an overall rating of 1 or 2 stars, occupancy down ' + ALERT_OCC_DROP + ' points or more from the same quarter a year earlier, or occupancy that fell two quarters in a row. <b>Resolved</b> lists a removed Special Focus status or abuse icon and an overall rating that rose above 2 stars. CMS updates the census once a quarter, so the occupancy items change quarterly. The thresholds are Bravo screening conventions, not CMS or HUD rules. Contract staffing is not included yet. Sources: CMS Provider Information, Health Deficiencies and Penalties.</p>';
+        app.innerHTML = h;
+        labelCells(app);
+        setPrintFooter('Bravo Capital · SNF Analytics · Early warning · CMS data as of ' + fdate(S.manifest.processing_date));
+        var sel = document.getElementById('alscope'); sel.value = S.alScope;
+        sel.addEventListener('change', function () { S.alScope = sel.value; draw(); });
+        Array.prototype.forEach.call(app.querySelectorAll('[data-alview]'), function (b) { b.addEventListener('click', function () { S.alView = b.dataset.alview; draw(); }); });
+        document.getElementById('alxlsx').addEventListener('click', function () {
+          var rowsOut = [];
+          all.forEach(function (x) { x.a.forEach(function (y) { rowsOut.push([y[1] === 'new' ? 'New this release' : y[1] === 'cont' ? 'Continuing' : 'Resolved this release', y[0], y[2], y[3], x.r[0], x.r[IX.name], x.r[IX.city], x.r[IX.state], (names[x.r[0]] || []).join(', '), pval(x.r, 'occ'), x.r[IX.overall], x.r[IX.risk]]); }); });
+          rowsOut.sort(function (a, b) { return a[0].localeCompare(b[0]) || b[1] - a[1] || String(a[5]).localeCompare(String(b[5])); });
+          exportXlsx('Early_warning_' + S.manifest.processing_date + '.xlsx', [{ name: 'Early warning', title: 'Early warning report' + (ch ? ': CMS release ' + ch.to + ' against ' + ch.from : ''),
+            columns: [{ header: 'Group', width: 22 }, { header: 'Priority (10 is highest)', width: 12, fmt: '0' }, { header: 'Item', width: 38 }, { header: 'Detail', width: 60 }, { header: 'CCN', width: 9 }, { header: 'Facility', width: 44 }, { header: 'City', width: 18 }, { header: 'State', width: 7 }, { header: 'Portfolio', width: 32 }, { header: 'Occupancy (Certified Beds)', width: 12, fmt: '0.0%' }, { header: 'Overall rating', width: 9, fmt: '0' }, { header: 'Regulatory screening score', width: 12, fmt: '0' }],
+            rows: rowsOut }], this);
+        });
+        window.scrollTo(0, 0);
+      }
+      draw();
+    }).catch(function (e) { app.innerHTML = '<div class="card"><h1>Early warning</h1><p>' + esc(e.message) + '</p></div>'; });
+  }
+
+  /* ---------- Every change of ownership CMS has on file ---------- */
+  function renderChowAll() {
+    app.innerHTML = '<p class="muted">Loading transactions…</p>';
+    if (!S.txn) S.txn = getJSON('data/transactions.json');
+    Promise.all([S.txn, getOcc().catch(function () { return null; })]).then(function (res) {
+      var TX = res[0], O = res[1], T = S.lookups.risk.tiers, F = S.txF = S.txF || { q: '', state: '', year: '' };
+      var labels = O ? O.periods.map(qLabel) : [], n = labels.length;
+      var all = TX.map(function (t) {
+        var r = S.index[t[0]], k = t[0], before = -1, after = -1;
+        if (O) { O.periods.forEach(function (p, i) { if (p[1] < t[1]) before = i; }); for (var i = n - 1; i >= 0; i--) if (O.periods[i][0] >= t[1] && O.r[k][i] != null) { after = i; break; } }
+        var occ = function (i) { return !O || i < 0 || O.r[k][i] == null || !O.b[k][i] ? null : O.r[k][i] / O.b[k][i]; };
+        return { r: r, date: t[1], buyer: t[2], seller: t[3], kind: t[4], ob: occ(before), oa: occ(after), qb: before, qa: after };
+      });
+      var states = {}, years = {};
+      all.forEach(function (x) { states[x.r[IX.state]] = 1; years[x.date.slice(0, 4)] = 1; });
+      app.innerHTML = printHead('Changes of ownership') + '<a class="back" href="#/chow">← Flagged in the last 12 months</a>' +
+        '<div class="phead"><div><h1>Every change of ownership on file</h1><div class="sub">' + all.length.toLocaleString() + ' transactions since 2016 at facilities in the current CMS release · CMS data as of ' + fdate(S.manifest.processing_date) + '</div></div>' +
+        '<div class="controls"><button id="txopen" class="primary">Open as portfolio</button><button id="txxlsx">Download Excel</button><button onclick="window.print()">Print / PDF</button></div></div>' +
+        '<div class="card" style="padding:6px 8px"><div class="controls noprint" style="padding:8px 6px 4px;margin:0"><input id="txq" type="search" placeholder="Filter by facility, city, buyer, or seller" value="' + esc(F.q) + '"><select id="txst" aria-label="State"><option value="">All states</option>' + Object.keys(states).sort().map(function (s) { return '<option' + (s === F.state ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>' +
+        '<select id="txyr" aria-label="Year"><option value="">All years</option>' + Object.keys(years).sort().reverse().map(function (y) { return '<option' + (y === F.year ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select><span id="txn" class="muted small"></span></div><div class="scroll" id="txtable"></div></div>' +
+        '<p class="src">Every transaction is as reported in CMS\'s Skilled Nursing Facility Change of Ownership file' + (S.lookups.chow_version ? ' (version ' + fdate(S.lookups.chow_version) + ')' : '') + ', which starts in 2016 and records Medicare enrollment changes of ownership. It does not show real estate sales or prices, and a transaction takes months to appear. Occupancy before is the last quarter that ended before the change; latest is the most recent quarter starting on or after it. The quarterly history starts in ' + (labels[0] || 'Q2 2023') + ', so earlier changes have no "before". A transaction at a facility that has since closed or changed its CCN is not listed.</p>';
+      var shown = all;
+      function draw() {
+        var terms = F.q.toLowerCase().split(/\s+/).filter(Boolean);
+        shown = all.filter(function (x) {
+          if (F.state && x.r[IX.state] !== F.state) return false;
+          if (F.year && x.date.slice(0, 4) !== F.year) return false;
+          if (!terms.length) return true;
+          var hay = (x.r[0] + ' ' + x.r[IX.name] + ' ' + (x.r[IX.legal] || '') + ' ' + x.r[IX.city] + ' ' + x.buyer + ' ' + x.seller + ' ' + (x.r[IX.chain] || '')).toLowerCase();
+          return terms.every(function (t) { return hay.indexOf(t) !== -1; });
+        });
+        var CAP = 300;
+        document.getElementById('txn').textContent = shown.length.toLocaleString() + ' of ' + all.length.toLocaleString() + ' shown';
+        document.getElementById('txopen').disabled = !shown.length;
+        var el = document.getElementById('txtable');
+        el.innerHTML = shown.length ? '<table class="cards"><thead><tr><th>Effective date</th><th style="min-width:220px">Facility</th><th>State</th><th>Buyer and seller</th><th class="n">Occupancy before</th><th class="n">Latest</th><th class="n">Change</th><th class="n">Overall ★ now</th><th>Tier now</th></tr></thead><tbody>' + shown.slice(0, CAP).map(function (x) {
+          var r = x.r, ti = Rollup.tierOf(r, T), d = pts(x.oa, x.ob);
+          return '<tr><td style="white-space:nowrap">' + fdate(x.date) + '</td><td>' + nameCell(r) + '</td><td>' + esc(r[IX.state]) + '</td><td class="small"><div><span class="muted">Buyer</span> ' + esc(x.buyer || 'Not reported') + '</div><div><span class="muted">Seller</span> ' + esc(x.seller || 'Not reported') + '</div></td>' +
+            '<td class="n">' + (x.ob == null ? '<span class="na">' + (x.qb < 0 ? 'Before history' : 'NA') + '</span>' : fmt(x.ob * 100, 1) + '%<div class="muted small">' + labels[x.qb] + '</div>') + '</td><td class="n">' + (x.oa == null ? '<span class="na">' + (x.qa < 0 ? 'Too recent' : 'NA') + '</span>' : fmt(x.oa * 100, 1) + '%<div class="muted small">' + labels[x.qa] + '</div>') + '</td>' +
+            '<td class="n">' + (d == null ? '' : '<span class="dir ' + (d > 0.05 ? 'good' : d < -0.05 ? 'bad' : '') + '">' + ptsTxt(d) + '</span>') + '</td><td class="n">' + (r[IX.overall] == null ? '<span class="na">NR</span>' : '<i class="sw s' + r[IX.overall] + '"></i>' + r[IX.overall]) + '</td><td>' + (ti == null ? '' : '<span class="chip tier t' + ti + '">' + esc(T[ti][2]) + '</span>') + '</td></tr>';
+        }).join('') + '</tbody></table>' + (shown.length > CAP ? '<p class="muted small" style="padding:8px">Showing the ' + CAP + ' most recent of ' + shown.length.toLocaleString() + '. Filter by state, year, or name, or download the Excel file for all of them.</p>' : '') : '<p class="muted" style="padding:10px">No transaction matches.</p>';
+        labelCells(el);
+      }
+      var q = document.getElementById('txq'), st = document.getElementById('txst'), yr = document.getElementById('txyr');
+      q.addEventListener('input', function () { F.q = q.value; draw(); });
+      st.addEventListener('change', function () { F.state = st.value; draw(); });
+      yr.addEventListener('change', function () { F.year = yr.value; draw(); });
+      document.getElementById('txopen').addEventListener('click', function () { var seen = {}, list = []; shown.forEach(function (x) { if (!seen[x.r[0]] && list.length < 300) { seen[x.r[0]] = 1; list.push(x.r[0]); } }); location.hash = '#/p/' + list.join(','); });
+      document.getElementById('txxlsx').addEventListener('click', function () {
+        exportXlsx('Changes_of_ownership_' + S.manifest.processing_date + '.xlsx', [{ name: 'Transactions', title: 'CMS changes of ownership' + (shown.length < all.length ? ' (' + shown.length + ' of ' + all.length + ', filtered)' : ''),
+          columns: [{ header: 'Effective date', width: 14 }, { header: 'CCN', width: 9 }, { header: 'Facility', width: 44 }, { header: 'City', width: 18 }, { header: 'State', width: 7 }, { header: 'Buyer', width: 42 }, { header: 'Seller', width: 42 }, { header: 'Type', width: 22 }, { header: 'Occupancy before', width: 12, fmt: '0.0%' }, { header: 'Quarter before', width: 12 }, { header: 'Occupancy latest', width: 12, fmt: '0.0%' }, { header: 'Latest quarter', width: 12 }, { header: 'Overall rating now', width: 9, fmt: '0' }, { header: 'Regulatory screening score now', width: 12, fmt: '0' }],
+          rows: shown.map(function (x) { var r = x.r; return [x.date, r[0], r[IX.name], r[IX.city], r[IX.state], x.buyer, x.seller, x.kind, x.ob, x.qb >= 0 ? labels[x.qb] : '', x.oa, x.qa >= 0 ? labels[x.qa] : '', r[IX.overall], r[IX.risk]]; }) }], this);
+      });
+      setPrintFooter('Bravo Capital · SNF Analytics · Changes of ownership · CMS data as of ' + fdate(S.manifest.processing_date));
+      draw();
+      window.scrollTo(0, 0);
+    }).catch(function (e) { S.txn = null; app.innerHTML = '<div class="card"><h1>Changes of ownership</h1><p>' + esc(e.message) + '</p></div>'; });
+  }
+
   /* ---------- Screening list ---------- */
   function renderScreen() {
-    var T = S.lookups.risk.tiers, F = S.screen = S.screen || { state: '', bedsMin: '', bedsMax: '', star: '', occ: '', tiers: T.map(function (t, i) { return i < 2; }), noSff: true, noAbuse: false, chain: '', sort: 'risk' };
+    var T = S.lookups.risk.tiers;
+    /* The default is the HUD screen: Low and Moderate Risk only, no SFF or SFF candidates. */
+    var base = function () { return { state: '', county: '', bedsMin: '', bedsMax: '', star: '', starMax: '', occ: '', occMax: '', fineMin: '', tiers: T.map(function (t, i) { return i < 2; }), sff: 'exclude', abuse: '', chow: '', ij: false, harm: false, den: false, chain: '', sort: 'risk', preset: 'hud' }; };
+    var everyTier = function () { return T.map(function () { return true; }); };
+    var PRESETS = [
+      ['hud', 'HUD screen', 'Low and Moderate Risk, no SFF or SFF candidates. The default.', function () { return base(); }],
+      ['all', 'All facilities', 'No exclusions.', function () { var f = base(); f.tiers = everyTier(); f.sff = 'any'; f.preset = 'all'; return f; }],
+      ['watch', 'Regulatory watchlist', 'Special Focus Facilities and SFF candidates.', function () { var f = base(); f.tiers = everyTier(); f.sff = 'either'; f.sort = 'riskd'; f.preset = 'watch'; return f; }],
+      ['distressed', 'Distressed', 'Elevated and Very High Risk with an overall rating of 1 or 2 stars.', function () { var f = base(); f.tiers = T.map(function (t, i) { return i >= 2; }); f.sff = 'any'; f.starMax = '2'; f.sort = 'riskd'; f.preset = 'distressed'; return f; }],
+      ['acq', 'Recent acquisitions', 'Flagged by CMS as changed ownership in the last 12 months.', function () { var f = base(); f.tiers = everyTier(); f.sff = 'any'; f.chow = 'y'; f.preset = 'acq'; return f; }]
+    ];
+    var F = S.screen = S.screen || base();
     var states = {};
     S.index.forEach(function (r) { states[r[IX.state]] = 1; });
     var num = function (id, label, ph) { return '<label class="fld">' + label + '<input type="number" min="0" id="' + id + '" value="' + esc(F[id.slice(2)]) + '" placeholder="' + ph + '"></label>'; };
     app.innerHTML = printHead('Screening list') + '<div class="phead"><div><h1>Screening list</h1><div class="sub">Filter all ' + S.index.length.toLocaleString() + ' facilities · CMS data as of ' + fdate(S.manifest.processing_date) + '</div></div>' +
       '<div class="controls"><button id="scopen" class="primary">Open as portfolio</button><button onclick="window.print()">Print / PDF</button></div></div>' +
-      '<div class="card noprint"><div class="filters">' +
+      '<div class="card noprint"><div class="controls presets" style="margin:0 0 14px"><span class="small strong">Start from:</span>' + PRESETS.map(function (p) { return '<button data-preset="' + p[0] + '" class="' + (F.preset === p[0] ? 'primary' : '') + '" title="' + esc(p[2]) + '">' + p[1] + '</button>'; }).join('') + '</div><div class="filters">' +
       '<label class="fld">State<select id="s_state"><option value="">All states</option>' + Object.keys(states).sort().map(function (s) { return '<option' + (s === F.state ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></label>' +
       num('s_bedsMin', 'Beds, at least', 'Any') + num('s_bedsMax', 'Beds, at most', 'Any') +
       '<label class="fld">Overall rating, at least<select id="s_star"><option value="">Any</option>' + [2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (String(n) === String(F.star) ? ' selected' : '') + '>' + n + ' stars</option>'; }).join('') + '</select></label>' +
-      num('s_occ', 'Occupancy %, at least', 'Any') +
+      '<label class="fld">Overall rating, at most<select id="s_starMax"><option value="">Any</option>' + [1, 2, 3, 4].map(function (n) { return '<option value="' + n + '"' + (String(n) === String(F.starMax) ? ' selected' : '') + '>' + n + (n === 1 ? ' star' : ' stars') + '</option>'; }).join('') + '</select></label>' +
+      num('s_occ', 'Occupancy %, at least', 'Any') + num('s_occMax', 'Occupancy %, at most', 'Any') +
+      '<label class="fld">Special Focus status<select id="s_sff">' + [['exclude', 'Exclude SFF and candidates'], ['any', 'Any'], ['either', 'SFF or SFF candidate only'], ['sff', 'SFF only'], ['cand', 'SFF candidates only']].map(function (o) { return '<option value="' + o[0] + '"' + (F.sff === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="fld">Abuse icon<select id="s_abuse">' + [['', 'Any'], ['no', 'Exclude abuse icon'], ['yes', 'Abuse icon only']].map(function (o) { return '<option value="' + o[0] + '"' + (F.abuse === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="fld">Changed ownership<select id="s_chow"><option value="">Any</option><option value="y"' + (F.chow === 'y' ? ' selected' : '') + '>Flagged in the last 12 months</option><option value="n"' + (F.chow === 'n' ? ' selected' : '') + '>Not flagged</option></select></label>' +
+      num('s_fineMin', 'Fines in 3 years, at least $', 'Any') +
+      '<label class="fld">County<input type="search" id="s_county" value="' + esc(F.county) + '" placeholder="Any" style="min-width:0"></label>' +
       '<label class="fld">Chain<select id="s_chain"><option value="">Any</option><option value="y"' + (F.chain === 'y' ? ' selected' : '') + '>Part of a CMS chain</option><option value="n"' + (F.chain === 'n' ? ' selected' : '') + '>Not in a chain</option></select></label>' +
       '<label class="fld">Sort by<select id="s_sort">' + [['risk', 'Screening score, lowest first'], ['riskd', 'Screening score, highest first'], ['beds', 'Beds, largest first'], ['overall', 'Overall rating, highest first'], ['name', 'Name']].map(function (o) { return '<option value="' + o[0] + '"' + (F.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
       '<div class="controls" style="margin:14px 0 0"><span class="small strong">Tiers:</span>' + T.map(function (t, i) { return '<label class="cb"><input type="checkbox" data-tierbox="' + i + '"' + (F.tiers[i] ? ' checked' : '') + '> ' + esc(t[2]) + '</label>'; }).join('') +
-      '<span style="width:12px"></span><label class="cb"><input type="checkbox" id="s_noSff"' + (F.noSff ? ' checked' : '') + '> Exclude SFF and candidates</label><label class="cb"><input type="checkbox" id="s_noAbuse"' + (F.noAbuse ? ' checked' : '') + '> Exclude abuse icon</label>' +
-      '<span style="flex:1"></span><button id="s_reset">Reset</button></div></div><div id="sctiles"></div>' +
+      '</div><div class="controls" style="margin:10px 0 0"><span class="small strong">Must have:</span><label class="cb"><input type="checkbox" id="s_ij"' + (F.ij ? ' checked' : '') + '> An immediate jeopardy citation</label><label class="cb"><input type="checkbox" id="s_harm"' + (F.harm ? ' checked' : '') + '> An actual harm citation</label><label class="cb"><input type="checkbox" id="s_den"' + (F.den ? ' checked' : '') + '> A payment denial</label>' +
+      '<span style="flex:1"></span><button id="s_reset">Reset to HUD screen</button></div></div><div id="scnote" class="scnote"></div><div id="sctiles"></div>' +
       '<div class="card noprint"><div class="controls" style="margin:0"><button id="scmapbtn">' + (S.screenMap ? 'Hide map' : 'Show map') + '</button>' + mapLegend() + '<span id="scmapn" class="muted small"></span></div><div id="scmap" class="pmap tallmap"></div>' +
       '<p class="src">The map shows every facility that matches the filters above and updates as you change them. Select a dot for details. Higher tiers are drawn on top, so zoom in or filter by state before judging how common a tier is. Map imagery is loaded from OpenStreetMap when you select Show map.</p></div><div id="scout"></div>';
     var matches = [], mapTimer = null;
     function draw() {
       var n = function (v) { return v === '' || v == null || isNaN(+v) ? null : +v; };
-      var bMin = n(F.bedsMin), bMax = n(F.bedsMax), star = n(F.star), occ = n(F.occ);
+      var bMin = n(F.bedsMin), bMax = n(F.bedsMax), star = n(F.star), starMax = n(F.starMax), occ = n(F.occ), occMax = n(F.occMax), fineMin = n(F.fineMin);
+      var allTiers = F.tiers.every(Boolean), county = F.county.trim().toLowerCase();
       matches = S.index.filter(function (r) {
-        var ti = Rollup.tierOf(r, T), o = pval(r, 'occ');
-        return (!F.state || r[IX.state] === F.state) && (bMin == null || (r[IX.beds] != null && r[IX.beds] >= bMin)) && (bMax == null || (r[IX.beds] != null && r[IX.beds] <= bMax)) &&
-          (star == null || (r[IX.overall] != null && r[IX.overall] >= star)) && (occ == null || (o != null && o * 100 >= occ)) && (ti != null && F.tiers[ti]) &&
-          (!F.noSff || !r[IX.sff]) && (!F.noAbuse || !r[IX.abuse]) && (!F.chain || (F.chain === 'y') === !!r[IX.chain]);
+        var ti = Rollup.tierOf(r, T), o = pval(r, 'occ'), sf = r[IX.sff];
+        return (!F.state || r[IX.state] === F.state) && (!county || (r[IX.county] || '').toLowerCase().indexOf(county) !== -1) &&
+          (bMin == null || (r[IX.beds] != null && r[IX.beds] >= bMin)) && (bMax == null || (r[IX.beds] != null && r[IX.beds] <= bMax)) &&
+          (star == null || (r[IX.overall] != null && r[IX.overall] >= star)) && (starMax == null || (r[IX.overall] != null && r[IX.overall] <= starMax)) &&
+          (occ == null || (o != null && o * 100 >= occ)) && (occMax == null || (o != null && o * 100 <= occMax)) &&
+          (allTiers || (ti != null && F.tiers[ti])) &&
+          (F.sff === 'any' || (F.sff === 'exclude' ? !sf : F.sff === 'either' ? !!sf : F.sff === 'sff' ? sf === 'SFF' : sf === 'SFF Candidate')) &&
+          (!F.abuse || (F.abuse === 'yes') === !!r[IX.abuse]) && (!F.chow || (F.chow === 'y') === !!r[IX.chow]) &&
+          (!F.ij || r[IX.jeopardy] > 0) && (!F.harm || r[IX.harm] > 0) && (!F.den || r[IX.denials] > 0) && (fineMin == null || (r[IX.fineTotal] || 0) >= fineMin) &&
+          (!F.chain || (F.chain === 'y') === !!r[IX.chain]);
       });
+      /* Say plainly what the list leaves out, so nothing is missed by accident */
+      var left = [];
+      if (!allTiers) left.push('the ' + T.filter(function (t, i) { return !F.tiers[i]; }).map(function (t) { return t[2]; }).join(' and ') + ' tier' + (F.tiers.filter(function (x) { return !x; }).length > 1 ? 's' : '') + ' and facilities CMS has not scored');
+      if (F.sff === 'exclude') left.push('Special Focus Facilities and SFF candidates');
+      if (F.abuse === 'no') left.push('facilities with the abuse icon');
+      document.getElementById('scnote').innerHTML = left.length ? '<div class="callout" style="border-color:var(--line);background:var(--card)"><strong style="color:var(--ink)">This list leaves out</strong> ' + esc(left.join(', and ')) + '. Select "All facilities" to see everything.</div>' : '';
       var key = { risk: [IX.risk, 1], riskd: [IX.risk, -1], beds: [IX.beds, -1], overall: [IX.overall, -1], name: [IX.name, 1] }[F.sort];
       matches.sort(function (a, b) { var x = a[key[0]], y = b[key[0]]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * key[1] || a[IX.name].localeCompare(b[IX.name]); });
       var s = Rollup.summarize(matches), SHOW = 200;
@@ -2045,15 +2428,19 @@
             return '<tr><td>' + nameCell(r) + '</td><td>' + esc(r[IX.state]) + '</td><td class="n">' + fmt(r[IX.beds], 0) + '</td><td class="n">' + (o == null ? NA : fmt(o * 100, 1) + '%') + '</td><td class="n">' + st(r[IX.overall]) + '</td><td class="n">' + st(r[IX.health]) + '</td><td class="n">' + st(r[IX.staffing]) + '</td><td class="n">' + st(r[IX.qm]) + '</td><td class="n">' + fmt(r[IX.risk], 0) + '</td><td><span class="chip tier t' + ti + '">' + esc(T[ti][2]) + '</span></td><td class="small">' + esc(r[IX.chain] || '') + '</td></tr>';
           }).join('') + '</tbody></table></div>' + (matches.length > SHOW ? '<p class="muted small" style="padding:8px">Showing the first ' + SHOW + ' of ' + matches.length.toLocaleString() + '. Narrow the filters, or open the list as a portfolio (up to 300) for the full table and Excel export.</p>' : '') + '</div>' :
           '<div class="card"><p class="muted" style="margin:0">No facility matches these filters.</p></div>') +
-        '<p class="src">Tiers and scores are the Bravo regulatory screening score, not a CMS figure and not a credit risk measure. Occupancy is derived. Facilities CMS has not scored are left out.</p>';
+        '<p class="src">Tiers and scores are the Bravo regulatory screening score, not a CMS figure and not a credit risk measure. Occupancy is average residents divided by certified beds. Facilities CMS has not scored appear only when all four tiers are ticked.</p>';
       labelCells(document.getElementById('scout'));
     }
-    ['state', 'bedsMin', 'bedsMax', 'star', 'occ', 'chain', 'sort'].forEach(function (k) {
+    var custom = function () { F.preset = ''; Array.prototype.forEach.call(app.querySelectorAll('[data-preset]'), function (b) { b.className = ''; }); };
+    ['state', 'county', 'bedsMin', 'bedsMax', 'star', 'starMax', 'occ', 'occMax', 'fineMin', 'sff', 'abuse', 'chow', 'chain', 'sort'].forEach(function (k) {
       var el = document.getElementById('s_' + k);
-      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () { F[k] = el.value; draw(); });
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () { F[k] = el.value; if (k !== 'sort') custom(); draw(); });
     });
-    ['noSff', 'noAbuse'].forEach(function (k) { var el = document.getElementById('s_' + k); el.addEventListener('change', function () { F[k] = el.checked; draw(); }); });
-    Array.prototype.forEach.call(app.querySelectorAll('[data-tierbox]'), function (el) { el.addEventListener('change', function () { F.tiers[+el.dataset.tierbox] = el.checked; draw(); }); });
+    ['ij', 'harm', 'den'].forEach(function (k) { var el = document.getElementById('s_' + k); el.addEventListener('change', function () { F[k] = el.checked; custom(); draw(); }); });
+    Array.prototype.forEach.call(app.querySelectorAll('[data-tierbox]'), function (el) { el.addEventListener('change', function () { F.tiers[+el.dataset.tierbox] = el.checked; custom(); draw(); }); });
+    Array.prototype.forEach.call(app.querySelectorAll('[data-preset]'), function (b) {
+      b.addEventListener('click', function () { var keep = F.state; S.screen = PRESETS.filter(function (p) { return p[0] === b.dataset.preset; })[0][3](); S.screen.state = keep; renderScreen(); });
+    });
     document.getElementById('s_reset').addEventListener('click', function () { S.screen = null; renderScreen(); });
     document.getElementById('scmapbtn').addEventListener('click', function () { S.screenMap = !S.screenMap; renderScreen(); });
     document.getElementById('scopen').addEventListener('click', function () { location.hash = '#/p/' + matches.map(function (r) { return r[0]; }).join(','); });
@@ -2203,7 +2590,7 @@
   /* ---------- Shared: change descriptions ---------- */
   var CHANGE_TYPES = [
     ['overall', 'Overall rating'], ['health', 'Health inspection rating'], ['staffing', 'Staffing rating'], ['qm', 'Quality measure rating'],
-    ['sff', 'Special Focus status'], ['abuse', 'Abuse icon'], ['ij', 'New immediate jeopardy citations'], ['fines', 'New fines'],
+    ['sff', 'Special Focus status'], ['abuse', 'Abuse icon'], ['ij', 'New immediate jeopardy citations'], ['harm', 'New actual harm citations'], ['fines', 'New fines'],
     ['denials', 'New payment denials'], ['chow', 'Change of ownership'], ['added', 'Added to CMS list'], ['dropped', 'Removed from CMS list']
   ];
   var CHANGE_LABEL = {};
@@ -2214,7 +2601,7 @@
     if (k === 'overall' || k === 'health' || k === 'staffing' || k === 'qm') return starTxt(o) + ' → ' + starTxt(n);
     if (k === 'sff') return o + ' → ' + n;
     if (k === 'abuse') return n ? 'Abuse icon added' : 'Abuse icon removed';
-    if (k === 'ij') return o + ' → ' + n + ' citations in the last 3 cycles';
+    if (k === 'ij' || k === 'harm') return o + ' → ' + n + ' citations in the last 3 cycles';
     if (k === 'fines') return 'Fine total $' + Number(o).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' → $' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
     if (k === 'denials') return o + ' → ' + n + ' payment denials';
     if (k === 'chow') return 'Newly flagged as changed ownership in the last 12 months';
@@ -2226,7 +2613,7 @@
     if ((k === 'overall' || k === 'health' || k === 'staffing' || k === 'qm') && c[2] != null && c[3] != null) return c[3] > c[2] ? 'good' : 'bad';
     if (k === 'sff') return c[3] === 'None' ? 'good' : 'bad';
     if (k === 'abuse') return c[3] ? 'bad' : 'good';
-    if (k === 'ij' || k === 'fines' || k === 'denials') return 'bad';
+    if (k === 'ij' || k === 'harm' || k === 'fines' || k === 'denials') return 'bad';
     return '';
   }
   function getChanges() {
@@ -2522,7 +2909,7 @@
   function route() {
     var h = location.hash.replace(/^#\/?/, '');
     tip.style.display = 'none';
-    var section = h === 'status' ? 'status' : /^(portfolios|portfolio\/|p\/|chain\/|shared\/|import\/)/.test(h) ? 'portfolios' : /^owner/.test(h) ? 'owners' : h === 'changes' ? 'changes' : h === 'risk' ? 'risk' : h === 'screen' ? 'screen' : h === 'chow' ? 'chow' : 'search';
+    var section = h === 'status' ? 'status' : /^(portfolios|portfolio\/|p\/|chain\/|shared\/|import\/)/.test(h) ? 'portfolios' : /^owner/.test(h) ? 'owners' : h === 'changes' ? 'changes' : h === 'risk' ? 'risk' : h === 'screen' ? 'screen' : /^chow/.test(h) ? 'chow' : h === 'alerts' ? 'alerts' : 'search';
     setPrintFooter('Bravo Capital · SNF Analytics · CMS data as of ' + fdate(S.manifest.processing_date));
     Array.prototype.forEach.call(document.querySelectorAll('.top nav a'), function (a) { a.className = a.dataset.nav === section ? 'on' : ''; });
     if (/^f\/[^/]+\/summary$/.test(h)) renderSummary(decodeURIComponent(h.slice(2, -8)));
@@ -2541,6 +2928,8 @@
     else if (h === 'risk') renderRisk();
     else if (h === 'screen') renderScreen();
     else if (h === 'chow') renderChow();
+    else if (h === 'chow/all') renderChowAll();
+    else if (h === 'alerts') renderAlerts();
     else renderSearch();
   }
 
