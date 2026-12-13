@@ -24,7 +24,7 @@ from email.message import EmailMessage
 LABELS = {
     "overall": "Overall rating", "health": "Health inspection rating", "staffing": "Staffing rating",
     "qm": "Quality measure rating", "sff": "Special Focus status", "abuse": "Abuse icon",
-    "ij": "New immediate jeopardy citations", "harm": "New actual harm citations", "fines": "New fines", "denials": "New payment denials",
+    "ij": "New immediate jeopardy citations", "harm": "New actual harm citations", "fine_rev": "Fine amount revised", "denial_rev": "Payment denial length revised", "fines": "New fines", "denials": "New payment denials",
     "chow": "Change of ownership", "added": "Added to CMS list", "dropped": "Removed from CMS list",
 }
 ORDER = list(LABELS)
@@ -40,19 +40,27 @@ def stars(v):
 
 def describe(kind, old, new):
     if kind in ("overall", "health", "staffing", "qm"):
+        if old is None and new is not None:
+            return f"{LABELS[kind]}: published at {stars(new)} (not rated in the prior release, so not a downgrade)"
+        if new is None and old is not None:
+            return f"{LABELS[kind]}: no longer published by CMS (was {stars(old)})"
         return f"{LABELS[kind]}: {stars(old)} to {stars(new)}"
     if kind == "sff":
         return f"Special Focus status: {old} to {new}"
     if kind == "abuse":
         return "Abuse icon added" if new else "Abuse icon removed"
     if kind == "ij":
-        return f"Immediate jeopardy citations in the last 3 cycles: {old} to {new}"
+        return f"New immediate jeopardy citation. On file in the last 3 cycles: {new} (prior release: {old})"
+    if kind == "fine_rev":
+        return f"Amount of an existing fine revised: ${old:,.0f} to ${new:,.0f}"
+    if kind == "denial_rev":
+        return f"Length of an existing payment denial revised: {old:g} to {new:g} days"
     if kind == "harm":
-        return f"Actual harm citations in the last 3 cycles: {old} to {new}"
+        return f"New actual harm citation. On file in the last 3 cycles: {new} (prior release: {old})"
     if kind == "fines":
         return f"New fine. Fine total: ${old:,.0f} to ${new:,.0f}"
     if kind == "denials":
-        return f"Payment denials: {old} to {new}"
+        return f"New payment denial. On file in the last 3 years: {new} (prior release: {old})"
     if kind == "chow":
         return "Newly flagged as changed ownership in the last 12 months"
     if kind == "added":

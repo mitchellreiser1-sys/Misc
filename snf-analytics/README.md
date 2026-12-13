@@ -84,11 +84,24 @@ python -m pipeline.run --force --state-out work/state_out/history.json.gz
 python -m http.server 8000 -d dist
 ```
 
+## How changes between releases are found
+
+- Serious citations (scope and severity G or higher) are matched record by record: facility, survey date and tag. A new citation is found even when an older one leaves CMS's three-cycle window in the same release.
+- Fines are matched by CMS Fine ID. A changed dollar amount under the same Fine ID is a revision, shown with the prior amount, the revised amount and the difference.
+- Payment denials have no ID. Each is matched by penalty date and start date; a changed length is a revision, not a new denial.
+- A rating published for a facility that had none is "newly published", not a downgrade. A rating CMS stops publishing is not treated as zero stars.
+- Occupancy above 100% is shown as CMS's figures produce it, flagged, and left out of rankings, market occupancy and trend tests. Each place it is left out says so and gives the count.
+
+## Back-test
+
+`tools/backtest.py` replays CMS's archived monthly releases through the whole pipeline in order, and for each release recounts the changes straight from CMS's raw files with separate code. `backtest/results.json` keeps one record per release (pipeline result, the site's counts, the independent counts, and whether they agree); `backtest/RESULTS.md` is the readable summary.
+
 ## Known limits
 
 - CMS changes file layouts several times a year. The schema gate stops the refresh when that happens; `pipeline/sources.py` then needs updating.
 - CMS's download servers reject some non-browser HTTP clients, so downloads use `curl`.
-- Staffing figures are CMS's published Payroll-Based Journal measures, not the daily PBJ files.
+- Staffing figures are CMS's published Payroll-Based Journal measures, not the daily PBJ files. One exception: CMS did not publish the fourth quarter of 2023 census in its monthly files, so that quarter is rebuilt from the PBJ daily file and labeled as rebuilt.
+- Occupancy history uses the certified bed count from a release dated inside the census quarter where the monthly history has one. For the two earliest quarters it uses the count reported alongside the census.
 - The regulatory screening score measures regulatory risk only and ranks facilities with about 69% accuracy; see the Screening score page. It has not been tested against credit outcomes.
 - Owner names are not de-duplicated. The same person can appear under more than one spelling.
 - Not included: Medicare cost reports, SNF QRP, market comparisons.

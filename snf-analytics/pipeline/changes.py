@@ -6,8 +6,9 @@ RATINGS = [("overall", "Overall rating"), ("health", "Health inspection rating")
            ("staffing", "Staffing rating"), ("qm", "Quality measure rating")]
 
 
-def diff(prev, cur, pen_before=None, pen_now=None):
-    # pen_before / pen_now: {ccn: [[fine ids], [payment denial keys]]} for the two releases, when on hand
+def diff(prev, cur, pen=None, cites=None):
+    # pen: extras.penalty_details(...) and cites: extras.citation_details(...) for the two releases, or None
+    # when the prior release's records are not on hand (then counts are compared instead).
     """Return a list of [ccn, type, old, new] records.
 
     Types: overall/health/staffing/qm (rating changed, None means not rated),
@@ -15,7 +16,9 @@ def diff(prev, cur, pen_before=None, pen_now=None):
     changed ownership), ij (more immediate jeopardy citations than last release),
     harm (more actual harm citations than last release),
     fines (more fines than last release; old and new are dollar totals),
-    denials (more payment denials), added, dropped.
+    denials (a new payment denial), fine_rev (the amount of an existing fine changed; old and new
+    are the totals of the revised fines), denial_rev (the length of an existing denial changed;
+    old and new are days), added, dropped.
     """
     out = []
     for ccn, c in cur.items():
@@ -32,25 +35,38 @@ def diff(prev, cur, pen_before=None, pen_now=None):
             out.append([ccn, "abuse", bool(p[F["abuse"]]), bool(c[F["abuse"]])])
         if c[F["chow"]] and not p[F["chow"]]:
             out.append([ccn, "chow", False, True])
-        if c[F["ij"]] > p[F["ij"]]:
-            out.append([ccn, "ij", p[F["ij"]], c[F["ij"]]])
-        if c[F["harm"]] > p[F["harm"]]:
-            out.append([ccn, "harm", p[F["harm"]], c[F["harm"]]])
-        # A new penalty is one whose Fine ID (or, for a payment denial, whose dates) was not in
-        # the prior release. This catches a new fine even when an older one left the three-year
-        # window at the same time, when it carries an older date, or when it shares a date with
-        # another fine. A revised amount on an existing Fine ID is not a new fine. Without the
-        # prior release's penalty records, fall back to comparing counts.
-        if pen_before is not None and pen_now is not None:
-            was, now = pen_before.get(ccn) or [[], []], pen_now.get(ccn) or [[], []]
-            new_fine = bool(set(now[0]) - set(was[0]))
-            new_denial = bool(set(now[1]) - set(was[1]))
+        # Serious citations are compared record by record (facility, survey date, tag), so a new
+        # citation is found even when an older one left the three-cycle window in the same
+        # release. A citation raised to immediate jeopardy counts as a new immediate jeopardy.
+        if cites is not None:
+            events = cites.get(ccn) or []
+            new_ij = any(e[2] in "JKL" for e in events)
+            new_harm = any(e[2] in "GHI" for e in events)
         else:
-            new_fine, new_denial = c[F["fines"]] > p[F["fines"]], c[F["denials"]] > p[F["denials"]]
-        if new_fine:
-            out.append([ccn, "fines", p[F["fine_total"]], c[F["fine_total"]]])
-        if new_denial:
-            out.append([ccn, "denials", p[F["denials"]], c[F["denials"]]])
+            new_ij, new_harm = c[F["ij"]] > p[F["ij"]], c[F["harm"]] > p[F["harm"]]
+        if new_ij:
+            out.append([ccn, "ij", p[F["ij"]], c[F["ij"]]])
+        if new_harm:
+            out.append([ccn, "harm", p[F["harm"]], c[F["harm"]]])
+        # Penalties are compared event by event: a fine by its CMS Fine ID, a payment denial by
+        # its penalty date and start date. A changed amount or length on an existing penalty is
+        # a revision, reported separately, not a new penalty.
+        if pen is not None:
+            if pen["new_fines"].get(ccn):
+                out.append([ccn, "fines", p[F["fine_total"]], c[F["fine_total"]]])
+            if pen["new_denials"].get(ccn):
+                out.append([ccn, "denials", p[F["denials"]], c[F["denials"]]])
+            rev = pen["revised_fines"].get(ccn)
+            if rev:
+                out.append([ccn, "fine_rev", sum(x[1] for x in rev), sum(x[2] for x in rev)])
+            drev = pen["revised_denials"].get(ccn)
+            if drev:
+                out.append([ccn, "denial_rev", drev[0][2], drev[0][3]])
+        else:
+            if c[F["fines"]] > p[F["fines"]]:
+                out.append([ccn, "fines", p[F["fine_total"]], c[F["fine_total"]]])
+            if c[F["denials"]] > p[F["denials"]]:
+                out.append([ccn, "denials", p[F["denials"]], c[F["denials"]]])
     for ccn in prev:
         if ccn not in cur:
             out.append([ccn, "dropped", None, None])

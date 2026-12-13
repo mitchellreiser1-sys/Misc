@@ -94,11 +94,72 @@ class Extras(unittest.TestCase):
         est = extras.chow_list(prov, own, "2026-11-01", None)                                     # the file is unavailable
         self.assertEqual([i for i in est["items"] if i[0] == "000001"][0][1:5:3], ["2026-05-01", "est"])
 
-    def test_penalty_events(self):
-        rows = [{CCN: "1", "Penalty Type": "Fine", "Penalty Date": "2026-05-14", "Fine ID": "77", "Fine Amount": "100"},
-                {CCN: "1", "Penalty Type": "Fine", "Penalty Date": "2026-05-14", "Fine ID": "", "Fine Amount": "250"},
-                {CCN: "1", "Penalty Type": "Payment Denial", "Penalty Date": "2024-10-11", "Payment Denial Start Date": "2024-11-01", "Payment Denial Length in Days": "30"}]
-        self.assertEqual(extras.penalty_events(rows), {"1": [["77", "date:2026-05-14:250"], ["2024-10-11|2024-11-01|30"]]})
+    def test_penalty_events_and_details(self):
+        def fine(fid, date, amount): return {CCN: "1", "Penalty Type": "Fine", "Penalty Date": date, "Fine ID": fid, "Fine Amount": amount}
+        def denial(date, start, days): return {CCN: "1", "Penalty Type": "Payment Denial", "Penalty Date": date, "Payment Denial Start Date": start, "Payment Denial Length in Days": days}
+        before = extras.penalty_events([fine("10", "2023-11-02", "39368"), fine("11", "2026-05-14", "14380"), denial("2026-05-06", "2026-07-16", "12")])
+        self.assertEqual(before, {"1": {"f": {"10": ["2023-11-02", 39368.0], "11": ["2026-05-14", 14380.0]}, "d": {"2026-05-06|2026-07-16": 12.0}}})
+        same = extras.penalty_details(before, before)
+        self.assertEqual(same, {"new_fines": {}, "revised_fines": {}, "new_denials": {}, "revised_denials": {}})
+        # the oldest fine aged out, a new one arrived with an OLDER date than fine 11, fine 11 was revised, the denial was extended
+        now = extras.penalty_events([fine("11", "2026-05-14", "15000"), fine("12", "2026-01-09", "23520"), fine("13", "2026-05-14", "500"), denial("2026-05-06", "2026-07-16", "13")])
+        d = extras.penalty_details(before, now)
+        self.assertEqual(d["new_fines"], {"1": [["2026-01-09", 23520.0], ["2026-05-14", 500.0]]})   # older date and a shared date are both found
+        self.assertEqual(d["revised_fines"], {"1": [["2026-05-14", 14380.0, 15000.0]]})                # same Fine ID, new amount: a revision
+        self.assertEqual(d["new_denials"], {})                                                         # 12 to 13 days is not a new denial
+        self.assertEqual(d["revised_denials"], {"1": [["2026-05-06", "2026-07-16", 12.0, 13.0]]})
+        d2 = extras.penalty_details(before, extras.penalty_events([fine("11", "2026-05-14", "14380"), denial("2026-09-01", "2026-10-01", "30")]))
+        self.assertEqual(d2["new_denials"], {"1": [["2026-09-01", "2026-10-01", 30.0]]})
+        self.assertEqual(extras.penalty_details(None, now)["new_fines"], {})                           # no prior records: nothing can be said
+        # the layout saved by the previous version is still readable; unknown amounts never produce a revision
+        legacy = extras.normalize_penalty_events({"1": [["10", "11"], ["2026-05-06|2026-07-16|12"]]})
+        self.assertEqual(legacy, {"1": {"f": {"10": [None, None], "11": [None, None]}, "d": {"2026-05-06|2026-07-16": None}}})
+        d3 = extras.penalty_details(legacy, now)
+        self.assertEqual((sorted(d3["new_fines"]["1"]), d3["revised_fines"], d3["new_denials"], d3["revised_denials"]), ([["2026-01-09", 23520.0], ["2026-05-14", 500.0]], {}, {}, {}))
+        self.assertEqual(extras.normalize_penalty_events(None), None)
+
+    def test_citation_events_and_details(self):
+        def cite(date, tag, sev): return {CCN: "1", "Survey Date": date, "Deficiency Prefix": "F", "Deficiency Tag Number": tag, "Scope Severity Code": sev}
+        before = extras.citation_events([cite("2023-01-10", "0689", "J"), cite("2025-02-05", "0835", "K"), cite("2025-02-05", "0600", "D"), cite("2025-06-01", "0684", "G")])
+        self.assertEqual(before, {"1": {"2023-01-10|F0689": "J", "2025-02-05|F0835": "K", "2025-06-01|F0684": "G"}})   # below G is not kept
+        # one immediate jeopardy aged out and a new one arrived: the count is unchanged at 2
+        now = extras.citation_events([cite("2025-02-05", "0835", "K"), cite("2026-09-30", "0689", "J"), cite("2025-06-01", "0684", "G")])
+        self.assertEqual(extras.citation_details(before, now), {"1": [["2026-09-30", "F0689", "J", None]]})
+        up = extras.citation_events([cite("2025-02-05", "0835", "K"), cite("2025-06-01", "0684", "J")])
+        self.assertEqual(extras.citation_details(before, up), {"1": [["2025-06-01", "F0684", "J", "G"]]})              # raised to immediate jeopardy
+        down = extras.citation_events([cite("2025-02-05", "0835", "G"), cite("2025-06-01", "0684", "H")])
+        self.assertEqual(extras.citation_details(before, down), {})                                                    # lowered, or moved within harm: not an event
+        self.assertEqual(extras.citation_details(None, now), {})
+
+    def test_places_backfill_and_site_quarters(self):
+        prov = [{CCN: "000001", "Provider Name": "A", "City/Town": "X", "State": "VA", "County/Parish": "Richmond City", "Latitude": "37.5", "Longitude": "-77.4"}]
+        places = extras.merge_places({"000009": ["GONE", "Y", "VA", "Henrico", 37.6, -77.5]}, prov)
+        self.assertEqual(places["000001"], ["A", "X", "VA", "Richmond City", 37.5, -77.4])
+        self.assertIn("000009", places)                                                    # a facility that left is kept
+        saved = {"periods": [["2023-07-01", "2023-09-30"], ["2024-01-01", "2024-03-31"]], "data": {"000001": [[50.0, 60, 3.0], [52.0, 60, 3.1]]}}
+        seed = {"periods": [["2023-07-01", "2023-09-30"], ["2023-10-01", "2023-12-31"], ["2024-01-01", "2024-03-31"]],
+                "data": {"000001": [[1.0, 1, 1.0], [51.0, 60, 3.05], [2.0, 2, 2.0]], "000009": [[10.0, 20, 3.0], [11.0, 20, 3.0], None]}, "sources": {"2023-10-01": "pbj"}}
+        q = extras.backfill_quarters(saved, seed)
+        self.assertEqual(q["periods"][1], ["2023-10-01", "2023-12-31"])
+        self.assertEqual(q["data"]["000001"], [[50.0, 60, 3.0], [51.0, 60, 3.05], [52.0, 60, 3.1]])   # saved values win; only the missing quarter comes from the seed
+        self.assertEqual(q["sources"], {"2023-10-01": "pbj"})
+        self.assertEqual(extras.backfill_quarters(None, seed), seed)
+        self.assertEqual(extras.backfill_quarters(q, seed)["periods"], q["periods"])                   # running it again adds nothing
+        # beds come from a release dated inside the quarter when there is one
+        hist = {"fields": ["overall", "beds"], "snapshots": {"2023-11-01": {"000001": [3, 58], "000009": [2, 20]}, "2024-05-01": {"000001": [3, 64]}}}
+        site = extras.quarters_for_site(q, ["000001"], hist, places)
+        self.assertEqual(site["bd"], [None, "2023-11-01", None])
+        self.assertEqual(site["b"], [[60, 58, 60]])
+        self.assertEqual(site["r"], [[50.0, 51.0, 52.0]])
+        self.assertEqual(site["x"], [["000009", "GONE", "Y", "VA", "Henrico", 37.6, -77.5, [10.0, 11.0, None], [20, 20, None]]])
+        self.assertEqual(extras.quarters_for_site(q, ["000001"])["b"], [[60, 60, 60]])                 # no release history: the later count is used
+
+    def test_transactions_register_keeps_former_facilities(self):
+        official = {"000001": [["2026-12-01", "F", "X", "Change of ownership", "", ""], ["2025-11-01", "B", "S", "Change of ownership", "", ""]], "000007": [["2020-01-01", "B2", "S2", "Change of ownership", "OLD HOME", ""]]}
+        out = extras.transactions_for_site(official, {"000001": 4}, "2026-11-01", {"000007": ["OLD HOME NURSING", "Y", "OH", "Z", 1.0, 2.0]})
+        self.assertEqual(out["rows"], [[4, "2025-11-01", "B", "S", "Change of ownership"]])           # a future-dated transaction is not shown yet
+        self.assertEqual(out["former"], [["000007", "2020-01-01", "B2", "S2", "Change of ownership", "OLD HOME NURSING", "OH"]])
+        self.assertEqual(extras.transactions_for_site(official, {}, "2026-11-01")["former"][-1][5], "OLD HOME")   # no place on file: the name CMS gave the buyer
 
     def test_quarterly_history(self):
         base = {"periods": [["2025-10-01", "2025-12-31"], ["2026-01-01", "2026-03-31"]], "data": {"000001": [[50.0, 60, 3.5], [52.0, 60, 3.6]], "000009": [[10.0, 20, 3.0], None]}}
@@ -123,15 +184,6 @@ class Extras(unittest.TestCase):
         self.assertEqual(site["r"], [[None, None, None], [50.0, 52.0, 55.5], [None, None, None]])
         self.assertEqual(site["b"][1], [60, 60, 62])
         self.assertEqual(extras.staffing_quarter([{"Measure Code": "OTHER"}]), None)
-
-    def test_new_fine_details_and_transactions(self):
-        rows = [{CCN: "1", "Penalty Type": "Fine", "Penalty Date": "2026-09-25", "Fine ID": "9", "Fine Amount": "73698"},
-                {CCN: "1", "Penalty Type": "Fine", "Penalty Date": "2025-01-01", "Fine ID": "3", "Fine Amount": "100"},
-                {CCN: "1", "Penalty Type": "Payment Denial", "Penalty Date": "2026-01-01"}]
-        self.assertEqual(extras.new_fine_details(rows, {"1": [["3"], []]}), {"1": [["2026-09-25", 73698.0]]})
-        self.assertEqual(extras.new_fine_details(rows, None), {})
-        official = {"000001": [["2026-12-01", "F", "X", "Change of ownership", "", ""], ["2025-11-01", "B", "S", "Change of ownership", "", ""]], "000007": [["2020-01-01", "B2", "S2", "Change of ownership", "", ""]]}
-        self.assertEqual(extras.transactions_for_site(official, {"000001": 4}, "2026-11-01"), [[4, "2025-11-01", "B", "S", "Change of ownership"]])
 
     def test_vbp_years(self):
         seed = {"2025": {"000001": 0.98, "000002": 0.99}, "2026": {"000001": 0.981}}
@@ -247,18 +299,20 @@ class Changes(unittest.TestCase):
             history.save(history.empty(), path)
             self.assertEqual(history.load(path)["fields"], history.FIELDS)
 
-    def test_new_penalties_are_matched_by_fine_id(self):
-        prev, cur = {"a": row(fines=2, denials=1)}, {"a": row(fines=2, denials=1)}       # counts did not move
-        self.assertEqual(changes.diff(prev, cur), [])                                    # no penalty records on hand: count rule only
-        before = {"a": [["10", "11"], ["2024-10-11|2024-11-01|30"]]}
-        kinds = lambda now: [c[1] for c in changes.diff(prev, cur, before, now)]
-        self.assertEqual(kinds({"a": [["11", "12"], ["2024-10-11|2024-11-01|30"]]}), ["fines"])       # one aged out, a new ID came in
-        self.assertEqual(kinds(before), [])                                                           # same IDs: nothing new, even if an amount was revised
-        self.assertEqual(kinds({"a": [["11"], ["2024-10-11|2024-11-01|30"]]}), [])                    # one aged out, none added
-        self.assertEqual(kinds({"a": [["10", "11"], ["2024-03-19|2024-04-17|29"]]}), ["denials"])     # a new denial with an older date
-        self.assertEqual(kinds({"a": [["10", "11", "9"], ["2024-10-11|2024-11-01|30"]]}), ["fines"])  # a new fine with an older ID or date
-        self.assertEqual([c[1] for c in changes.diff(prev, cur, {}, before)], ["fines", "denials"])   # nothing on record for the facility before
-        self.assertEqual(changes.diff({"a": row(fines=3)}, {"a": row(fines=4)}, {"a": [["1", "2", "3"], []]}, {"a": [["1", "2", "3"], []]}), [])   # IDs govern over counts
+    def test_changes_use_events_when_on_hand(self):
+        prev, cur = {"a": row(fines=2, denials=1, ij=2, harm=1)}, {"a": row(fines=2, denials=1, ij=2, harm=1)}    # every count is unchanged
+        self.assertEqual(changes.diff(prev, cur), [])                                                # no event records: counts only
+        none = {"new_fines": {}, "revised_fines": {}, "new_denials": {}, "revised_denials": {}}
+        self.assertEqual(changes.diff(prev, cur, none, {}), [])
+        pen = dict(none, new_fines={"a": [["2026-01-09", 23520.0]]}, revised_fines={"a": [["2026-05-14", 14380.0, 15000.0]]}, revised_denials={"a": [["2026-05-06", "2026-07-16", 12.0, 13.0]]})
+        got = {c[1]: c[2:] for c in changes.diff(prev, cur, pen, {})}
+        self.assertEqual(sorted(got), ["denial_rev", "fine_rev", "fines"])                           # a revised denial is not a new denial
+        self.assertEqual((got["fine_rev"], got["denial_rev"]), ([14380.0, 15000.0], [12.0, 13.0]))
+        cites = {"a": [["2026-09-30", "F0689", "J", None]]}
+        self.assertEqual([c[1] for c in changes.diff(prev, cur, none, cites)], ["ij"])               # found although the count stayed at 2
+        self.assertEqual([c[1] for c in changes.diff(prev, cur, none, {"a": [["2026-09-30", "F0684", "H", None]]})], ["harm"])
+        self.assertEqual([c[1] for c in changes.diff({"a": row(ij=1)}, {"a": row(ij=3)}, none, {})], [])    # a higher count with no new record is not an event
+        self.assertEqual([c[1] for c in changes.diff({"a": row(ij=3, harm=2)}, {"a": row(ij=1, harm=1)}, none, {"a": [["2026-09-30", "F0689", "K", None]]})], ["ij"])   # two aged out, one new
 
     def test_no_change_is_empty_and_decreases_are_not_events(self):
         self.assertEqual(changes.diff({"a": row()}, {"a": row()}), [])
@@ -377,7 +431,7 @@ class Notify(unittest.TestCase):
         self.assertIn("ALPHA &lt;CARE&gt;", html_body)            # names are escaped
         self.assertNotIn("BETA", html_body)                       # untracked facility is not listed
         self.assertIn("Overall rating: 3 stars to 2 stars", text)
-        self.assertIn("Immediate jeopardy citations in the last 3 cycles: 0 to 2", text)
+        self.assertIn("New immediate jeopardy citation. On file in the last 3 cycles: 2 (prior release: 0)", text)
         self.assertIn("Not in the current CMS release: 000003", text)
         self.assertIn("https://x.test/Misc/#/changes", text)
 
@@ -388,7 +442,7 @@ class Notify(unittest.TestCase):
         self.assertIn("Overall rating upgrades: 2", text)
 
     def test_describe(self):
-        self.assertEqual(notify.describe("overall", None, 1), "Overall rating: not rated to 1 star")
+        self.assertEqual(notify.describe("overall", None, 1), "Overall rating: published at 1 star (not rated in the prior release, so not a downgrade)")
         self.assertEqual(notify.describe("fines", 0, 12500.0), "New fine. Fine total: $0 to $12,500")
         self.assertEqual(notify.describe("abuse", False, True), "Abuse icon added")
 
@@ -405,6 +459,70 @@ class Notify(unittest.TestCase):
                 for k, v in saved.items():
                     if v is not None:
                         os.environ[k] = v
+
+class AuditRegression(unittest.TestCase):
+    """Cases taken from CMS's October and November 2026 releases, named in the second independent review."""
+
+    def test_denial_and_fine_revisions_are_not_new_penalties(self):
+        # Optalis of Whitehall (235206): denial starting 04/04/2026 went from 63 to 62 days.
+        # Birchwood (245200): denial starting 07/16/2026 went from 14 to 12 days, and the fine
+        # dated 05/06/2026 went from $90,790 to $89,750 under the same Fine ID.
+        P = "Payment Denial"
+        def row(ccn, kind, date, fid="", amount="", start="", days=""):
+            return {CCN: ccn, "Penalty Type": kind, "Penalty Date": date, "Fine ID": fid, "Fine Amount": amount,
+                    "Payment Denial Start Date": start, "Payment Denial Length in Days": days}
+        october = extras.penalty_events([row("235206", P, "2026-03-05", start="2026-04-04", days="63"),
+                                         row("245200", P, "2026-05-06", start="2026-07-16", days="14"),
+                                         row("245200", "Fine", "2026-05-06", fid="F1", amount="90790")])
+        november = extras.penalty_events([row("235206", P, "2026-03-05", start="2026-04-04", days="62"),
+                                          row("235206", "Fine", "2026-03-05", fid="F2", amount="277300"),
+                                          row("245200", P, "2026-05-06", start="2026-07-16", days="12"),
+                                          row("245200", "Fine", "2026-05-06", fid="F1", amount="89750")])
+        d = extras.penalty_details(october, november)
+        self.assertEqual(d["new_denials"], {})
+        self.assertEqual(d["revised_denials"], {"235206": [["2026-03-05", "2026-04-04", 63, 62]], "245200": [["2026-05-06", "2026-07-16", 14, 12]]})
+        self.assertEqual(d["new_fines"], {"235206": [["2026-03-05", 277300]]})
+        self.assertEqual(d["revised_fines"], {"245200": [["2026-05-06", 90790, 89750]]})
+
+    def test_fines_without_a_fine_id_are_matched_by_date_and_blanks_do_not_crash(self):
+        # CMS added the Fine ID in June 2026. Burns Nursing Home (015009): the fine dated 03/02/2023
+        # was $23,989 in the September 2025 release and $5,000 in October 2025. A blank amount
+        # beside a number stopped the October 2025 replay before this was fixed.
+        def fine(date, amount, fid=""):
+            return {CCN: "015009", "Penalty Type": "Fine", "Penalty Date": date, "Fine ID": fid, "Fine Amount": amount}
+        sep = extras.penalty_events([fine("2023-03-02", "23989"), fine("2024-01-01", "100"), fine("2024-01-01", "100")])
+        octo = extras.penalty_events([fine("2023-03-02", "5000"), fine("2024-01-01", "100"), fine("2024-01-01", "100"),
+                                      fine("2025-02-02", "700"), fine("2025-02-02", "")])
+        d = extras.penalty_details(sep, octo)
+        self.assertEqual(d["revised_fines"], {"015009": [["2023-03-02", 23989, 5000]]})
+        self.assertEqual(d["new_fines"], {"015009": [["2025-02-02", 700], ["2025-02-02", None]]})
+        # The first release with Fine IDs: fines already on file are not all reported as new
+        june = extras.penalty_events([fine("2023-03-02", "5000", "A1"), fine("2024-01-01", "100", "A2"), fine("2024-01-01", "100", "A3"),
+                                      fine("2025-02-02", "700", "A4"), fine("2025-02-02", "", "A5"), fine("2026-05-01", "900", "A6")])
+        d = extras.penalty_details(octo, june)
+        self.assertEqual(d["new_fines"], {"015009": [["2026-05-01", 900]]})
+        self.assertEqual(d["revised_fines"], {})
+
+    def test_new_citation_is_found_when_an_older_one_leaves_the_window(self):
+        # The count stays at one, so a count comparison reports nothing; the event comparison finds it.
+        def cite(date, tag, sev):
+            return {CCN: "000001", "Survey Date": date, "Deficiency Prefix": "F", "Deficiency Tag Number": tag, "Scope Severity Code": sev}
+        before = extras.citation_events([cite("2023-01-10", "0689", "J")])
+        now = extras.citation_events([cite("2026-08-02", "0600", "K")])
+        self.assertEqual(extras.citation_details(before, now), {"000001": [["2026-08-02", "F0600", "K", None]]})
+        # A citation raised from actual harm to immediate jeopardy is a new immediate jeopardy
+        up = extras.citation_events([cite("2023-01-10", "0689", "J"), cite("2026-08-02", "0600", "K")])
+        was = extras.citation_events([cite("2023-01-10", "0689", "J"), cite("2026-08-02", "0600", "G")])
+        self.assertEqual(extras.citation_details(was, up), {"000001": [["2026-08-02", "F0600", "K", "G"]]})
+
+    def test_email_does_not_call_a_newly_published_rating_a_downgrade(self):
+        from pipeline import notify
+        text = notify.describe("overall", None, 1)   # Eaton Creek 445262, Waterview Heights 335082
+        self.assertIn("published at 1 star", text)
+        self.assertIn("not a downgrade", text)
+        self.assertEqual(notify.describe("overall", 3, 1), "Overall rating: 3 stars to 1 star")
+        self.assertIn("revised", notify.describe("denial_rev", 63, 62))
+        self.assertIn("New payment denial", notify.describe("denials", 1, 1))
 
 
 if __name__ == "__main__":

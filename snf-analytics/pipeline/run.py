@@ -294,27 +294,46 @@ def main(argv=None):
         extra["vbp_years"] = vbp_years
         extra["history"] = hist
         prev_date = history.previous_date(hist, date)
-        # Every fine ID and payment denial on file, kept so the next release can tell which
-        # penalties are new, event by event.
+        # Every penalty and serious citation on file, kept so the next release can be compared
+        # event by event instead of by counts.
+        def prior(key, seed_file):
+            if prev_date and hist.get(key + "_date") == prev_date:
+                return hist.get(key)
+            if prev_date:
+                seed_ev = extras.load_json_gz(os.path.join(HERE, "seed", seed_file))
+                if seed_ev and seed_ev.get("date") == prev_date:
+                    return seed_ev.get("map")
+            return None
         pen_now = extras.penalty_events(data["penalties"])
-        pen_before = None
-        if prev_date and hist.get("pen_events_date") == prev_date:
-            pen_before = hist.get("pen_events")
-        elif prev_date:
-            seed_pen = extras.load_json_gz(os.path.join(HERE, "seed", "pen_events.json.gz"))
-            if seed_pen and seed_pen.get("date") == prev_date:
-                pen_before = seed_pen.get("map")
+        pen_before = extras.normalize_penalty_events(prior("pen_events", "pen_events.json.gz"))
+        cite_now = extras.citation_events(data["health_def"])
+        cite_before = prior("cite_events", "cite_events.json.gz")
         hist["pen_events"], hist["pen_events_date"] = pen_now, date
-        new_fines = extras.new_fine_details(data["penalties"], pen_before)
+        hist["cite_events"], hist["cite_events_date"] = cite_now, date
+        hist.pop("pen_latest", None); hist.pop("pen_latest_date", None)
+        pen_detail = extras.penalty_details(pen_before, pen_now) if pen_before is not None else None
+        cite_detail = extras.citation_details(cite_before, cite_now) if cite_before is not None else None
+        hist["places"] = extras.merge_places(hist.get("places") or extras.load_json_gz(os.path.join(HERE, "seed", "places.json.gz")), data["provider"])
+        extra["places"] = hist["places"]
         # Quarterly census, beds and nurse hours, kept by the quarter CMS reports them for
-        quarters = extras.merge_quarters(hist.get("quarters") or extras.load_json_gz(os.path.join(HERE, "seed", "quarterly_history.json.gz")),
+        quarters = extras.merge_quarters(extras.backfill_quarters(hist.get("quarters"), extras.load_json_gz(os.path.join(HERE, "seed", "quarterly_history.json.gz"))),
                                          data["provider"], extras.staffing_quarter(data["intervals"]))
         hist["quarters"] = quarters
         extra["quarters"] = quarters
         hist.pop("pen_latest", None); hist.pop("pen_latest_date", None)
         if prev_date:
-            items = changes_mod.diff(hist["snapshots"][prev_date], snap, pen_before, pen_now)
-            extra["changes"] = {"from": prev_date, "to": date, "summary": changes_mod.summarize(items), "items": items, "new_fines": new_fines}
+            # Compare only facilities that are in both releases. A facility new to CMS's list, often
+            # one given a new CCN, brings its older penalties and citations with it; those are not new.
+            before_set = hist["snapshots"][prev_date]
+            if pen_detail is not None:
+                pen_detail = {k: {c: v for c, v in g.items() if c in before_set and c in snap} for k, g in pen_detail.items()}
+            if cite_detail is not None:
+                cite_detail = {c: v for c, v in cite_detail.items() if c in before_set and c in snap}
+            items = changes_mod.diff(before_set, snap, pen_detail, cite_detail)
+            extra["changes"] = {"from": prev_date, "to": date, "summary": changes_mod.summarize(items), "items": items,
+                                "new_fines": (pen_detail or {}).get("new_fines", {}), "revised_fines": (pen_detail or {}).get("revised_fines", {}),
+                                "new_denials": (pen_detail or {}).get("new_denials", {}), "revised_denials": (pen_detail or {}).get("revised_denials", {}),
+                                "new_cites": cite_detail or {}, "event_level": {"penalties": pen_detail is not None, "citations": cite_detail is not None}}
     for r in results:
         print(f"[{r['status'].upper():4}] {r['name']}: {r['detail']}")
     if not validate.passed(results):

@@ -9,7 +9,7 @@ import os
 import datetime
 from collections import defaultdict
 
-from .metrics import num
+from .metrics import num, text
 from .sources import CCN
 
 NURSE_COLS = ["Hrs_RNDON", "Hrs_RNadmin", "Hrs_RN", "Hrs_LPNadmin", "Hrs_LPN", "Hrs_CNA", "Hrs_NAtrn", "Hrs_MedAide"]
@@ -307,18 +307,97 @@ def load_json_gz(path):
 
 
 def penalty_events(penalty_rows):
-    """{ccn: [[fine ids], [payment denial keys]]}. CMS gives every fine its own Fine ID.
-    Payment denials have no ID, so each is keyed by penalty date, start date and length.
-    A fine with no ID (not seen so far) is keyed by its date and amount."""
+    """Every penalty on file, keyed so the next release can be compared event by event:
+    {ccn: {"f": {fine id: [penalty date, amount]}, "d": {"penalty date|start date": length in days}}}.
+    CMS gives every fine its own Fine ID. Payment denials have no ID, so each is keyed by
+    its penalty date and start date; the length can be revised without it being a new denial.
+    CMS added the Fine ID in June 2026. A fine with no ID is keyed "date:<date>:<amount>" (with
+    "#2", "#3" when a facility has identical fines on one date) and is matched by date instead."""
     out = {}
     for r in penalty_rows:
-        slot = out.setdefault(r[CCN], [[], []])
+        slot = out.setdefault(r[CCN], {"f": {}, "d": {}})
+        date = (r.get("Penalty Date") or "").strip()
         if r.get("Penalty Type") == "Fine":
             fid = (r.get("Fine ID") or "").strip()
-            slot[0].append(fid or "date:%s:%s" % ((r.get("Penalty Date") or "").strip(), (r.get("Fine Amount") or "").strip()))
+            if not fid:
+                fid, n = "date:%s:%s" % (date, (r.get("Fine Amount") or "").strip()), 1
+                while fid in slot["f"]:
+                    n += 1
+                    fid = "date:%s:%s#%d" % (date, (r.get("Fine Amount") or "").strip(), n)
+            slot["f"][fid] = [date, num(r.get("Fine Amount"))]
         else:
-            slot[1].append("|".join((r.get(k) or "").strip() for k in ("Penalty Date", "Payment Denial Start Date", "Payment Denial Length in Days")))
+            slot["d"][date + "|" + (r.get("Payment Denial Start Date") or "").strip()] = num(r.get("Payment Denial Length in Days"))
     return out
+
+
+def normalize_penalty_events(events):
+    """Accept the layout saved by an earlier version ({ccn: [[fine ids], [denial keys with length]]})
+    and return today's. Amounts and lengths that the old layout did not keep come back as None,
+    which means "unknown": a revision cannot be detected against them, a new event still can."""
+    if events is None:
+        return None
+    out = {}
+    for ccn, v in events.items():
+        if isinstance(v, dict):
+            out[ccn] = v
+        else:
+            out[ccn] = {"f": {fid: [None, None] for fid in v[0]}, "d": {"|".join(k.split("|")[:2]): None for k in v[1]}}
+    return out
+
+
+def citation_events(health_def_rows):
+    """Every health citation at scope and severity G or higher on file:
+    {ccn: {"survey date|tag": severity}}. CMS has one row per facility, survey date and tag."""
+    out = {}
+    for d in health_def_rows:
+        sev = (d.get("Scope Severity Code") or "").strip()
+        if sev and sev in "GHIJKL":
+            out.setdefault(d[CCN], {})[(d.get("Survey Date") or "").strip() + "|" + (d.get("Deficiency Prefix") or "") + (d.get("Deficiency Tag Number") or "")] = sev
+    return out
+
+
+def merge_places(base, providers):
+    """Name and location of every facility seen so far: {ccn: [name, city, state, county, lat, lon]}.
+    Kept so a facility that later closes or leaves CMS's list can still be placed in its
+    market for the quarters when it was operating."""
+    out = dict(base or {})
+    for p in providers:
+        out[p[CCN]] = [text(p.get("Provider Name")) or "", text(p.get("City/Town")) or "", text(p.get("State")) or "",
+                       text(p.get("County/Parish")) or "", num(p.get("Latitude")), num(p.get("Longitude"))]
+    return out
+
+
+def backfill_quarters(saved, seed):
+    """Add to the saved quarterly history any quarter that only the seed has (a quarter
+    rebuilt after the history was first saved). Saved values are never overwritten."""
+    if not saved:
+        return seed
+    if not seed:
+        return saved
+    missing = [p for p in seed.get("periods", []) if list(p) not in [list(x) for x in saved.get("periods", [])]]
+    if not missing:
+        if seed.get("sources") and not saved.get("sources"):
+            saved = dict(saved, sources=dict(seed["sources"]))
+        return saved
+    periods = sorted([list(p) for p in saved["periods"]] + [list(p) for p in missing])
+    at_saved = {tuple(p): i for i, p in enumerate([list(x) for x in saved["periods"]])}
+    at_seed = {tuple(p): i for i, p in enumerate([list(x) for x in seed["periods"]])}
+    data = {}
+    for c in set(saved.get("data", {})) | set(seed.get("data", {})):
+        a, b = saved.get("data", {}).get(c) or [], seed.get("data", {}).get(c) or []
+        row = []
+        for p in periods:
+            t = tuple(p)
+            if t in at_saved and c in saved.get("data", {}):
+                row.append(a[at_saved[t]] if at_saved[t] < len(a) else None)
+            elif t in at_seed:
+                row.append(b[at_seed[t]] if at_seed[t] < len(b) else None)
+            else:
+                row.append(None)
+        data[c] = row
+    sources = dict(seed.get("sources") or {})
+    sources.update(saved.get("sources") or {})
+    return {"periods": periods, "data": data, "sources": sources}
 
 
 CHOW_REQUIRED = ["CCN - BUYER", "ORGANIZATION NAME - BUYER", "ORGANIZATION NAME - SELLER", "EFFECTIVE DATE", "CHOW TYPE TEXT"]
@@ -368,7 +447,8 @@ def merge_quarters(base, providers, quarter):
     {"periods": [[from, to], ...], "data": {ccn: [[residents, beds, nurse hours] or None, ...]}}.
     The current release fills, or refreshes, its own quarter."""
     out = {"periods": [list(p) for p in (base or {}).get("periods", [])],
-           "data": {c: list(v) for c, v in (base or {}).get("data", {}).items()}}
+           "data": {c: list(v) for c, v in (base or {}).get("data", {}).items()},
+           "sources": dict((base or {}).get("sources") or {})}
     if not quarter:
         return out
     quarter = list(quarter)
@@ -390,45 +470,159 @@ def merge_quarters(base, providers, quarter):
         cut = n - MAX_QUARTERS
         out["periods"] = out["periods"][cut:]
         out["data"] = {c: v[cut:] for c, v in out["data"].items()}
+        keep = {p[0] for p in out["periods"]}
+        out["sources"] = {k: v for k, v in out["sources"].items() if k in keep}
     return out
 
 
-def quarters_for_site(quarters, ccns):
-    """The quarterly history for the facilities on the site, in index order:
-    {"periods": [...], "r": [[residents per quarter]...], "b": [[beds]...], "h": [[nurse hours]...]}."""
-    n = len(quarters.get("periods", []))
-    r, b, h = [], [], []
-    for c in ccns:
+def quarters_for_site(quarters, ccns, history=None, places=None):
+    """The quarterly history for the site.
+
+    Certified beds for a quarter are taken from a monthly release dated inside that
+    quarter when the release history has one, so census and beds describe the same
+    period. Otherwise they are the beds CMS reported alongside the census, which is
+    a later count. "bd" gives, per quarter, the release date the beds came from
+    (None when the later count is used). Facilities that have since left CMS's
+    list are returned under "x" with their name and location, so a market can be
+    shown as it was in each quarter.
+
+    {"periods": [...], "sources": {...}, "bd": [...],
+     "r": [[residents per quarter]...], "b": [[beds]...], "h": [[nurse hours]...]   (site index order)
+     "x": [[ccn, name, city, state, county, lat, lon, [residents], [beds]], ...]}"""
+    periods = quarters.get("periods", [])
+    n = len(periods)
+    snaps = (history or {}).get("snapshots") or {}
+    fields = (history or {}).get("fields") or []
+    bi = fields.index("beds") if "beds" in fields else None
+    dates = sorted(snaps)
+    bd = []
+    for p in periods:
+        inside = [d for d in dates if p[0] <= d <= p[1]] if bi is not None else []
+        bd.append(inside[-1] if inside else None)
+
+    def rows_for(c):
         v = quarters.get("data", {}).get(c) or []
         v = list(v) + [None] * (n - len(v))
-        r.append([x[0] if x else None for x in v])
-        b.append([x[1] if x else None for x in v])
-        h.append([x[2] if x and len(x) > 2 else None for x in v])
-    return {"periods": quarters.get("periods", []), "r": r, "b": b, "h": h}
+        res = [x[0] if x else None for x in v]
+        beds = []
+        for i, x in enumerate(v):
+            snap_row = snaps[bd[i]].get(c) if bd[i] else None
+            beds.append(snap_row[bi] if snap_row and snap_row[bi] else (x[1] if x else None))
+        return res, beds, [x[2] if x and len(x) > 2 else None for x in v]
+
+    r, b, h = [], [], []
+    for c in ccns:
+        res, beds, hrs = rows_for(c)
+        r.append(res); b.append(beds); h.append(hrs)
+    current = set(ccns)
+    former = []
+    for c in sorted(set(quarters.get("data", {})) - current):
+        res, beds, _ = rows_for(c)
+        place = (places or {}).get(c)
+        if place and any(v is not None for v in res):
+            former.append([c] + list(place) + [res, beds])
+    return {"periods": periods, "sources": quarters.get("sources") or {}, "bd": bd, "r": r, "b": b, "h": h, "x": former}
 
 
-def new_fine_details(penalty_rows, before):
-    """{ccn: [[penalty date, amount], ...]} for fines whose Fine ID was not on file in the prior release."""
-    if before is None:
-        return {}
+def penalty_details(before, now):
+    """What changed in the penalty records between two releases, event by event.
+    Returns {"new_fines": {ccn: [[date, amount]]}, "revised_fines": {ccn: [[date, old amount, new amount]]},
+             "new_denials": {ccn: [[penalty date, start date, length]]}, "revised_denials": {ccn: [[penalty date, start date, old length, new length]]}}.
+    `before` None means the prior release's records are not on hand, so nothing can be said."""
+    out = {"new_fines": {}, "revised_fines": {}, "new_denials": {}, "revised_denials": {}}
+    if before is None or now is None:
+        return out
+    for ccn, cur in now.items():
+        was = before.get(ccn) or {"f": {}, "d": {}}
+        unmatched = []
+        for fid, (date, amount) in cur["f"].items():
+            if fid not in was["f"]:
+                unmatched.append((fid, date, amount))
+            else:
+                old = was["f"][fid][1]
+                if old is not None and amount is not None and abs(old - amount) >= 0.5:
+                    out["revised_fines"].setdefault(ccn, []).append([date, old, amount])
+        # Fines on file without a Fine ID (releases before June 2026) are matched by penalty date:
+        # the same date with a different amount is a revision, not a new fine.
+        loose = {}
+        for fid, v in was["f"].items():
+            if fid.startswith("date:") and fid not in cur["f"]:
+                d, a = _no_id_fine(fid, v)
+                loose.setdefault(d, []).append(a)
+        for d in loose:
+            loose[d].sort(key=lambda a: (a is None, a or 0))
+        for fid, date, amount in sorted(unmatched, key=lambda u: (u[1], u[2] is None, u[2] or 0)):
+            pool = loose.get(date)
+            if not pool:
+                out["new_fines"].setdefault(ccn, []).append([date, amount])
+                continue
+            old = pool.pop(0)
+            if old is not None and amount is not None and abs(old - amount) >= 0.5:
+                out["revised_fines"].setdefault(ccn, []).append([date, old, amount])
+        for key, length in cur["d"].items():
+            pdate, start = (key.split("|") + [""])[:2]
+            if key not in was["d"]:
+                out["new_denials"].setdefault(ccn, []).append([pdate, start, length])
+            else:
+                old = was["d"][key]
+                if old is not None and length is not None and old != length:
+                    out["revised_denials"].setdefault(ccn, []).append([pdate, start, old, length])
+    for group in out.values():
+        for rows in group.values():
+            rows.sort(key=_none_last)
+    return out
+
+
+def _none_last(row):
+    """Sort key for rows that can hold a blank (None) beside numbers and dates."""
+    return [(v is None, "" if v is None else v if isinstance(v, str) else float(v)) if not isinstance(v, str) else (False, v) for v in row]
+
+
+def _no_id_fine(key, value):
+    """Date and amount of a fine saved without a Fine ID, from its value or, for the layout an
+    earlier version saved, from its "date:<date>:<amount>" key."""
+    date, amount = (value or [None, None])[:2]
+    if date is None:
+        parts = key.split("#")[0].split(":")
+        date, amount = (parts[1] if len(parts) > 1 else ""), num(parts[2] if len(parts) > 2 else None)
+    return date, amount
+
+
+def citation_details(before, now):
+    """Serious citations that are new, or newly raised to immediate jeopardy, between two releases:
+    {ccn: [[survey date, tag, severity, prior severity or None]]}. A citation that only left the
+    file, or whose severity moved without reaching immediate jeopardy, is not an event here."""
     out = {}
-    for r in penalty_rows:
-        if r.get("Penalty Type") != "Fine":
-            continue
-        fid = (r.get("Fine ID") or "").strip() or "date:%s:%s" % ((r.get("Penalty Date") or "").strip(), (r.get("Fine Amount") or "").strip())
-        if fid not in set((before.get(r[CCN]) or [[], []])[0]):
-            out.setdefault(r[CCN], []).append([(r.get("Penalty Date") or "").strip(), num(r.get("Fine Amount"))])
+    if before is None or now is None:
+        return out
+    for ccn, cur in now.items():
+        was = before.get(ccn) or {}
+        for key, sev in cur.items():
+            date, tag = (key.split("|") + [""])[:2]
+            if key not in was:
+                out.setdefault(ccn, []).append([date, tag, sev, None])
+            elif sev in "JKL" and was[key] not in "JKL":
+                out.setdefault(ccn, []).append([date, tag, sev, was[key]])
+    for rows in out.values():
+        rows.sort()
     return out
 
 
-def transactions_for_site(official, position, release_date):
-    """Every CMS change of ownership transaction for facilities on the site, newest first:
-    [[index position, effective date, buyer, seller, type], ...]."""
-    out = []
+def transactions_for_site(official, position, release_date, places=None):
+    """Every CMS change of ownership transaction, newest first.
+    {"rows": [[index position, effective date, buyer, seller, type], ...]        facilities on the site
+     "former": [[ccn, effective date, buyer, seller, type, name, state], ...]}   facilities no longer in CMS's list
+    Nothing is dropped: a transaction at a facility that has closed or changed its CCN is kept under "former"."""
+    rows, former = [], []
     for ccn, deals in (official or {}).items():
-        if ccn in position:
-            for t in deals:
-                if t[0] <= release_date:
-                    out.append([position[ccn], t[0], t[1], t[2], t[3]])
-    out.sort(key=lambda x: (x[1], x[0]), reverse=True)
-    return out
+        for t in deals:
+            if t[0] > release_date:
+                continue
+            if ccn in position:
+                rows.append([position[ccn], t[0], t[1], t[2], t[3]])
+            else:
+                place = (places or {}).get(ccn) or []
+                former.append([ccn, t[0], t[1], t[2], t[3], (place[0] if place else "") or (t[4] if len(t) > 4 else "") or t[1], place[2] if len(place) > 2 else ""])
+    rows.sort(key=lambda x: (x[1], x[0]), reverse=True)
+    former.sort(key=lambda x: (x[1], x[0]), reverse=True)
+    return {"rows": rows, "former": former}

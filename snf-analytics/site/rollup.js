@@ -103,7 +103,40 @@
     return threshold === null ? 0 : count(rows, function (r) { return r[IX.risk] != null && r[IX.risk] >= threshold; });
   }
 
-  var api = { IX: IX, summarize: summarize, parseCcns: parseCcns, mean: mean, scoreAtPercentile: scoreAtPercentile, countAtOrAbove: countAtOrAbove, countTopTier: countTopTier, tierOf: tierOf, tierCounts: tierCounts };
+  /* How an overall rating moved between two releases. A rating that was not published
+     before cannot have fallen, and one that is no longer published has not dropped to zero. */
+  function ratingMove(old, now) {
+    if (old == null && now == null) return 'none';
+    if (old == null) return 'published';      // not rated before, rated now
+    if (now == null) return 'withheld';       // rated before, not rated now
+    return now < old ? 'down' : now > old ? 'up' : 'same';
+  }
+  /* How a Special Focus status moved. Labels are CMS's: None, SFF Candidate, SFF. */
+  function sffMove(old, now) {
+    var rank = { 'None': 0, 'SFF Candidate': 1, 'SFF': 2 }, a = rank[old], b = rank[now];
+    if (a == null || b == null || a === b) return 'same';
+    if (b === 0) return 'removed';                         // left the program and the candidate list
+    if (a === 0) return b === 2 ? 'new_sff' : 'new_candidate';
+    return b > a ? 'escalated' : 'stepped_down';           // candidate to SFF, or SFF back to candidate
+  }
+  /* Average residents over certified beds. Above 1 the figure is not a usable occupancy:
+     CMS reports more residents than certified beds, so it is shown but not ranked or averaged. */
+  function occupancyOf(residents, beds) { return residents == null || !beds ? null : residents / beds; }
+  function occupancyUsable(occ) { return occ != null && occ <= 1; }
+  /* Market occupancy over a list of [residents, beds]: total residents over total beds for the
+     facilities reporting both. With `adjusted`, facilities above 100% are left out and counted. */
+  function marketOccupancy(pairs, adjusted) {
+    var res = 0, beds = 0, n = 0, leftOut = 0, leftBeds = 0;
+    pairs.forEach(function (p) {
+      var o = occupancyOf(p[0], p[1]);
+      if (o == null) return;
+      if (adjusted && !occupancyUsable(o)) { leftOut++; leftBeds += p[1]; return; }
+      res += p[0]; beds += p[1]; n++;
+    });
+    return { res: res, beds: beds, n: n, occ: beds ? res / beds : null, leftOut: leftOut, leftBeds: leftBeds };
+  }
+
+  var api = { ratingMove: ratingMove, sffMove: sffMove, occupancyOf: occupancyOf, occupancyUsable: occupancyUsable, marketOccupancy: marketOccupancy, IX: IX, summarize: summarize, parseCcns: parseCcns, mean: mean, scoreAtPercentile: scoreAtPercentile, countAtOrAbove: countAtOrAbove, countTopTier: countTopTier, tierOf: tierOf, tierCounts: tierCounts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rollup = api;
 })(this);

@@ -426,7 +426,7 @@
       '<div class="stat"><div class="k">Overall rating</div><div class="v">' + stars(R.overall[0]) + '</div><div class="s">' + (R.overall[1] ? esc(fnText(R.overall[1])) : esc(f.state) + ' average ' + fmt(bs.ratings['Overall Rating'], 1) + ' · US ' + fmt(bn.ratings['Overall Rating'], 1)) + '</div></div>' +
       '<div class="stat"><div class="k">Certified beds</div><div class="v">' + fmt(f.beds, 0) + '</div></div>' +
       '<div class="stat"><div class="k">Average residents per day</div><div class="v">' + fmt(f.residents, 1) + '</div>' + (f.residents_fn ? '<div class="s">' + esc(fnText(f.residents_fn)) + '</div>' : '<div class="s">' + esc(f.state) + ' average ' + fmt(bs['Average Number of Residents per Day'], 1) + '</div>') + '</div>' +
-      '<div class="stat"><div class="k">' + term('Occupancy (Certified Beds)', 'occ') + '</div><div class="v">' + (f.occupancy == null ? NA : fmt(f.occupancy * 100, 1) + '%') + '</div>' +
+      '<div class="stat"><div class="k">' + term('Occupancy (Certified Beds)', 'occ') + '</div><div class="v">' + (f.occupancy == null ? NA : fmt(f.occupancy * 100, 1) + '%') + (f.occupancy > 1 ? ' <span class="chip warn" style="font-size:12px;vertical-align:middle" data-tip="CMS reports more residents than certified beds. This is not a usable occupancy: the facility may have residents in beds that are not federally certified, or the bed count may be out of date. It is shown as reported, and is not ranked or averaged.">Above 100%</span>' : '') + '</div>' +
       (f.occupancy == null ? '' : '<div class="meter" role="img" aria-label="Occupancy ' + fmt(f.occupancy * 100, 1) + ' percent"><i style="width:' + Math.min(100, f.occupancy * 100).toFixed(1) + '%"></i></div>') +
       '<div class="s">Average residents ÷ certified beds</div></div></div>';
 
@@ -1610,11 +1610,13 @@
   function getOcc() { if (!S.occ) S.occ = getJSON('data/occ.json'); return S.occ; }
   function posOf() { if (!S.pos) { S.pos = {}; S.index.forEach(function (r, i) { S.pos[r[0]] = i; }); } return S.pos; }
   function qLabel(p) { return 'Q' + (Math.floor((+p[0].slice(5, 7) - 1) / 3) + 1) + ' ' + p[0].slice(0, 4); }
-  /* Total residents over total certified beds for a set of facilities in one quarter, counting only those reporting both. */
-  function marketAt(O, positions, i) {
-    var res = 0, beds = 0, n = 0;
-    positions.forEach(function (k) { var r = O.r[k][i], b = O.b[k][i]; if (r != null && b) { res += r; beds += b; n++; } });
-    return { res: res, beds: beds, n: n, occ: beds ? res / beds : null };
+  /* Total residents over total certified beds for a set of facilities in one quarter, counting only
+     those reporting both. `former` adds facilities that have since left CMS's list. With `adjusted`,
+     a facility reporting more residents than certified beds in that quarter is left out and counted. */
+  function marketAt(O, positions, i, adjusted, former) {
+    var pairs = positions.map(function (k) { return [O.r[k][i], O.b[k][i]]; });
+    (former || []).forEach(function (x) { pairs.push([x[7][i], x[8][i]]); });
+    return Rollup.marketOccupancy(pairs, !!adjusted);
   }
   function pts(a, b) { return a == null || b == null ? null : (a - b) * 100; }
   function ptsTxt(v) { if (v == null) return NA; var r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1) + ' pts'; }
@@ -1682,7 +1684,7 @@
       O.periods.forEach(function (p, i) { if (p[1] < when) before = i; });
       for (var i = n - 1; i >= 0; i--) if (O.periods[i][0] >= when && k != null && O.r[k][i] != null) { after = i; break; }
       var occAt = function (i) { return i < 0 || k == null || O.r[k][i] == null || !O.b[k][i] ? null : O.r[k][i] / O.b[k][i]; };
-      var mAt = function (i) { return i < 0 ? null : marketAt(O, mkt, i).occ; };
+      var mAt = function (i) { return i < 0 ? null : marketAt(O, mkt, i, !S.peerRaw).occ; };
       var H = f.history, hb = -1;
       if (H) H.dates.forEach(function (d, i) { if (d <= when) hb = i; });
       var hl = H ? H.dates.length - 1 : -1, tooOld = !H || hb < 0;
@@ -1743,20 +1745,26 @@
     /* Market occupancy for each area: total residents divided by total certified beds across the other
        facilities that report both. Larger facilities count for more, unlike the median in the table. */
     var myOcc = pval(me, 'occ');
+    var listedNow = function () { return every.filter(inScope(mode)); };
     var areas = [['10', 'Within 10 miles'], ['25', 'Within 25 miles'], ['county', me[IX.county] ? countyLabel(me[IX.county], me[IX.state]) : 'Same county']];
     if (mode === 'custom') areas.push(['custom', 'Within ' + miles + ' miles']);
+    /* A facility reporting more residents than certified beds is not a usable occupancy. It is left out
+       of market figures and rankings unless the reader asks to include it, and what is left out is stated. */
+    var raw = !!S.peerRaw, myUsable = Rollup.occupancyUsable(myOcc);
     var market = areas.map(function (m) {
-      var list = !hasXY && m[0] !== 'county' ? [] : others.filter(inScope(m[0])).filter(function (p) { return p.r[IX.beds] && p.r[IX.residents] != null; });
-      var beds = list.reduce(function (a, p) { return a + p.r[IX.beds]; }, 0), res = list.reduce(function (a, p) { return a + p.r[IX.residents]; }, 0);
-      return { key: m[0], label: m[1], n: list.length, beds: beds, res: res, occ: beds ? res / beds : null };
+      var list = !hasXY && m[0] !== 'county' ? [] : others.filter(inScope(m[0]));
+      var pairs = list.map(function (p) { return [p.r[IX.residents], p.r[IX.beds]]; });
+      var k = Rollup.marketOccupancy(pairs, !raw), all = Rollup.marketOccupancy(pairs, false);
+      return { key: m[0], label: m[1], n: k.n, beds: k.beds, res: k.res, occ: k.occ, leftOut: k.leftOut, leftBeds: k.leftBeds, rawOcc: all.occ, rawN: all.n };
     });
     var marketHtml = '<div class="mkt' + (market.length === 4 ? ' four' : '') + '">' + market.map(function (k) {
       var gap = k.occ == null || myOcc == null ? null : (myOcc - k.occ) * 100;
       return '<button class="mktcard' + (mode === k.key ? ' on' : '') + '" data-peer="' + k.key + '"' + (!hasXY && k.key !== 'county' ? ' disabled' : '') + ' aria-pressed="' + (mode === k.key) + '">' +
         '<span class="k">Market occupancy · ' + esc(k.label) + '</span><span class="v">' + (k.occ == null ? 'Not available' : fmt(k.occ * 100, 1) + '%') + '</span>' +
         '<span class="s">' + (k.n ? k.n + (k.n === 1 ? ' other facility' : ' other facilities') + ' · ' + fmt(k.res, 0) + ' residents in ' + fmt(k.beds, 0) + ' beds' : 'No other facility reports beds and residents') + '</span>' +
+        (k.leftOut ? '<span class="s">' + k.leftOut + (k.leftOut === 1 ? ' facility' : ' facilities') + ' over 100% left out (' + fmt(k.leftBeds, 0) + ' beds). Including ' + (k.leftOut === 1 ? 'it' : 'them') + ': ' + fmt(k.rawOcc * 100, 1) + '%</span>' : '') +
         (k.n && k.n < 5 ? '<span class="s"><span class="chip tiny warn">' + (k.n < 3 ? 'Very limited sample' : 'Limited sample') + '</span></span>' : '') +
-        '<span class="s strong">' + (gap == null ? '&nbsp;' : 'This facility at ' + fmt(myOcc * 100, 1) + '% is ' + (Math.abs(gap) < 0.05 ? 'in line with the market' : fmt(Math.abs(gap), 1) + ' points ' + (gap > 0 ? 'above' : 'below') + ' the market')) + '</span></button>';
+        '<span class="s strong">' + (gap == null ? '&nbsp;' : !myUsable ? 'This facility reports ' + fmt(myOcc * 100, 1) + '%, more residents than certified beds, so it is not compared with the market' : 'This facility at ' + fmt(myOcc * 100, 1) + '% is ' + (Math.abs(gap) < 0.05 ? 'in line with the market' : fmt(Math.abs(gap), 1) + ' points ' + (gap > 0 ? 'above' : 'below') + ' the market')) + '</span></button>';
     }).join('') + '</div>';
     var listed = every.filter(inScope(mode)).sort(byDist);            // everything in the area, including excluded competitors
     var peers = listed.filter(function (p) { return !excl[p.r[0]]; });
@@ -1767,19 +1775,21 @@
     }).join('') + '<span class="customr noprint"><label for="peermi" class="small">Custom</label><input id="peermi" type="number" min="1" max="200" step="1" value="' + miles + '"' + (hasXY ? '' : ' disabled') + ' aria-label="Custom radius in miles"><span class="small">miles</span><button id="peermigo"' + (hasXY ? '' : ' disabled') + ' class="' + (mode === 'custom' ? 'primary' : '') + '">Apply</button></span>' +
       '<span class="muted small">' + peers.length + (peers.length === 1 ? ' other facility ' : ' other facilities ') + where + (nExcl ? ' · ' + nExcl + ' excluded' : '') + '</span>' +
       (nExcl ? '<button id="peerreset" class="noprint">Restore excluded</button>' : '') +
+      (listed.some(function (p) { var o = pval(p.r, 'occ'); return o != null && !Rollup.occupancyUsable(o); }) || !myUsable && myOcc != null ? '<label class="cb noprint" data-tip="CMS reports more residents than certified beds at these facilities. They are left out of market figures and rankings unless you include them."><input type="checkbox" id="peerraw"' + (raw ? ' checked' : '') + '> Include facilities over 100%</label>' : '') +
       (peers.length ? '<span style="flex:1"></span><a class="btn" href="#/p/' + [ccn].concat(peers.slice(0, 200).map(function (p) { return p.r[0]; })).join(',') + '">Open as portfolio</a>' : '') + '</div>' + marketHtml;
     var listHtml = listed.length ? '<details style="margin-top:14px" class="printopen"' + (listed.length <= 12 || nExcl ? ' open' : '') + '><summary class="small">List the ' + listed.length + ' nearby ' + (listed.length === 1 ? 'facility' : 'facilities') + ' and choose which count as competitors</summary><div class="scroll tall" style="margin-top:8px"><table class="cards"><thead><tr><th class="noprint">In market</th><th>Facility</th><th class="n">Miles</th><th class="n">Beds</th><th class="n">Occupancy</th><th class="n">Overall ★</th><th class="n">Health ★</th><th class="n">Staffing ★</th><th class="n">QM ★</th><th class="n">Screening score</th></tr></thead><tbody>' +
       listed.map(function (p) {
         var r = p.r, st = function (v) { return v == null ? '<span class="na">NR</span>' : '<i class="sw s' + v + '"></i>' + v; }, o = pval(r, 'occ'), out = !!excl[r[0]];
-        return '<tr' + (out ? ' class="excluded"' : '') + '><td class="noprint"><input type="checkbox" data-excl="' + esc(r[0]) + '"' + (out ? '' : ' checked') + ' aria-label="Count ' + esc(r[IX.name]) + ' as a competitor"></td><td>' + nameCell(r) + (out ? '<div><span class="chip tiny warn">Excluded</span></div>' : '') + '</td><td class="n">' + (p.d == null ? NA : fmt(p.d, 1)) + '</td><td class="n">' + fmt(r[IX.beds], 0) + '</td><td class="n">' + (o == null ? NA : fmt(o * 100, 1) + '%') + '</td><td class="n">' + st(r[IX.overall]) + '</td><td class="n">' + st(r[IX.health]) + '</td><td class="n">' + st(r[IX.staffing]) + '</td><td class="n">' + st(r[IX.qm]) + '</td><td class="n">' + fmt(r[IX.risk], 0) + '</td></tr>';
+        return '<tr' + (out ? ' class="excluded"' : '') + '><td class="noprint"><input type="checkbox" data-excl="' + esc(r[0]) + '"' + (out ? '' : ' checked') + ' aria-label="Count ' + esc(r[IX.name]) + ' as a competitor"></td><td>' + nameCell(r) + (out ? '<div><span class="chip tiny warn">Excluded</span></div>' : '') + '</td><td class="n">' + (p.d == null ? NA : fmt(p.d, 1)) + '</td><td class="n">' + fmt(r[IX.beds], 0) + '</td><td class="n">' + (o == null ? NA : fmt(o * 100, 1) + '%' + (Rollup.occupancyUsable(o) ? '' : '<div><span class="chip tiny warn">Over 100%</span></div>')) + '</td><td class="n">' + st(r[IX.overall]) + '</td><td class="n">' + st(r[IX.health]) + '</td><td class="n">' + st(r[IX.staffing]) + '</td><td class="n">' + st(r[IX.qm]) + '</td><td class="n">' + fmt(r[IX.risk], 0) + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="muted small noprint" style="margin:8px 0 0">Untick a facility to leave it out of the market, for example a hospital-based unit or a specialty facility. Every figure in this section recalculates. Exclusions last for this visit only.</p></details>' : '';
     var srcHtml = '<p class="src">Distance is a straight line between the coordinates CMS publishes, not driving distance. Rank 1 is the best of this facility and the nearby facilities that report the measure. The median covers the nearby facilities only. Market occupancy is calculated: total average residents divided by total certified beds across the other facilities in the area that report both, so it excludes this facility and larger facilities count for more. Differences are calculated before rounding, so they can differ by 0.1 from the rounded figures shown. An area with fewer than five other facilities is marked as a limited sample (fewer than three, very limited); this is a Bravo convention, not a CMS or HUD rule. Certified beds can include beds that are not in service, so true operating occupancy may be higher. Proximity does not establish that a facility is a true competitor. This is not a market study.</p>';
     if (!peers.length) { el.innerHTML = h + '<p class="muted" style="margin:0">' + (listed.length ? 'Every nursing home ' + where + ' is excluded.' : 'CMS lists no other nursing home ' + where + '.') + '</p>' + listHtml + '<div id="peertrend" class="peertrend"></div>' + srcHtml; labelCells(el); wirePeers(ccn); peerTrend(ccn, [], where, mode); chowPerformance([], where); return; }
     h += '<div class="scroll"><table class="cards"><thead><tr><th>Measure</th><th class="n">This facility</th><th class="n">Nearby median</th><th class="n">Rank</th><th>Position</th></tr></thead><tbody>' + PEER_METRICS.map(function (c) {
-      var mine = pval(me, c[1]), vals = peers.map(function (p) { return pval(p.r, c[1]); }).filter(function (v) { return v != null; });
+      var isOcc = c[1] === 'occ', mine = pval(me, c[1]), vals = peers.map(function (p) { return pval(p.r, c[1]); }).filter(function (v) { return v != null && (!isOcc || raw || Rollup.occupancyUsable(v)); });
       var better = vals.filter(function (v) { return c[3] > 0 ? v > mine : v < mine; }).length, n = vals.length + 1;
-      var rankTxt = mine == null || !vals.length ? NA : (better + 1) + ' of ' + n;
-      var pos = mine == null || !vals.length ? '' : better === 0 ? '<span class="chip good">Best nearby</span>' : better + 1 <= n / 2 ? '<span class="chip">Top half</span>' : better + 1 === n ? '<span class="chip warn">Lowest nearby</span>' : '<span class="chip">Bottom half</span>';
+      var unusable = isOcc && mine != null && !Rollup.occupancyUsable(mine);
+      var rankTxt = mine == null || !vals.length ? NA : unusable ? '<span class="na">Not ranked</span>' : (better + 1) + ' of ' + n;
+      var pos = mine == null || !vals.length ? '' : unusable ? '<span class="chip warn" data-tip="CMS reports more residents than certified beds here, so the figure is not a usable occupancy and is not ranked.">Above 100%: not comparable</span>' : better === 0 ? '<span class="chip good">Best nearby</span>' : better + 1 <= n / 2 ? '<span class="chip">Top half</span>' : better + 1 === n ? '<span class="chip warn">Lowest nearby</span>' : '<span class="chip">Bottom half</span>';
       return '<tr><td>' + c[0] + (c[3] < 0 ? ' <span class="muted small">(lower is better)</span>' : '') + '</td><td class="n strong">' + show(mine, c) + '</td><td class="n">' + show(median(vals), c) + '</td><td class="n">' + rankTxt + '</td><td>' + pos + '</td></tr>';
     }).join('') + '</tbody></table></div>' + listHtml +
       '<div id="peertrend" class="peertrend"><p class="muted small" style="margin:14px 0 0">Loading occupancy history…</p></div>' +
@@ -1803,7 +1813,16 @@
       if (k == null || !n) { box.innerHTML = ''; return; }
       var labels = O.periods.map(qLabel), mkt = peerCcns.map(function (c) { return pos[c]; }).filter(function (v) { return v != null; });
       var res = O.r[k], beds = O.b[k], hrs = O.h[k], occ = res.map(function (v, i) { return v != null && beds[i] ? v / beds[i] : null; });
-      var M = O.periods.map(function (p, i) { return marketAt(O, mkt, i); }), mocc = M.map(function (m) { return m.occ; });
+      /* Facilities that were in this area and have since left CMS's list. Adding them shows the market as it
+         was in each quarter instead of today's competitors traced back. */
+      var me = S.index[k], miles = S.peerMiles || 15;
+      var gone = (O.x || []).filter(function (x) {
+        if (mode === 'county') return x[3] === me[IX.state] && x[4] === me[IX.county];
+        if (me[IX.lat] == null || x[5] == null) return false;
+        return milesBetween([me[IX.lat], me[IX.lon]], [x[5], x[6]]) <= (mode === 'custom' ? miles : +mode);
+      });
+      var hist = !!S.peerHist && gone.length > 0, adj = !S.peerRaw;
+      var M = O.periods.map(function (p, i) { return marketAt(O, mkt, i, adj, hist ? gone : null); }), mocc = M.map(function (m) { return m.occ; });
       var last = -1; occ.forEach(function (v, i) { if (v != null) last = i; });
       if (last < 0) { box.innerHTML = '<h3 class="subh">Occupancy over time</h3><p class="muted" style="margin:0">CMS has not published a census for this facility in any quarter on file.</p>'; return; }
       var first = occ.findIndex(function (v) { return v != null; });
@@ -1811,12 +1830,14 @@
       var prior = last - 1 >= 0 && occ[last - 1] != null ? last - 1 : -1;
       var pick = [['Latest quarter', last], ['Prior quarter', prior], ['Year earlier', yearAgo >= 0 && occ[yearAgo] != null ? yearAgo : -1], ['Earliest on file', first !== last ? first : -1]].filter(function (x) { return x[1] >= 0; });
       var row = function (lab, i) {
-        return '<tr><td>' + lab + '</td><td>' + labels[i] + '</td><td class="n">' + fmt(res[i], 1) + '</td><td class="n">' + fmt(beds[i], 0) + '</td><td class="n strong">' + (occ[i] == null ? NA : fmt(occ[i] * 100, 1) + '%') + '</td><td class="n">' + (mocc[i] == null ? NA : fmt(mocc[i] * 100, 1) + '%') + '</td><td class="n">' + ptsTxt(pts(occ[i], mocc[i])) + '</td><td class="n">' + (M[i].n || '') + '</td></tr>';
+        return '<tr><td>' + lab + '</td><td>' + labels[i] + (rebuilt[i] ? ' <span class="chip tiny" data-tip="CMS did not publish this quarter in its monthly files. The census is the average of CMS\'s daily staffing records for the quarter, which reproduces the published figure to one decimal for 99.96% of facilities in a quarter where both exist.">rebuilt</span>' : '') + '</td><td class="n">' + fmt(res[i], 1) + '</td><td class="n">' + fmt(beds[i], 0) + '</td><td class="n strong">' + (occ[i] == null ? NA : fmt(occ[i] * 100, 1) + '%' + (Rollup.occupancyUsable(occ[i]) ? '' : ' <span class="chip tiny warn">Over 100%</span>')) + '</td><td class="n">' + (mocc[i] == null ? NA : fmt(mocc[i] * 100, 1) + '%') + '</td><td class="n">' + (Rollup.occupancyUsable(occ[i]) ? ptsTxt(pts(occ[i], mocc[i])) : '<span class="na">Not compared</span>') + '</td><td class="n">' + (M[i].n || '') + (M[i].leftOut ? '<div class="muted small">' + M[i].leftOut + ' over 100% left out</div>' : '') + '</td></tr>';
       };
       var head = '<thead><tr><th></th><th>Quarter</th><th class="n">Avg residents</th><th class="n">Certified beds</th><th class="n">Occupancy</th><th class="n">Market occupancy</th><th class="n">Facility vs market</th><th class="n">Market facilities</th></tr></thead>';
       /* What moved occupancy: the census, or the number of certified beds */
       var base = yearAgo >= 0 && occ[yearAgo] != null ? yearAgo : first, why = '';
-      if (base !== last && occ[base] != null) {
+      if (base !== last && occ[base] != null && !(Rollup.occupancyUsable(occ[last]) && Rollup.occupancyUsable(occ[base]))) {
+        why = '<p style="margin:10px 0 0"><span class="chip warn">Above 100%</span> CMS reports more residents than certified beds for this facility (' + fmt(occ[base] * 100, 1) + '% in ' + labels[base] + ', ' + fmt(occ[last] * 100, 1) + '% in ' + labels[last] + '). That is not a usable occupancy, so no change is drawn from it. The census went from ' + fmt(res[base], 1) + ' to ' + fmt(res[last], 1) + ' residents on ' + fmt(beds[base], 0) + ' and ' + fmt(beds[last], 0) + ' certified beds.</p>';
+      } else if (base !== last && occ[base] != null) {
         var total = pts(occ[last], occ[base]), census = (res[last] - res[base]) / beds[base] * 100, cap = total - census;
         why = '<p style="margin:10px 0 0">Since ' + labels[base] + ', occupancy moved ' + ptsTxt(total) + ' (from ' + fmt(occ[base] * 100, 1) + '% to ' + fmt(occ[last] * 100, 1) + '%). ' +
           (beds[last] === beds[base] ? 'Certified beds were unchanged at ' + fmt(beds[last], 0) + ', so the whole change came from the census, which went from ' + fmt(res[base], 1) + ' to ' + fmt(res[last], 1) + ' residents.' :
@@ -1826,15 +1847,25 @@
       var bedChanges = [];
       for (var i = 1; i < n; i++) if (beds[i] != null && beds[i - 1] != null && beds[i] !== beds[i - 1]) bedChanges.push(labels[i] + ': ' + fmt(beds[i - 1], 0) + ' to ' + fmt(beds[i], 0));
       var gapQ = false; for (var j = 1; j < n; j++) { var a = new Date(O.periods[j - 1][0]), b = new Date(O.periods[j][0]); if ((b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() > 3) gapQ = true; }
+      var srcNote = O.sources || {}, rebuilt = O.periods.map(function (p) { return srcNote[p[0]] === 'pbj'; });
+      var bedLater = O.periods.map(function (p, i) { return !(O.bd || [])[i]; });
+      var goneNow = hist ? gone.filter(function (x) { return x[7].some(function (v) { return v != null; }); }) : [];
       box.innerHTML = '<h3 class="subh">Occupancy over time <span class="muted" style="font-weight:400">· this facility against the market ' + where + '</span></h3>' +
+        (gone.length ? '<div class="controls noprint" style="margin:0 0 10px"><label class="cb"><input type="checkbox" id="peerhist"' + (hist ? ' checked' : '') + '> Show the market as it was each quarter, including ' + gone.length + (gone.length === 1 ? ' facility that has' : ' facilities that have') + ' since left CMS\'s list</label></div>' : '') +
         dualChart('Occupancy (Certified Beds) by quarter', labels, occ, mocc, 'This facility', mkt.length ? 'Market' : 'Market (none selected)') +
         '<div class="rgrid three" style="margin-top:10px">' + trendChart('Average residents per day', O.periods.map(function (p) { return p[0]; }), res, 1, '', labels) + trendChart('Certified beds', O.periods.map(function (p) { return p[0]; }), beds, 0, '', labels) + trendChart('Nurse hours per resident day', O.periods.map(function (p) { return p[0]; }), hrs, 2, '', labels) + '</div>' + why +
         (bedChanges.length ? '<p class="small" style="margin:8px 0 0"><b>Certified bed changes:</b> ' + esc(bedChanges.join('; ')) + '.</p>' : '') +
-        (occ.some(function (v) { return v != null && v > 1; }) ? '<p class="small" style="margin:8px 0 0"><b>Occupancy above 100%:</b> CMS\'s census is for a past quarter and its bed count is current, so a facility that reduced its certified beds can show more residents than beds. Read those quarters with care.</p>' : '') +
+        (occ.some(function (v) { return v != null && v > 1; }) ? '<p class="small" style="margin:8px 0 0"><b>Occupancy above 100%:</b> the certified bed count here is the one on file for that quarter, so timing between the census and the bed count does not explain it. CMS does not say why. Possible reasons include residents in beds that are not Medicare or Medicaid certified, as at some continuing care retirement communities, or a reporting error. Treat these quarters as not usable and confirm census and licensed beds with the operator.</p>' : '') +
         '<div class="scroll" style="margin-top:10px"><table class="cards">' + head + '<tbody>' + pick.map(function (x) { return row(x[0], x[1]); }).join('') + '</tbody></table></div>' +
         '<details style="margin-top:8px" class="printopen"><summary class="small">Show all ' + n + ' quarters</summary><div class="scroll" style="margin-top:8px"><table class="cards">' + head + '<tbody>' + O.periods.map(function (p, i) { return i; }).reverse().map(function (i) { return row('', i); }).join('') + '</tbody></table></div></details>' +
-        '<p class="src" style="margin-top:10px">CMS reports average residents per day once a quarter, from resident assessments, and repeats it in each monthly release until the next quarter is published; the latest quarter on file is ' + labels[n - 1] + '. Certified beds are as of the last monthly release for each quarter. The market line uses the facilities counted as competitors today' + (mode === 'county' ? ' in the county' : '') + ', with each quarter\'s own census and beds, and counts only those reporting both.' + (gapQ ? ' CMS did not publish every quarter, so the line skips any quarter that is missing.' : '') + ' Source: CMS Provider Information monthly releases and archives.</p>';
+        (goneNow.length ? '<p class="small" style="margin:8px 0 0"><b>Included because they were operating then:</b> ' + esc(goneNow.map(function (x) { var li = -1; x[7].forEach(function (v, i) { if (v != null) li = i; }); return x[1] + ' (' + x[2] + ', last reported ' + labels[li] + ')'; }).join('; ')) + '.</p>' : '') +
+        '<p class="src" style="margin-top:10px">CMS reports average residents per day once a quarter, from resident assessments, and repeats it in each monthly release until the next quarter is published; the latest quarter on file is ' + labels[n - 1] + '. <b>Certified beds are dated to the quarter</b>: each quarter uses the bed count from a monthly release inside that quarter, so census and beds describe the same period' + (bedLater.some(Boolean) ? ' (for ' + labels.filter(function (l, i) { return bedLater[i]; }).join(' and ') + ', before the monthly history on file, the count CMS reported with the census is used)' : '') + '. The headline occupancy at the top of the page uses today\'s bed count, so it can differ from the latest quarter here when beds changed since. ' +
+        (hist ? 'The market line is the market as it was: today\'s competitors plus the facilities listed above that have since left CMS\'s list, each counted in the quarters it reported.' : 'The market line traces today\'s competitors back through time' + (gone.length ? '; tick the box above to add facilities that were operating then and have since left' : '') + '.') +
+        ' A facility reporting more residents than certified beds in a quarter is ' + (adj ? 'left out of the market for that quarter' : 'included because you chose to include them') + '.' +
+        (rebuilt.some(Boolean) ? ' CMS did not publish ' + labels.filter(function (l, i) { return rebuilt[i]; }).join(' or ') + ' in its monthly files, so that quarter is rebuilt from CMS\'s daily staffing records.' : '') + (gapQ ? ' The line skips any quarter that is still missing.' : '') + ' Sources: CMS Provider Information monthly releases and archives; CMS Payroll Based Journal daily staffing.</p>';
       labelCells(box);
+      var ph = document.getElementById('peerhist');
+      if (ph) ph.addEventListener('change', function () { S.peerHist = ph.checked; drawPeers(ccn); });
     }).catch(function () { var b = document.getElementById('peertrend'); if (b) b.innerHTML = '<p class="muted small" style="margin:14px 0 0">Occupancy history could not be loaded.</p>'; });
   }
   function wirePeers(ccn) {
@@ -1846,6 +1877,8 @@
     var apply = function () { var v = Math.round(+mi.value); if (!(v >= 1)) return; S.peerMiles = Math.min(200, v); S.peerMode = 'custom'; drawPeers(ccn); };
     if (go) go.addEventListener('click', apply);
     if (mi) mi.addEventListener('keydown', function (e) { if (e.key === 'Enter') apply(); });
+    var pr = document.getElementById('peerraw');
+    if (pr) pr.addEventListener('change', function () { S.peerRaw = pr.checked; drawPeers(ccn); });
     var rs = document.getElementById('peerreset');
     if (rs) rs.addEventListener('click', function () { S.peerExcl[ccn] = {}; drawPeers(ccn); });
     Array.prototype.forEach.call(document.querySelectorAll('#peers [data-excl]'), function (cb) {
@@ -2003,7 +2036,7 @@
         trendChart('Occupancy (Certified Beds)', dates, M.map(function (m) { return m.occ == null ? null : m.occ * 100; }), 1, '%', labels) +
         trendChart('Average residents per day', dates, M.map(function (m) { return m.n ? m.res : null; }), 0, '', labels) +
         trendChart('Certified beds', dates, M.map(function (m) { return m.n ? m.beds : null; }), 0, '', labels) + '</div>' +
-        '<p class="src" style="margin-top:8px">Total residents divided by total certified beds for the facilities in this list today, by the quarter CMS reports the census for. ' + (M[first].n !== M[last].n ? M[first].n + ' of them reported in ' + labels[first] + ' and ' + M[last].n + ' in ' + labels[last] + ', so part of any change in the totals is a change in which facilities reported. ' : '') + 'Source: CMS Provider Information monthly releases and archives.</p>';
+        '<p class="src" style="margin-top:8px">Total residents divided by total certified beds for the facilities in this list today, by the quarter CMS reports the census for. ' + (M[first].n !== M[last].n ? M[first].n + ' of them reported in ' + labels[first] + ' and ' + M[last].n + ' in ' + labels[last] + ', so part of any change in the totals is a change in which facilities reported. ' : '') + (function () { var over = ks.filter(function (k) { var r = O.r[k][last], b = O.b[k][last]; return r != null && b && r / b > 1; }).length; return over ? over + (over === 1 ? ' facility reports' : ' facilities report') + ' more residents than certified beds in ' + labels[last] + '; the totals include them as reported. ' : ''; })() + 'Source: CMS Provider Information monthly releases and archives.</p>';
     }).catch(function () {});
   }
   function wirePortfolioDetail(rows, title) {
@@ -2220,30 +2253,42 @@
       /* One facility's alerts: [severity, group, label, detail] */
       function alertsFor(r) {
         var out = [], c = changed[r[0]] || {}, k = pos[r[0]];
-        if (c.sff) { if (c.sff[3] !== 'None') out.push([10, 'new', 'New ' + (c.sff[3] === 'SFF' ? 'Special Focus Facility' : 'SFF candidate'), 'Was ' + c.sff[2]]); else out.push([0, 'resolved', 'No longer ' + c.sff[2], 'Special Focus status removed']); }
+        var sm = c.sff ? Rollup.sffMove(c.sff[2], c.sff[3]) : 'same', rm = c.overall ? Rollup.ratingMove(c.overall[2], c.overall[3]) : 'same';
+        if (sm === 'new_sff') out.push([10, 'new', 'New Special Focus Facility', 'Was not in the program']);
+        else if (sm === 'escalated') out.push([10, 'new', 'Escalated from SFF candidate to Special Focus Facility', '']);
+        else if (sm === 'new_candidate') out.push([9, 'new', 'New SFF candidate', 'Was not a candidate']);
+        else if (sm === 'stepped_down') out.push([0, 'resolved', 'Stepped down from Special Focus Facility to SFF candidate', 'Still an SFF candidate']);
+        else if (sm === 'removed') out.push([0, 'resolved', 'No longer ' + (c.sff[2] === 'SFF' ? 'a Special Focus Facility' : 'an SFF candidate'), 'Special Focus status removed']);
         if (c.abuse) { if (c.abuse[3]) out.push([9, 'new', 'Abuse icon added', '']); else out.push([0, 'resolved', 'Abuse icon removed', '']); }
-        if (c.ij) out.push([9, 'new', 'New immediate jeopardy citation', c.ij[2] + ' to ' + c.ij[3] + ' in the last 3 cycles']);
-        if (c.denials) out.push([8, 'new', 'New payment denial', c.denials[2] + ' to ' + c.denials[3]]);
-        if (c.harm) out.push([6, 'new', 'New actual harm citation', c.harm[2] + ' to ' + c.harm[3] + ' in the last 3 cycles']);
+        var evOf = function (ij) { return (((ch || {}).new_cites || {})[r[0]] || []).filter(function (e) { return ij === ('JKL'.indexOf(e[2]) !== -1); }).map(function (e) { return tagTxt(e[1]) + ' at ' + e[2] + ', survey of ' + fdate(e[0]) + (e[3] ? ' (raised from ' + e[3] + ')' : ''); }).join('; '); };
+        if (c.ij) out.push([9, 'new', 'New immediate jeopardy citation', evOf(true) || c.ij[2] + ' to ' + c.ij[3] + ' in the last 3 cycles']);
+        if (c.denials) { var nd = ((ch || {}).new_denials || {})[r[0]] || []; out.push([8, 'new', 'New payment denial', nd.length ? nd.map(function (x) { return 'Starting ' + (x[1] ? fdate(x[1]) : 'on a date not reported') + (x[2] != null ? ' for ' + x[2] + ' days' : ''); }).join('; ') : c.denials[2] + ' to ' + c.denials[3]]); }
+        if (c.denial_rev) out.push([3, 'new', 'Payment denial length revised', (((ch || {}).revised_denials || {})[r[0]] || []).map(function (x) { return x[2] + ' to ' + x[3] + ' days, starting ' + (x[1] ? fdate(x[1]) : 'on a date not reported'); }).join('; ') + '. Not a new denial']);
+        if (c.harm) out.push([6, 'new', 'New actual harm citation', evOf(false) || c.harm[2] + ' to ' + c.harm[3] + ' in the last 3 cycles']);
         if (c.fines) {
           var nf = newFines[r[0]] || [], big = nf.filter(function (x) { return x[1] >= ALERT_FINE; });
-          var txt = nf.length ? nf.map(function (x) { return money(x[1]).replace(/<[^>]+>/g, '') + ' dated ' + fdate(x[0]); }).join('; ') : 'Fine total now ' + money(c.fines[3]).replace(/<[^>]+>/g, '');
+          var txt = nf.length ? nf.map(function (x) { return usd(x[1]) + ' dated ' + fdate(x[0]); }).join('; ') : 'Fine total now ' + usd(c.fines[3]);
           out.push([big.length ? 7 : 3, 'new', big.length ? 'New fine of $25,000 or more' : 'New fine', txt]);
         }
-        if (c.overall && c.overall[3] != null && c.overall[3] <= 2 && (c.overall[2] == null || c.overall[2] > c.overall[3])) out.push([6, 'new', 'Overall rating fell to ' + c.overall[3] + (c.overall[3] === 1 ? ' star' : ' stars'), 'Was ' + starTxt(c.overall[2])]);
-        if (c.overall && c.overall[2] != null && c.overall[2] <= 2 && c.overall[3] != null && c.overall[3] > 2) out.push([0, 'resolved', 'Overall rating rose to ' + c.overall[3] + ' stars', 'Was ' + starTxt(c.overall[2])]);
+        if (c.fine_rev) { var rf = ((ch || {}).revised_fines || {})[r[0]] || [], upRev = rf.some(function (x) { return x[2] > x[1]; }); out.push([upRev ? 2 : 1, 'new', 'Fine amount revised', rf.map(function (x) { return usd(x[1]) + ' to ' + usd(x[2]) + ', fine dated ' + fdate(x[0]); }).join('; ') + '. Not a new fine']); }
+        /* A rating that was not published before cannot have fallen: it is reported as newly published. */
+        var ratingNew = false;
+        if (rm === 'down' && c.overall[3] <= 2) { ratingNew = true; out.push([6, 'new', 'Overall rating fell to ' + c.overall[3] + (c.overall[3] === 1 ? ' star' : ' stars'), 'Was ' + starTxt(c.overall[2])]); }
+        else if (rm === 'published' && c.overall[3] <= 2) { ratingNew = true; out.push([4, 'new', 'Overall rating published at ' + c.overall[3] + (c.overall[3] === 1 ? ' star' : ' stars'), 'Not rated in the prior release, so this is not a downgrade']); }
+        else if (rm === 'withheld') out.push([5, 'new', 'Overall rating no longer published', 'Was ' + starTxt(c.overall[2]) + '. CMS withholds the rating of a Special Focus Facility; this is not a move to zero stars']);
+        else if (rm === 'up' && c.overall[2] <= 2 && c.overall[3] > 2) out.push([0, 'resolved', 'Overall rating rose to ' + c.overall[3] + ' stars', 'Was ' + starTxt(c.overall[2])]);
         if (c.chow) out.push([2, 'new', 'Newly flagged as changed ownership', '']);
         if (O && k != null) {
           var occ = O.r[k].map(function (v, i) { return v != null && O.b[k][i] ? v / O.b[k][i] : null; }), n = occ.length, last = n - 1;
-          if (occ[last] != null) {
+          if (Rollup.occupancyUsable(occ[last])) {   // a quarter above 100% is not a usable occupancy, so it triggers nothing
             var ya = -1; O.periods.forEach(function (p, i) { if (p[0].slice(5) === O.periods[last][0].slice(5) && +p[0].slice(0, 4) === +O.periods[last][0].slice(0, 4) - 1) ya = i; });
-            if (ya >= 0 && occ[ya] != null && (occ[ya] - occ[last]) * 100 >= ALERT_OCC_DROP) out.push([7, 'cont', 'Occupancy down ' + fmt((occ[ya] - occ[last]) * 100, 1) + ' points in a year', fmt(occ[ya] * 100, 1) + '% in ' + labels[ya] + ' to ' + fmt(occ[last] * 100, 1) + '% in ' + labels[last]]);
-            if (n >= 3 && occ[last - 1] != null && occ[last - 2] != null && occ[last] < occ[last - 1] && occ[last - 1] < occ[last - 2]) out.push([4, 'cont', 'Occupancy fell two quarters in a row', fmt(occ[last - 2] * 100, 1) + '%, ' + fmt(occ[last - 1] * 100, 1) + '%, ' + fmt(occ[last] * 100, 1) + '% (' + labels[last - 2] + ' to ' + labels[last] + ')']);
+            if (ya >= 0 && Rollup.occupancyUsable(occ[ya]) && (occ[ya] - occ[last]) * 100 >= ALERT_OCC_DROP) out.push([7, 'cont', 'Occupancy down ' + fmt((occ[ya] - occ[last]) * 100, 1) + ' points in a year', fmt(occ[ya] * 100, 1) + '% in ' + labels[ya] + ' to ' + fmt(occ[last] * 100, 1) + '% in ' + labels[last]]);
+            if (n >= 3 && Rollup.occupancyUsable(occ[last - 1]) && Rollup.occupancyUsable(occ[last - 2]) && occ[last] < occ[last - 1] && occ[last - 1] < occ[last - 2]) out.push([4, 'cont', 'Occupancy fell two quarters in a row', fmt(occ[last - 2] * 100, 1) + '%, ' + fmt(occ[last - 1] * 100, 1) + '%, ' + fmt(occ[last] * 100, 1) + '% (' + labels[last - 2] + ' to ' + labels[last] + ')']);
           }
         }
-        if (r[IX.sff] && !(c.sff && c.sff[3] !== 'None')) out.push([8, 'cont', r[IX.sff] === 'SFF' ? 'Special Focus Facility' : 'SFF candidate', 'Unchanged this release']);
+        if (r[IX.sff] && sm !== 'new_sff' && sm !== 'new_candidate' && sm !== 'escalated') out.push([8, 'cont', r[IX.sff] === 'SFF' ? 'Special Focus Facility' : 'SFF candidate', sm === 'stepped_down' ? 'Was a Special Focus Facility in the prior release' : 'Unchanged this release']);
         if (r[IX.abuse] && !(c.abuse && c.abuse[3])) out.push([5, 'cont', 'Abuse icon', 'Unchanged this release']);
-        if (r[IX.overall] != null && r[IX.overall] <= 2 && !(c.overall && c.overall[3] === r[IX.overall] && (c.overall[2] == null || c.overall[2] > c.overall[3]))) out.push([3, 'cont', 'Overall rating of ' + r[IX.overall] + (r[IX.overall] === 1 ? ' star' : ' stars'), 'Not new this release']);
+        if (r[IX.overall] != null && r[IX.overall] <= 2 && !ratingNew) out.push([3, 'cont', 'Overall rating of ' + r[IX.overall] + (r[IX.overall] === 1 ? ' star' : ' stars'), 'Not new this release']);
         return out;
       }
       function draw() {
@@ -2262,7 +2307,7 @@
         var h = printHead('Early warning') + '<div class="phead"><div><h1>Early warning</h1><div class="sub">' + nFac.toLocaleString() + (nFac === 1 ? ' facility' : ' facilities') + ' checked' + (ch ? ' · CMS release ' + fdate(ch.to) + ' against ' + fdate(ch.from) : '') + (O && labels.length ? ' · occupancy through ' + labels[labels.length - 1] : '') + '</div></div>' +
           '<div class="controls"><select id="alscope" aria-label="Facilities to include">' + (S.shared.length ? '<option value="bravo">All portfolios</option>' + S.shared.map(function (p) { return '<option value="shared:' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('') : '') +
           (saved.length ? '<option value="mine">Portfolios on this device only</option>' : '') + saved.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('') + '<option value="all">All facilities</option></select><button id="alxlsx">Download Excel</button><button onclick="window.print()">Print / PDF</button></div></div>' +
-          '<div class="controls altabs noprint">' + [['new', 'New this release'], ['cont', 'Continuing'], ['resolved', 'Resolved this release']].map(function (v) { return '<button data-alview="' + v[0] + '" class="' + (view === v[0] ? 'primary' : '') + '">' + v[1] + ' <b>' + count(v[0]) + '</b></button>'; }).join('') + '</div>' +
+          '<div class="controls altabs noprint">' + [['new', 'New this release'], ['cont', 'Continuing'], ['resolved', 'Resolved this release']].map(function (v) { var k = count(v[0]); return '<button data-alview="' + v[0] + '" class="' + (view === v[0] ? 'primary' : '') + '">' + v[1] + ' <b>' + k + '</b> ' + (k === 1 ? 'facility' : 'facilities') + '</button>'; }).join('') + '<span class="muted small">Counts are facilities. A facility with several items is one row.</span></div>' +
           '<h2 class="printonly" style="margin:0 0 8px">' + (view === 'new' ? 'New this release' : view === 'cont' ? 'Continuing' : 'Resolved this release') + '</h2>' +
           (list.length ? '<div class="card" style="padding:6px 8px"><div class="scroll"><table class="cards"><thead><tr><th style="min-width:230px">Facility</th><th>State</th><th>Portfolio</th><th>Tier</th><th class="n">Occupancy</th><th>' + (view === 'resolved' ? 'What improved' : 'What needs attention') + '</th></tr></thead><tbody>' + list.slice(0, CAP).map(function (x) {
             var r = x.r, ti = Rollup.tierOf(r, T), o = pval(r, 'occ');
@@ -2270,7 +2315,7 @@
               x.a.map(function (y) { return '<div class="alitem"><span class="chip ' + chipCls(y[0]) + '">' + esc(y[2]) + '</span>' + (y[3] ? ' <span class="muted small">' + esc(y[3]) + '</span>' : '') + '</div>'; }).join('') + '</td></tr>';
           }).join('') + '</tbody></table></div>' + (list.length > CAP ? '<p class="muted small" style="padding:8px">Showing the first ' + CAP + ' of ' + list.length.toLocaleString() + ', most serious first. Choose a portfolio, or download the Excel file for all of them.</p>' : '') + '</div>' :
             '<div class="card"><p style="margin:0">' + (view === 'new' ? 'Nothing new needs attention in this release for the facilities selected.' : view === 'cont' ? 'No continuing conditions for the facilities selected.' : 'Nothing was resolved in this release for the facilities selected.') + '</p></div>') +
-          '<p class="src"><b>New this release</b> compares the two most recent CMS releases: a new Special Focus designation, abuse icon, immediate jeopardy or actual harm citation, payment denial, fine (flagged at ' + money(ALERT_FINE).replace(/<[^>]+>/g, '') + ' or more), an overall rating that fell to 1 or 2 stars, or a new change of ownership flag. New fines are matched by CMS Fine ID. <b>Continuing</b> lists conditions that were already present: Special Focus status, the abuse icon, an overall rating of 1 or 2 stars, occupancy down ' + ALERT_OCC_DROP + ' points or more from the same quarter a year earlier, or occupancy that fell two quarters in a row. <b>Resolved</b> lists a removed Special Focus status or abuse icon and an overall rating that rose above 2 stars. CMS updates the census once a quarter, so the occupancy items change quarterly. The thresholds are Bravo screening conventions, not CMS or HUD rules. Contract staffing is not included yet. Sources: CMS Provider Information, Health Deficiencies and Penalties.</p>';
+          '<p class="src"><b>New this release</b> compares the two most recent CMS releases, event by event. Serious citations are matched by facility, survey date and tag; fines by CMS Fine ID; payment denials by penalty date and start date. So a new citation or penalty is found even when an older one left CMS\'s window in the same release. <b>Every new fine is listed</b>; a fine of ' + usd(ALERT_FINE) + ' or more is ranked higher. A changed amount on an existing fine, or a changed length on an existing denial, is shown as a revision, not as a new penalty. A rating published for a facility that had none is shown as newly published, not as a downgrade, and a rating CMS stops publishing is not treated as zero stars. <b>Continuing</b> lists conditions already present: Special Focus status, the abuse icon, an overall rating of 1 or 2 stars, occupancy down ' + ALERT_OCC_DROP + ' points or more from the same quarter a year earlier, or occupancy that fell two quarters in a row. A quarter above 100% occupancy is not used for either occupancy test. <b>Resolved</b> lists a removed or stepped-down Special Focus status, a removed abuse icon, and an overall rating that rose above 2 stars. CMS updates the census once a quarter, so the occupancy items change quarterly. The thresholds are Bravo screening conventions, not CMS or HUD rules. Contract staffing is not included yet. Sources: CMS Provider Information, Health Deficiencies and Penalties.</p>';
         app.innerHTML = h;
         labelCells(app);
         setPrintFooter('Bravo Capital · SNF Analytics · Early warning · CMS data as of ' + fdate(S.manifest.processing_date));
@@ -2296,30 +2341,35 @@
     app.innerHTML = '<p class="muted">Loading transactions…</p>';
     if (!S.txn) S.txn = getJSON('data/transactions.json');
     Promise.all([S.txn, getOcc().catch(function () { return null; })]).then(function (res) {
-      var TX = res[0], O = res[1], T = S.lookups.risk.tiers, F = S.txF = S.txF || { q: '', state: '', year: '' };
+      var TX = res[0], O = res[1], T = S.lookups.risk.tiers, F = S.txF = S.txF || { q: '', state: '', year: '', who: '' };
       var labels = O ? O.periods.map(qLabel) : [], n = labels.length;
-      var all = TX.map(function (t) {
+      var rowsNow = TX.rows || TX, former = TX.former || [];
+      var all = rowsNow.map(function (t) {
         var r = S.index[t[0]], k = t[0], before = -1, after = -1;
         if (O) { O.periods.forEach(function (p, i) { if (p[1] < t[1]) before = i; }); for (var i = n - 1; i >= 0; i--) if (O.periods[i][0] >= t[1] && O.r[k][i] != null) { after = i; break; } }
         var occ = function (i) { return !O || i < 0 || O.r[k][i] == null || !O.b[k][i] ? null : O.r[k][i] / O.b[k][i]; };
-        return { r: r, date: t[1], buyer: t[2], seller: t[3], kind: t[4], ob: occ(before), oa: occ(after), qb: before, qa: after };
-      });
+        return { r: r, ccn: r[0], name: r[IX.name], city: r[IX.city], state: r[IX.state], date: t[1], buyer: t[2], seller: t[3], kind: t[4], ob: occ(before), oa: occ(after), qb: before, qa: after };
+      }).concat(former.map(function (t) {
+        /* A facility that has closed or changed its CCN: kept in the register, with no current report to link to */
+        return { r: null, ccn: t[0], name: t[5] || t[2], city: '', state: t[6] || '', date: t[1], buyer: t[2], seller: t[3], kind: t[4], ob: null, oa: null, qb: -1, qa: -1 };
+      })).sort(function (p, q) { return q.date.localeCompare(p.date) || p.name.localeCompare(q.name); });
       var states = {}, years = {};
-      all.forEach(function (x) { states[x.r[IX.state]] = 1; years[x.date.slice(0, 4)] = 1; });
+      all.forEach(function (x) { if (x.state) states[x.state] = 1; years[x.date.slice(0, 4)] = 1; });
       app.innerHTML = printHead('Changes of ownership') + '<a class="back" href="#/chow">← Flagged in the last 12 months</a>' +
-        '<div class="phead"><div><h1>Every change of ownership on file</h1><div class="sub">' + all.length.toLocaleString() + ' transactions since 2016 at facilities in the current CMS release · CMS data as of ' + fdate(S.manifest.processing_date) + '</div></div>' +
+        '<div class="phead"><div><h1>Every change of ownership on file</h1><div class="sub">' + all.length.toLocaleString() + ' transactions since 2016 · ' + rowsNow.length.toLocaleString() + ' at facilities in the current CMS release and ' + former.length + ' at facilities no longer in it · CMS data as of ' + fdate(S.manifest.processing_date) + '</div></div>' +
         '<div class="controls"><button id="txopen" class="primary">Open as portfolio</button><button id="txxlsx">Download Excel</button><button onclick="window.print()">Print / PDF</button></div></div>' +
         '<div class="card" style="padding:6px 8px"><div class="controls noprint" style="padding:8px 6px 4px;margin:0"><input id="txq" type="search" placeholder="Filter by facility, city, buyer, or seller" value="' + esc(F.q) + '"><select id="txst" aria-label="State"><option value="">All states</option>' + Object.keys(states).sort().map(function (s) { return '<option' + (s === F.state ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>' +
-        '<select id="txyr" aria-label="Year"><option value="">All years</option>' + Object.keys(years).sort().reverse().map(function (y) { return '<option' + (y === F.year ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select><span id="txn" class="muted small"></span></div><div class="scroll" id="txtable"></div></div>' +
-        '<p class="src">Every transaction is as reported in CMS\'s Skilled Nursing Facility Change of Ownership file' + (S.lookups.chow_version ? ' (version ' + fdate(S.lookups.chow_version) + ')' : '') + ', which starts in 2016 and records Medicare enrollment changes of ownership. It does not show real estate sales or prices, and a transaction takes months to appear. Occupancy before is the last quarter that ended before the change; latest is the most recent quarter starting on or after it. The quarterly history starts in ' + (labels[0] || 'Q2 2023') + ', so earlier changes have no "before". A transaction at a facility that has since closed or changed its CCN is not listed.</p>';
+        '<select id="txwho" aria-label="Facility status"><option value="">Current and former facilities</option><option value="cur"' + (F.who === 'cur' ? ' selected' : '') + '>In the current CMS release</option><option value="gone"' + (F.who === 'gone' ? ' selected' : '') + '>No longer in CMS\'s list</option></select><select id="txyr" aria-label="Year"><option value="">All years</option>' + Object.keys(years).sort().reverse().map(function (y) { return '<option' + (y === F.year ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select><span id="txn" class="muted small"></span></div><div class="scroll" id="txtable"></div></div>' +
+        '<p class="src">Every transaction is as reported in CMS\'s Skilled Nursing Facility Change of Ownership file' + (S.lookups.chow_version ? ' (version ' + fdate(S.lookups.chow_version) + ')' : '') + ', which starts in 2016 and records Medicare enrollment changes of ownership. It does not show real estate sales or prices, and a transaction takes months to appear. Occupancy before is the last quarter that ended before the change; latest is the most recent quarter starting on or after it. The quarterly history starts in ' + (labels[0] || 'Q2 2023') + ', so earlier changes have no "before". Every transaction in CMS\'s file is listed. ' + former.length + ' are at a CCN that is no longer in CMS\'s facility list, because the facility closed or was given a new CCN; they are marked, have no current report, and show the name CMS recorded for the buyer when no facility name is on file.</p>';
       var shown = all;
       function draw() {
         var terms = F.q.toLowerCase().split(/\s+/).filter(Boolean);
         shown = all.filter(function (x) {
-          if (F.state && x.r[IX.state] !== F.state) return false;
+          if (F.state && x.state !== F.state) return false;
+          if (F.who && (F.who === 'cur') !== !!x.r) return false;
           if (F.year && x.date.slice(0, 4) !== F.year) return false;
           if (!terms.length) return true;
-          var hay = (x.r[0] + ' ' + x.r[IX.name] + ' ' + (x.r[IX.legal] || '') + ' ' + x.r[IX.city] + ' ' + x.buyer + ' ' + x.seller + ' ' + (x.r[IX.chain] || '')).toLowerCase();
+          var hay = (x.ccn + ' ' + x.name + ' ' + (x.r ? (x.r[IX.legal] || '') + ' ' + (x.r[IX.chain] || '') : '') + ' ' + x.city + ' ' + x.buyer + ' ' + x.seller).toLowerCase();
           return terms.every(function (t) { return hay.indexOf(t) !== -1; });
         });
         var CAP = 300;
@@ -2327,22 +2377,23 @@
         document.getElementById('txopen').disabled = !shown.length;
         var el = document.getElementById('txtable');
         el.innerHTML = shown.length ? '<table class="cards"><thead><tr><th>Effective date</th><th style="min-width:220px">Facility</th><th>State</th><th>Buyer and seller</th><th class="n">Occupancy before</th><th class="n">Latest</th><th class="n">Change</th><th class="n">Overall ★ now</th><th>Tier now</th></tr></thead><tbody>' + shown.slice(0, CAP).map(function (x) {
-          var r = x.r, ti = Rollup.tierOf(r, T), d = pts(x.oa, x.ob);
-          return '<tr><td style="white-space:nowrap">' + fdate(x.date) + '</td><td>' + nameCell(r) + '</td><td>' + esc(r[IX.state]) + '</td><td class="small"><div><span class="muted">Buyer</span> ' + esc(x.buyer || 'Not reported') + '</div><div><span class="muted">Seller</span> ' + esc(x.seller || 'Not reported') + '</div></td>' +
-            '<td class="n">' + (x.ob == null ? '<span class="na">' + (x.qb < 0 ? 'Before history' : 'NA') + '</span>' : fmt(x.ob * 100, 1) + '%<div class="muted small">' + labels[x.qb] + '</div>') + '</td><td class="n">' + (x.oa == null ? '<span class="na">' + (x.qa < 0 ? 'Too recent' : 'NA') + '</span>' : fmt(x.oa * 100, 1) + '%<div class="muted small">' + labels[x.qa] + '</div>') + '</td>' +
-            '<td class="n">' + (d == null ? '' : '<span class="dir ' + (d > 0.05 ? 'good' : d < -0.05 ? 'bad' : '') + '">' + ptsTxt(d) + '</span>') + '</td><td class="n">' + (r[IX.overall] == null ? '<span class="na">NR</span>' : '<i class="sw s' + r[IX.overall] + '"></i>' + r[IX.overall]) + '</td><td>' + (ti == null ? '' : '<span class="chip tier t' + ti + '">' + esc(T[ti][2]) + '</span>') + '</td></tr>';
+          var r = x.r, ti = r ? Rollup.tierOf(r, T) : null, d = pts(x.oa, x.ob);
+          return '<tr><td style="white-space:nowrap">' + fdate(x.date) + '</td><td>' + (r ? nameCell(r) : '<span class="fname">' + esc(x.name) + '</span><div class="muted small">' + esc(x.ccn) + '</div><div><span class="chip tiny warn" data-tip="This CCN is not in the current CMS facility list. The facility closed or was given a new CCN.">No longer in CMS\'s list</span></div>') + '</td><td>' + esc(x.state) + '</td><td class="small"><div><span class="muted">Buyer</span> ' + esc(x.buyer || 'Not reported') + '</div><div><span class="muted">Seller</span> ' + esc(x.seller || 'Not reported') + '</div></td>' +
+            '<td class="n">' + (!r ? '' : x.ob == null ? '<span class="na">' + (x.qb < 0 ? 'Before history' : 'NA') + '</span>' : fmt(x.ob * 100, 1) + '%<div class="muted small">' + labels[x.qb] + '</div>') + '</td><td class="n">' + (!r ? '' : x.oa == null ? '<span class="na">' + (x.qa < 0 ? 'Too recent' : 'NA') + '</span>' : fmt(x.oa * 100, 1) + '%<div class="muted small">' + labels[x.qa] + '</div>') + '</td>' +
+            '<td class="n">' + (d == null ? '' : '<span class="dir ' + (d > 0.05 ? 'good' : d < -0.05 ? 'bad' : '') + '">' + ptsTxt(d) + '</span>') + '</td><td class="n">' + (!r ? '' : r[IX.overall] == null ? '<span class="na">NR</span>' : '<i class="sw s' + r[IX.overall] + '"></i>' + r[IX.overall]) + '</td><td>' + (ti == null ? '' : '<span class="chip tier t' + ti + '">' + esc(T[ti][2]) + '</span>') + '</td></tr>';
         }).join('') + '</tbody></table>' + (shown.length > CAP ? '<p class="muted small" style="padding:8px">Showing the ' + CAP + ' most recent of ' + shown.length.toLocaleString() + '. Filter by state, year, or name, or download the Excel file for all of them.</p>' : '') : '<p class="muted" style="padding:10px">No transaction matches.</p>';
         labelCells(el);
       }
-      var q = document.getElementById('txq'), st = document.getElementById('txst'), yr = document.getElementById('txyr');
+      var q = document.getElementById('txq'), st = document.getElementById('txst'), yr = document.getElementById('txyr'), who = document.getElementById('txwho');
+      who.addEventListener('change', function () { F.who = who.value; draw(); });
       q.addEventListener('input', function () { F.q = q.value; draw(); });
       st.addEventListener('change', function () { F.state = st.value; draw(); });
       yr.addEventListener('change', function () { F.year = yr.value; draw(); });
-      document.getElementById('txopen').addEventListener('click', function () { var seen = {}, list = []; shown.forEach(function (x) { if (!seen[x.r[0]] && list.length < 300) { seen[x.r[0]] = 1; list.push(x.r[0]); } }); location.hash = '#/p/' + list.join(','); });
+      document.getElementById('txopen').addEventListener('click', function () { var seen = {}, list = []; shown.forEach(function (x) { if (x.r && !seen[x.ccn] && list.length < 300) { seen[x.ccn] = 1; list.push(x.ccn); } }); location.hash = '#/p/' + list.join(','); });
       document.getElementById('txxlsx').addEventListener('click', function () {
         exportXlsx('Changes_of_ownership_' + S.manifest.processing_date + '.xlsx', [{ name: 'Transactions', title: 'CMS changes of ownership' + (shown.length < all.length ? ' (' + shown.length + ' of ' + all.length + ', filtered)' : ''),
-          columns: [{ header: 'Effective date', width: 14 }, { header: 'CCN', width: 9 }, { header: 'Facility', width: 44 }, { header: 'City', width: 18 }, { header: 'State', width: 7 }, { header: 'Buyer', width: 42 }, { header: 'Seller', width: 42 }, { header: 'Type', width: 22 }, { header: 'Occupancy before', width: 12, fmt: '0.0%' }, { header: 'Quarter before', width: 12 }, { header: 'Occupancy latest', width: 12, fmt: '0.0%' }, { header: 'Latest quarter', width: 12 }, { header: 'Overall rating now', width: 9, fmt: '0' }, { header: 'Regulatory screening score now', width: 12, fmt: '0' }],
-          rows: shown.map(function (x) { var r = x.r; return [x.date, r[0], r[IX.name], r[IX.city], r[IX.state], x.buyer, x.seller, x.kind, x.ob, x.qb >= 0 ? labels[x.qb] : '', x.oa, x.qa >= 0 ? labels[x.qa] : '', r[IX.overall], r[IX.risk]]; }) }], this);
+          columns: [{ header: 'Effective date', width: 14 }, { header: 'CCN', width: 9 }, { header: 'Facility', width: 44 }, { header: 'City', width: 18 }, { header: 'State', width: 7 }, { header: 'Buyer', width: 42 }, { header: 'Seller', width: 42 }, { header: 'Type', width: 22 }, { header: 'Occupancy before', width: 12, fmt: '0.0%' }, { header: 'Quarter before', width: 12 }, { header: 'Occupancy latest', width: 12, fmt: '0.0%' }, { header: 'Latest quarter', width: 12 }, { header: 'Overall rating now', width: 9, fmt: '0' }, { header: 'Regulatory screening score now', width: 12, fmt: '0' }, { header: 'Facility status', width: 30 }],
+          rows: shown.map(function (x) { var r = x.r; return [x.date, x.ccn, x.name, x.city, x.state, x.buyer, x.seller, x.kind, x.ob, x.qb >= 0 ? labels[x.qb] : '', x.oa, x.qa >= 0 ? labels[x.qa] : '', r ? r[IX.overall] : null, r ? r[IX.risk] : null, r ? 'In the current CMS release' : 'No longer in the CMS facility list']; }) }], this);
       });
       setPrintFooter('Bravo Capital · SNF Analytics · Changes of ownership · CMS data as of ' + fdate(S.manifest.processing_date));
       draw();
@@ -2391,6 +2442,14 @@
     function draw() {
       var n = function (v) { return v === '' || v == null || isNaN(+v) ? null : +v; };
       var bMin = n(F.bedsMin), bMax = n(F.bedsMax), star = n(F.star), starMax = n(F.starMax), occ = n(F.occ), occMax = n(F.occMax), fineMin = n(F.fineMin);
+      /* Every SFF and SFF candidate is in the top tier. Asking for them with that tier off can only return nothing,
+         so the tier is turned on and the reader is told. The HUD default itself is unchanged. */
+      var topTier = T.length - 1, fixed = '';
+      if ((F.sff === 'sff' || F.sff === 'cand' || F.sff === 'either') && !F.tiers[topTier]) {
+        F.tiers[topTier] = true;
+        var tb = app.querySelector('[data-tierbox="' + topTier + '"]'); if (tb) tb.checked = true;
+        fixed = '<div class="callout" style="border-color:var(--accent);background:var(--accent-soft)"><strong style="color:var(--ink)">' + esc(T[topTier][2]) + ' was turned on.</strong> Every Special Focus Facility and SFF candidate is classified as ' + esc(T[topTier][2]) + ', so the list would otherwise be empty.</div>';
+      }
       var allTiers = F.tiers.every(Boolean), county = F.county.trim().toLowerCase();
       matches = S.index.filter(function (r) {
         var ti = Rollup.tierOf(r, T), o = pval(r, 'occ'), sf = r[IX.sff];
@@ -2409,7 +2468,8 @@
       if (!allTiers) left.push('the ' + T.filter(function (t, i) { return !F.tiers[i]; }).map(function (t) { return t[2]; }).join(' and ') + ' tier' + (F.tiers.filter(function (x) { return !x; }).length > 1 ? 's' : '') + ' and facilities CMS has not scored');
       if (F.sff === 'exclude') left.push('Special Focus Facilities and SFF candidates');
       if (F.abuse === 'no') left.push('facilities with the abuse icon');
-      document.getElementById('scnote').innerHTML = left.length ? '<div class="callout" style="border-color:var(--line);background:var(--card)"><strong style="color:var(--ink)">This list leaves out</strong> ' + esc(left.join(', and ')) + '. Select "All facilities" to see everything.</div>' : '';
+      if ((F.sff === 'sff' || F.sff === 'cand' || F.sff === 'either') && !allTiers) left = left.filter(function (x) { return x.indexOf('tier') === -1; }).concat(['facilities outside the tiers ticked']);
+      document.getElementById('scnote').innerHTML = fixed + (left.length ? '<div class="callout" style="border-color:var(--line);background:var(--card)"><strong style="color:var(--ink)">This list leaves out</strong> ' + esc(left.join(', and ')) + '. Select "All facilities" to see everything.</div>' : '');
       var key = { risk: [IX.risk, 1], riskd: [IX.risk, -1], beds: [IX.beds, -1], overall: [IX.overall, -1], name: [IX.name, 1] }[F.sort];
       matches.sort(function (a, b) { var x = a[key[0]], y = b[key[0]]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * key[1] || a[IX.name].localeCompare(b[IX.name]); });
       var s = Rollup.summarize(matches), SHOW = 200;
@@ -2590,20 +2650,45 @@
   /* ---------- Shared: change descriptions ---------- */
   var CHANGE_TYPES = [
     ['overall', 'Overall rating'], ['health', 'Health inspection rating'], ['staffing', 'Staffing rating'], ['qm', 'Quality measure rating'],
-    ['sff', 'Special Focus status'], ['abuse', 'Abuse icon'], ['ij', 'New immediate jeopardy citations'], ['harm', 'New actual harm citations'], ['fines', 'New fines'],
-    ['denials', 'New payment denials'], ['chow', 'Change of ownership'], ['added', 'Added to CMS list'], ['dropped', 'Removed from CMS list']
+    ['sff', 'Special Focus status'], ['abuse', 'Abuse icon'], ['ij', 'New immediate jeopardy citations'], ['harm', 'New actual harm citations'], ['fines', 'New fines'], ['fine_rev', 'Fine amount revised'],
+    ['denials', 'New payment denials'], ['denial_rev', 'Payment denial length revised'], ['chow', 'Change of ownership'], ['added', 'Added to CMS list'], ['dropped', 'Removed from CMS list']
   ];
   var CHANGE_LABEL = {};
   CHANGE_TYPES.forEach(function (t) { CHANGE_LABEL[t[0]] = t[1]; });
   function starTxt(v) { return v == null ? 'not rated' : v + (v === 1 ? ' star' : ' stars'); }
-  function describeChange(c) {
-    var k = c[1], o = c[2], n = c[3];
-    if (k === 'overall' || k === 'health' || k === 'staffing' || k === 'qm') return starTxt(o) + ' → ' + starTxt(n);
-    if (k === 'sff') return o + ' → ' + n;
+  var SFF_MOVE = { new_sff: 'became a Special Focus Facility', new_candidate: 'became an SFF candidate', escalated: 'escalated from SFF candidate to Special Focus Facility', stepped_down: 'stepped down from Special Focus Facility to SFF candidate', removed: 'Special Focus status removed' };
+  function usd(v) { return '$' + Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }); }
+  function tagTxt(t) { return String(t).replace(/^F0/, 'F'); }
+  /* Plain wording for one change. `ch` is the loaded change file, when on hand, for event detail. */
+  function describeChange(c, ch) {
+    var k = c[1], o = c[2], n = c[3], ccn = c[0];
+    ch = ch || S.chData || {};
+    if (k === 'overall' || k === 'health' || k === 'staffing' || k === 'qm') {
+      var mv = Rollup.ratingMove(o, n);
+      return mv === 'published' ? 'Rating published at ' + starTxt(n) + ' (not rated in the prior release)' : mv === 'withheld' ? starTxt(o) + ' → no longer published' : starTxt(o) + ' → ' + starTxt(n);
+    }
+    if (k === 'sff') return o + ' → ' + n + ' (' + (SFF_MOVE[Rollup.sffMove(o, n)] || 'changed') + ')';
     if (k === 'abuse') return n ? 'Abuse icon added' : 'Abuse icon removed';
-    if (k === 'ij' || k === 'harm') return o + ' → ' + n + ' citations in the last 3 cycles';
-    if (k === 'fines') return 'Fine total $' + Number(o).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' → $' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
-    if (k === 'denials') return o + ' → ' + n + ' payment denials';
+    if (k === 'ij' || k === 'harm') {
+      var ev = ((ch.new_cites || {})[ccn] || []).filter(function (e) { return (k === 'ij') === ('JKL'.indexOf(e[2]) !== -1); });
+      return (ev.length ? ev.map(function (e) { return tagTxt(e[1]) + ' at ' + e[2] + ', survey of ' + fdate(e[0]) + (e[3] ? ' (raised from ' + e[3] + ')' : ''); }).join('; ') + '. ' : '') + 'Total in the last 3 cycles: ' + o + ' → ' + n;
+    }
+    if (k === 'fines') {
+      var nf = (ch.new_fines || {})[ccn] || [];
+      return (nf.length ? nf.map(function (x) { return usd(x[1]) + ' dated ' + fdate(x[0]); }).join('; ') + '. ' : '') + 'Fine total ' + usd(o) + ' → ' + usd(n);
+    }
+    if (k === 'fine_rev') {
+      var rf = (ch.revised_fines || {})[ccn] || [];
+      return rf.length ? rf.map(function (x) { return 'Fine dated ' + fdate(x[0]) + ': ' + usd(x[1]) + ' → ' + usd(x[2]) + ' (' + (x[2] > x[1] ? '+' : '−') + usd(Math.abs(x[2] - x[1])) + ')'; }).join('; ') : usd(o) + ' → ' + usd(n);
+    }
+    if (k === 'denials') {
+      var nd = (ch.new_denials || {})[ccn] || [];
+      return (nd.length ? nd.map(function (x) { return 'Starting ' + (x[1] ? fdate(x[1]) : 'on a date not reported') + (x[2] != null ? ' for ' + x[2] + ' days' : ''); }).join('; ') + '. ' : '') + 'Payment denials ' + o + ' → ' + n;
+    }
+    if (k === 'denial_rev') {
+      var rd = (ch.revised_denials || {})[ccn] || [];
+      return rd.length ? rd.map(function (x) { return 'Denial starting ' + (x[1] ? fdate(x[1]) : 'on a date not reported') + ': ' + x[2] + ' → ' + x[3] + ' days'; }).join('; ') : o + ' → ' + n + ' days';
+    }
     if (k === 'chow') return 'Newly flagged as changed ownership in the last 12 months';
     if (k === 'added') return 'New in this release';
     return 'No longer in the CMS list';
@@ -2611,14 +2696,14 @@
   function changeDirection(c) {
     var k = c[1];
     if ((k === 'overall' || k === 'health' || k === 'staffing' || k === 'qm') && c[2] != null && c[3] != null) return c[3] > c[2] ? 'good' : 'bad';
-    if (k === 'sff') return c[3] === 'None' ? 'good' : 'bad';
+    if (k === 'sff') { var mv = Rollup.sffMove(c[2], c[3]); return mv === 'removed' || mv === 'stepped_down' ? 'good' : 'bad'; }
     if (k === 'abuse') return c[3] ? 'bad' : 'good';
     if (k === 'ij' || k === 'harm' || k === 'fines' || k === 'denials') return 'bad';
-    return '';
+    return '';   // a rating that was newly published or withheld, and a revised penalty, have no direction
   }
   function getChanges() {
     if (!S.manifest.has_changes) return Promise.resolve(null);
-    if (!S.changes) S.changes = getJSON('data/changes.json');
+    if (!S.changes) S.changes = getJSON('data/changes.json').then(function (ch) { S.chData = ch; return ch; });
     return S.changes;
   }
 
@@ -2852,7 +2937,7 @@
     // "Has not been cited for abuse" is only true when CMS shows no abuse icon and no abuse-related
     // citation (F600, F602, F603) in the last three cycles. The icon alone has severity thresholds.
     var abuseCites = D.filter(function (x) { return x[1] === 'H' && /^F0?60[023]$/.test(x[2]); });
-    var abuseText = f.abuse ? 'has been cited for abuse' : !abuseCites.length ? 'has not been cited for abuse' :
+    var abuseText = f.abuse ? 'has been cited for abuse' : !abuseCites.length ? 'has not received any abuse-related citations during the past three survey cycles, does not currently display the CMS abuse icon,' :
       'does not currently display the CMS abuse icon, although CMS cited it under abuse-related tags within the last three survey cycles (' +
       abuseCites.map(function (x) { return x[2].replace(/^F0/, 'F') + ' on ' + d(x[0]) + ' at scope and severity ' + x[3]; }).join('; ') + '),';
     var sff = f.sff === 'SFF' ? 'is designated as a SFF' : f.sff === 'SFF Candidate' ? 'is listed as an SFF Candidate' : 'is neither designated as a SFF nor listed as an SFF Candidate';
