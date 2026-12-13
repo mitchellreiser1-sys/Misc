@@ -6,7 +6,8 @@ RATINGS = [("overall", "Overall rating"), ("health", "Health inspection rating")
            ("staffing", "Staffing rating"), ("qm", "Quality measure rating")]
 
 
-def diff(prev, cur):
+def diff(prev, cur, pen_before=None, pen_now=None):
+    # pen_before / pen_now: {ccn: [[fine ids], [payment denial keys]]} for the two releases, when on hand
     """Return a list of [ccn, type, old, new] records.
 
     Types: overall/health/staffing/qm (rating changed, None means not rated),
@@ -32,9 +33,20 @@ def diff(prev, cur):
             out.append([ccn, "chow", False, True])
         if c[F["ij"]] > p[F["ij"]]:
             out.append([ccn, "ij", p[F["ij"]], c[F["ij"]]])
-        if c[F["fines"]] > p[F["fines"]]:
+        # A new penalty is one whose Fine ID (or, for a payment denial, whose dates) was not in
+        # the prior release. This catches a new fine even when an older one left the three-year
+        # window at the same time, when it carries an older date, or when it shares a date with
+        # another fine. A revised amount on an existing Fine ID is not a new fine. Without the
+        # prior release's penalty records, fall back to comparing counts.
+        if pen_before is not None and pen_now is not None:
+            was, now = pen_before.get(ccn) or [[], []], pen_now.get(ccn) or [[], []]
+            new_fine = bool(set(now[0]) - set(was[0]))
+            new_denial = bool(set(now[1]) - set(was[1]))
+        else:
+            new_fine, new_denial = c[F["fines"]] > p[F["fines"]], c[F["denials"]] > p[F["denials"]]
+        if new_fine:
             out.append([ccn, "fines", p[F["fine_total"]], c[F["fine_total"]]])
-        if c[F["denials"]] > p[F["denials"]]:
+        if new_denial:
             out.append([ccn, "denials", p[F["denials"]], c[F["denials"]]])
     for ccn in prev:
         if ccn not in cur:

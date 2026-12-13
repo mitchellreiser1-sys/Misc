@@ -20,7 +20,7 @@ from . import build as builder
 from . import changes as changes_mod
 from . import extras, history, validate
 from .metrics import num
-from .sources import API, CATALOG, DATA_JSON, DATASETS, PBJ_TITLE, VBP_TITLE
+from .sources import API, CATALOG, CHOW_TITLE, DATA_JSON, DATASETS, PBJ_TITLE, VBP_TITLE
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -94,6 +94,21 @@ def find_pbj(period_start):
     return None
 
 
+def find_chow():
+    """Latest CMS Skilled Nursing Facility Change of Ownership file (published quarterly), or None."""
+    best = None
+    for d in json.loads(_get(DATA_JSON)).get("dataset", []):
+        m = re.match(CHOW_TITLE, d.get("title", ""))
+        if not m or (best and m.group(1) <= best["version"]):
+            continue
+        for dist in d.get("distribution", []):
+            url = dist.get("downloadURL") or ""
+            if url.lower().endswith(".csv"):
+                best = {"version": m.group(1), "title": d["title"], "url": url, "file": url.rsplit("/", 1)[-1], "modified": d.get("modified")}
+                break
+    return best
+
+
 def staffing_period(interval_rows):
     for r in interval_rows:
         if r["Measure Code"] == "STAFFING_LEVELS":
@@ -117,15 +132,30 @@ def fetch_supplementary(kind, finder, raw, supp):
         print(f"Supplementary source unavailable ({kind}): {e}")
 
 
-def load(path):
+def load(path, lenient=False):
+    """Read a CSV. `lenient` is for supplementary files, which CMS does not always
+    publish as UTF-8: bytes that are not valid UTF-8 are read as Windows-1252."""
+    if lenient:
+        with open(path, "rb") as fb:
+            blob = fb.read()
+        try:
+            text_data = blob.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text_data = blob.decode("cp1252", errors="replace")
+        import io
+        return _read_rows(io.StringIO(text_data, newline=""))
     with open(path, encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f, restval="")
-        rows = []
-        for row in reader:
-            row.pop(None, None)                      # cells beyond the header
-            if any((v or "").strip() for v in row.values()):
-                rows.append(row)                     # a row of nothing but blanks is not a record
-        return reader.fieldnames or [], rows
+        return _read_rows(f)
+
+
+def _read_rows(f):
+    reader = csv.DictReader(f, restval="")
+    rows = []
+    for row in reader:
+        row.pop(None, None)                      # cells beyond the header
+        if any((v or "").strip() for v in row.values()):
+            rows.append(row)                     # a row of nothing but blanks is not a record
+    return reader.fieldnames or [], rows
 
 
 def set_output(name, value):
@@ -192,6 +222,7 @@ def main(argv=None):
         else:
             supp = {}
             fetch_supplementary("vbp", find_vbp, raw, supp)
+            fetch_supplementary("chow", find_chow, raw, supp)
             if period_start:
                 fetch_supplementary("pbj", lambda: find_pbj(period_start), raw, supp)
             with open(supp_path, "w") as f:
@@ -199,7 +230,11 @@ def main(argv=None):
 
         pbj = quarter = None
         if "pbj" in supp:
-            pbj, quarter, _ = extras.read_pbj(os.path.join(raw, supp["pbj"]["file"]))
+            try:
+                pbj, quarter, _ = extras.read_pbj(os.path.join(raw, supp["pbj"]["file"]))
+            except Exception as e:
+                print(f"Daily staffing file could not be read: {type(e).__name__}: {e}")
+                pbj = quarter = None
         r = validate.check_pbj(data["provider"], pbj, quarter, period_label)
         results.append(r)
         if r["status"] == "pass":
@@ -207,14 +242,36 @@ def main(argv=None):
 
         vbp = None
         if "vbp" in supp:
-            vh, vrows = load(os.path.join(raw, supp["vbp"]["file"]))
-            if all(c in vh for c in extras.VBP_REQUIRED):
-                vbp = extras.vbp_by_ccn(vrows)
-                supp["vbp"]["rows"] = len(vrows)
+            try:
+                vh, vrows = load(os.path.join(raw, supp["vbp"]["file"]), lenient=True)
+                if all(c in vh for c in extras.VBP_REQUIRED):
+                    vbp = extras.vbp_by_ccn(vrows)
+                    supp["vbp"]["rows"] = len(vrows)
+            except Exception as e:
+                print(f"Value-based purchasing file could not be read: {type(e).__name__}: {e}")
+                vbp = None
         r = validate.check_vbp(data["provider"], vbp, supp.get("vbp", {}).get("fy"))
         results.append(r)
         if r["status"] == "pass":
             extra["vbp"], extra["vbp_fy"] = vbp, supp["vbp"]["fy"]
+
+        # Supplementary: a problem with this file must never stop a release. If it cannot be
+        # read, the CHOW page falls back to estimated dates and says so.
+        official = None
+        if "chow" in supp:
+            try:
+                ch, crows = load(os.path.join(raw, supp["chow"]["file"]), lenient=True)
+                if all(c in ch for c in extras.CHOW_REQUIRED):
+                    official = extras.read_chow(crows)
+                    supp["chow"]["rows"] = len(crows)
+            except Exception as e:
+                print(f"Change of ownership file could not be read: {type(e).__name__}: {e}")
+                official = None
+        r = validate.check_chow(data["provider"], official, data["provider"][0]["Processing Date"])
+        results.append(r)
+        if r["status"] == "pass":
+            extra["chow_official"] = official
+            extra["chow_version"] = supp["chow"].get("version")
 
         extra["cut_points"] = extras.parse_cut_points(data["cutpoints"])
         results.append(validate.check_cut_points(data["provider"], extra["cut_points"]))
@@ -237,8 +294,20 @@ def main(argv=None):
         extra["vbp_years"] = vbp_years
         extra["history"] = hist
         prev_date = history.previous_date(hist, date)
+        # Every fine ID and payment denial on file, kept so the next release can tell which
+        # penalties are new, event by event.
+        pen_now = extras.penalty_events(data["penalties"])
+        pen_before = None
+        if prev_date and hist.get("pen_events_date") == prev_date:
+            pen_before = hist.get("pen_events")
+        elif prev_date:
+            seed_pen = extras.load_json_gz(os.path.join(HERE, "seed", "pen_events.json.gz"))
+            if seed_pen and seed_pen.get("date") == prev_date:
+                pen_before = seed_pen.get("map")
+        hist["pen_events"], hist["pen_events_date"] = pen_now, date
+        hist.pop("pen_latest", None); hist.pop("pen_latest_date", None)
         if prev_date:
-            items = changes_mod.diff(hist["snapshots"][prev_date], snap)
+            items = changes_mod.diff(hist["snapshots"][prev_date], snap, pen_before, pen_now)
             extra["changes"] = {"from": prev_date, "to": date, "summary": changes_mod.summarize(items), "items": items}
     for r in results:
         print(f"[{r['status'].upper():4}] {r['name']}: {r['detail']}")

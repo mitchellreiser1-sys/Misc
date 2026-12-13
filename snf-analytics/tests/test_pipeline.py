@@ -102,6 +102,19 @@ class Gates(unittest.TestCase):
         self.assertEqual(head, ["a", "b", "c"])
         self.assertEqual(rows, [{"a": "1", "b": "2", "c": "3"}, {"a": "4", "b": "5", "c": ""}, {"a": "6", "b": "7", "c": "8"}])
 
+    def test_lenient_loader_reads_non_utf8_files(self):
+        import tempfile, os
+        from pipeline import run
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "x.csv")
+            with open(p, "wb") as f:
+                f.write(b"a,b\r\nACME\xa0LLC,2\r\n")          # Windows-1252 bytes, not valid UTF-8
+            head, rows = run.load(p, lenient=True)
+            self.assertEqual(head, ["a", "b"])
+            self.assertEqual(rows[0]["b"], "2")
+            with self.assertRaises(UnicodeDecodeError):
+                run.load(p)                                          # the core files stay strict
+
     def test_average_gate(self):
         rows = [provider(**{"Overall Rating": "2"}), provider(**{CCN: "000002", "Overall Rating": "3"})]
         avg = [{"State or Nation": "AL", "Overall Rating": "2.5"}, {"State or Nation": "NATION", "Overall Rating": "2.5"}]

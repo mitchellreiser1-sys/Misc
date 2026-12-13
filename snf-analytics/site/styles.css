@@ -472,7 +472,8 @@ table.cmp tr.grp th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06
   .mktcard .k,.mktcard .s{font-size:7.5pt}
   .mkt{gap:8px;margin-bottom:8px}
   button.linkbtn{display:inline!important;color:inherit;font-weight:500;box-shadow:none!important;background:none!important}
-  .chsum tbody tr:nth-child(n+11){display:none}
+  .chsum tbody tr:nth-child(n+8){display:none}
+  .callout{font-size:8.5pt}
   .chfilters .chip{border:0;background:none;padding:0}
   .nm{display:inline}
   .nm+.nm::before{content:"; "}

@@ -182,6 +182,8 @@ def build(data, meta, results, site_src, out_dir, built_at, pipeline_version, ex
             "high_performing": flag(p["High Performing Icon"]),
             "insp_over_2y": flag(p["Most Recent Health Inspection More Than 2 Years Ago"]),
             "chow_12m": flag(p["Provider Changed Ownership in Last 12 Months"]),
+            "chow_deal": next((t[:4] for t in (extra.get("chow_official") or {}).get(ccn, []) if t[0] <= release_date), None)
+            if flag(p["Provider Changed Ownership in Last 12 Months"]) else None,
             "sprinklers": text(p["Automatic Sprinkler Systems in All Required Areas"]),
             "beds": beds, "residents": residents,
             "residents_fn": text(p["Average Number of Residents per Day Footnote"]),
@@ -286,7 +288,7 @@ def build(data, meta, results, site_src, out_dir, built_at, pipeline_version, ex
 
     position = {row[0]: i for i, row in enumerate(index)}
     _write(os.path.join(out_dir, "data", "owners.json"), extras.owner_index(data["ownership"], position))
-    _write(os.path.join(out_dir, "data", "chow.json"), extras.chow_list(providers, data["ownership"], release_date))
+    _write(os.path.join(out_dir, "data", "chow.json"), extras.chow_list(providers, data["ownership"], release_date, extra.get("chow_official")))
     if extra.get("changes"):
         _write(os.path.join(out_dir, "data", "changes.json"), extra["changes"])
     _write(os.path.join(out_dir, "data", "portfolios.json"),
@@ -329,6 +331,7 @@ def build(data, meta, results, site_src, out_dir, built_at, pipeline_version, ex
                      "us_percentiles": us_pct, "validation": _risk_validation(site_src)},
             "pbj": {"quarter": extra.get("pbj_quarter"), "period": extra.get("pbj_period")} if pbj else None,
             "vbp_fy": extra.get("vbp_fy"),
+            "chow_version": extra.get("chow_version"),
             "vbp_median": (lambda v: (sorted(v)[len(v) // 2] if v else None))([m["multiplier"] for m in (vbp or {}).values() if m.get("multiplier") is not None]),
             "history_releases": len(history_mod.dates(hist)) if hist else 0,
             "history_first": history_mod.dates(hist)[0] if hist and history_mod.dates(hist) else None})

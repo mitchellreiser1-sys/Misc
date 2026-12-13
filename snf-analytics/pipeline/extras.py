@@ -3,6 +3,7 @@
 Each function is small, deterministic, and unit tested. Anything derived is
 labeled as derived on screen."""
 import csv
+import re
 import json
 import os
 import datetime
@@ -242,14 +243,18 @@ def _role_rank(owner_type, role):
     return (org, kind)
 
 
-def chow_list(providers, ownership_rows, release_date):
+def chow_list(providers, ownership_rows, release_date, official=None):
     """Facilities CMS flags as having changed ownership in the last 12 months.
 
     CMS publishes the flag but not the date. The date shown is the most common
     recent association date among the facility's current owner and manager
     records, which is when the new parties took their roles. Returns
-    {"items": [[ccn, date or "", names, total names]], "names": [[name, type, facilities]]}
-    where names is [[name, type letter, role]] for the parties associated on that date."""
+    {"items": [[ccn, date or "", names, total names, source, buyer, seller, type]], "names": [[name, type, facilities]]}
+    where names is [[name, type letter, role]] for the parties associated on the estimated date.
+
+    When CMS's Change of Ownership file has a transaction for the facility, the
+    date, buyer and seller come from it (source "cms"). Otherwise the date is the
+    estimate described above (source "est"), or blank (source "")."""
     flagged = [p[CCN] for p in providers if (p.get(CHOW_FLAG) or "").strip().upper() == "Y"]
     wanted = set(flagged)
     cutoff = (datetime.date.fromisoformat(release_date) - datetime.timedelta(days=CHOW_LOOKBACK_DAYS)).isoformat()
@@ -263,8 +268,14 @@ def chow_list(providers, ownership_rows, release_date):
     items, tally = [], defaultdict(set)
     for ccn in flagged:
         rows = recent.get(ccn, [])
+        deal = None
+        for t in (official or {}).get(ccn, []):
+            if t[0] <= release_date:
+                deal = t
+                break
+        tail = ["cms", deal[1], deal[2], deal[3]] if deal else None
         if not rows:
-            items.append([ccn, "", [], 0])
+            items.append([ccn, deal[0] if deal else "", [], 0] + (tail or ["", "", "", ""]))
             continue
         counts = defaultdict(int)
         for d, _, _, _ in rows:
@@ -280,8 +291,52 @@ def chow_list(providers, ownership_rows, release_date):
         ordered = sorted(best, key=lambda n: (best[n][0], n))
         for n in ordered:
             tally[(n, best[n][1])].add(ccn)
-        items.append([ccn, date, [[n, best[n][1], best[n][2]] for n in ordered[:80]], len(ordered)])
+        items.append([ccn, deal[0] if deal else date, [[n, best[n][1], best[n][2]] for n in ordered[:80]], len(ordered)] + (tail or ["est", "", "", ""]))
     items.sort(key=lambda x: (x[1] == "", x[1]), reverse=False)
     items.sort(key=lambda x: x[1], reverse=True)
     names = sorted(([n, t, len(c)] for (n, t), c in tally.items()), key=lambda x: (-x[2], x[0]))   # every name, most changes first
     return {"items": items, "names": names}
+
+
+def load_json_gz(path):
+    import gzip
+    if not os.path.exists(path):
+        return None
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def penalty_events(penalty_rows):
+    """{ccn: [[fine ids], [payment denial keys]]}. CMS gives every fine its own Fine ID.
+    Payment denials have no ID, so each is keyed by penalty date, start date and length.
+    A fine with no ID (not seen so far) is keyed by its date and amount."""
+    out = {}
+    for r in penalty_rows:
+        slot = out.setdefault(r[CCN], [[], []])
+        if r.get("Penalty Type") == "Fine":
+            fid = (r.get("Fine ID") or "").strip()
+            slot[0].append(fid or "date:%s:%s" % ((r.get("Penalty Date") or "").strip(), (r.get("Fine Amount") or "").strip()))
+        else:
+            slot[1].append("|".join((r.get(k) or "").strip() for k in ("Penalty Date", "Payment Denial Start Date", "Payment Denial Length in Days")))
+    return out
+
+
+CHOW_REQUIRED = ["CCN - BUYER", "ORGANIZATION NAME - BUYER", "ORGANIZATION NAME - SELLER", "EFFECTIVE DATE", "CHOW TYPE TEXT"]
+
+
+def read_chow(rows):
+    """CMS Skilled Nursing Facility Change of Ownership file as
+    {ccn: [[effective date, buyer, seller, type, buyer doing-business-as, seller doing-business-as], ...]}
+    newest first. The CCN is the buyer's, which is the facility's current CCN."""
+    out = defaultdict(list)
+    for r in rows:
+        m = re.match(r"\s*(\d{1,2})/(\d{1,2})/(\d{4})\s*$", r.get("EFFECTIVE DATE") or "")
+        ccn = (r.get("CCN - BUYER") or "").strip()
+        if not m or not ccn:
+            continue
+        date = "%s-%02d-%02d" % (m.group(3), int(m.group(1)), int(m.group(2)))
+        out[ccn.zfill(6)].append([date, r["ORGANIZATION NAME - BUYER"].strip(), r["ORGANIZATION NAME - SELLER"].strip(), r["CHOW TYPE TEXT"].strip().capitalize(),
+                                  (r.get("DOING BUSINESS AS NAME - BUYER") or "").strip(), (r.get("DOING BUSINESS AS NAME - SELLER") or "").strip()])
+    for v in out.values():
+        v.sort(reverse=True)
+    return dict(out)

@@ -330,6 +330,19 @@ def check_cut_points(providers, thresholds):
                    f"until new survey activity, so some differences are expected. The published rating is always shown; the cut point band is context only.")
 
 
+def check_chow(providers, official, release_date):
+    if official is None:
+        return _result("chow", "CMS change of ownership file (supplementary)", "info", False,
+                       "The CMS Skilled Nursing Facility Change of Ownership file was not available or its layout changed. "
+                       "Change dates on the CHOW page are estimates from the ownership file for this release.")
+    flagged = [p[CCN] for p in providers if (p.get("Provider Changed Ownership in Last 12 Months") or "").strip().upper() == "Y"]
+    matched = sum(1 for c in flagged if any(t[0] <= release_date for t in official.get(c, [])))
+    latest = max((t[0] for v in official.values() for t in v if t[0] <= release_date), default="")
+    return _result("chow", "CMS change of ownership file loaded (supplementary)", "info", True,
+                   f"{sum(len(v) for v in official.values()):,} transactions on file, the latest effective {latest}. "
+                   f"{matched} of the {len(flagged)} facilities CMS flags as changed ownership have a transaction on file; the rest show an estimated date.")
+
+
 def check_vbp(providers, vbp, fy):
     if vbp is None:
         return _result("vbp", "SNF Value-Based Purchasing (supplementary)", "info", False,

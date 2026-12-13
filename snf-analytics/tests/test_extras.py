@@ -73,8 +73,32 @@ class Extras(unittest.TestCase):
         self.assertEqual(first[1], "2026-03-01")                                                   # the most common recent date
         self.assertEqual([n[0] for n in first[2]], ["NEWCO LLC", "SMITH, A"])                      # organizations with ownership first
         self.assertEqual(first[2][1][2], "5% OR GREATER INDIRECT OWNERSHIP INTEREST")              # a name's strongest role
-        self.assertEqual([i for i in out["items"] if i[0] == "000004"][0][1:], ["", [], 0])
+        self.assertEqual([i for i in out["items"] if i[0] == "000004"][0][1:4], ["", [], 0])
         self.assertEqual(out["names"], [["NEWCO LLC", "O", 2], ["SMITH, A", "I", 1]])              # every name; only flagged facilities count
+
+    def test_chow_official_dates_and_parties(self):
+        flag = extras.CHOW_FLAG
+        prov = [{CCN: "000001", flag: "Y"}, {CCN: "000003", flag: "Y"}]
+        own = [{CCN: "000001", "Owner Name": "NEWCO LLC", "Owner Type": "Organization", "Role played by Owner or Manager in Facility": "DIRECT OWNERSHIP INTEREST", "Association Date": "since 05/01/2026"}]
+        rows = [{"CCN - BUYER": "1", "ORGANIZATION NAME - BUYER": "BUYER LLC", "ORGANIZATION NAME - SELLER": "SELLER INC", "EFFECTIVE DATE": "11/1/2025", "CHOW TYPE TEXT": "CHANGE OF OWNERSHIP"},
+                {"CCN - BUYER": "000001", "ORGANIZATION NAME - BUYER": "OLD BUYER", "ORGANIZATION NAME - SELLER": "OLDER", "EFFECTIVE DATE": "03/15/2019", "CHOW TYPE TEXT": "CHANGE OF OWNERSHIP"},
+                {"CCN - BUYER": "000001", "ORGANIZATION NAME - BUYER": "FUTURE", "ORGANIZATION NAME - SELLER": "X", "EFFECTIVE DATE": "12/01/2026", "CHOW TYPE TEXT": "CHANGE OF OWNERSHIP"},
+                {"CCN - BUYER": "", "ORGANIZATION NAME - BUYER": "NO CCN", "ORGANIZATION NAME - SELLER": "X", "EFFECTIVE DATE": "01/01/2026", "CHOW TYPE TEXT": "CHANGE OF OWNERSHIP"}]
+        official = extras.read_chow(rows)
+        self.assertEqual([t[0] for t in official["000001"]], ["2026-12-01", "2025-11-01", "2019-03-15"])
+        out = extras.chow_list(prov, own, "2026-11-01", official)
+        a = [i for i in out["items"] if i[0] == "000001"][0]
+        self.assertEqual((a[1], a[4], a[5], a[6]), ("2025-11-01", "cms", "BUYER LLC", "SELLER INC"))   # CMS's date, not the 05/01/2026 estimate, and not a future one
+        b = [i for i in out["items"] if i[0] == "000003"][0]
+        self.assertEqual(b[1:5], ["", [], 0, ""])                                                 # nothing on file and no estimate
+        est = extras.chow_list(prov, own, "2026-11-01", None)                                     # the file is unavailable
+        self.assertEqual([i for i in est["items"] if i[0] == "000001"][0][1:5:3], ["2026-05-01", "est"])
+
+    def test_penalty_events(self):
+        rows = [{CCN: "1", "Penalty Type": "Fine", "Penalty Date": "2026-05-14", "Fine ID": "77", "Fine Amount": "100"},
+                {CCN: "1", "Penalty Type": "Fine", "Penalty Date": "2026-05-14", "Fine ID": "", "Fine Amount": "250"},
+                {CCN: "1", "Penalty Type": "Payment Denial", "Penalty Date": "2024-10-11", "Payment Denial Start Date": "2024-11-01", "Payment Denial Length in Days": "30"}]
+        self.assertEqual(extras.penalty_events(rows), {"1": [["77", "date:2026-05-14:250"], ["2024-10-11|2024-11-01|30"]]})
 
     def test_vbp_years(self):
         seed = {"2025": {"000001": 0.98, "000002": 0.99}, "2026": {"000001": 0.981}}
@@ -189,6 +213,19 @@ class Changes(unittest.TestCase):
             self.assertIsNone(history.load(path))
             history.save(history.empty(), path)
             self.assertEqual(history.load(path)["fields"], history.FIELDS)
+
+    def test_new_penalties_are_matched_by_fine_id(self):
+        prev, cur = {"a": row(fines=2, denials=1)}, {"a": row(fines=2, denials=1)}       # counts did not move
+        self.assertEqual(changes.diff(prev, cur), [])                                    # no penalty records on hand: count rule only
+        before = {"a": [["10", "11"], ["2024-10-11|2024-11-01|30"]]}
+        kinds = lambda now: [c[1] for c in changes.diff(prev, cur, before, now)]
+        self.assertEqual(kinds({"a": [["11", "12"], ["2024-10-11|2024-11-01|30"]]}), ["fines"])       # one aged out, a new ID came in
+        self.assertEqual(kinds(before), [])                                                           # same IDs: nothing new, even if an amount was revised
+        self.assertEqual(kinds({"a": [["11"], ["2024-10-11|2024-11-01|30"]]}), [])                    # one aged out, none added
+        self.assertEqual(kinds({"a": [["10", "11"], ["2024-03-19|2024-04-17|29"]]}), ["denials"])     # a new denial with an older date
+        self.assertEqual(kinds({"a": [["10", "11", "9"], ["2024-10-11|2024-11-01|30"]]}), ["fines"])  # a new fine with an older ID or date
+        self.assertEqual([c[1] for c in changes.diff(prev, cur, {}, before)], ["fines", "denials"])   # nothing on record for the facility before
+        self.assertEqual(changes.diff({"a": row(fines=3)}, {"a": row(fines=4)}, {"a": [["1", "2", "3"], []]}, {"a": [["1", "2", "3"], []]}), [])   # IDs govern over counts
 
     def test_no_change_is_empty_and_decreases_are_not_events(self):
         self.assertEqual(changes.diff({"a": row()}, {"a": row()}), [])
