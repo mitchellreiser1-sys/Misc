@@ -1,6 +1,6 @@
 {
  "site": "https://mitchellreiser1-sys.github.io/Misc/",
- "pipeline_version": "ba6fd5a",
+ "pipeline_version": "d3a769a",
  "checked_at": "2026-12-13",
  "cms_release": "2026-11-01",
  "engine_checks": {
@@ -26,37 +26,37 @@
    },
    "3m": {
     "from": "2026-08-01",
-    "items": 25303,
+    "items": 50270,
     "duplicates": 0,
     "gaps": 0
    },
    "6m": {
     "from": "2026-05-01",
-    "items": 41744,
+    "items": 64371,
     "duplicates": 0,
     "gaps": 0
    },
    "12m": {
     "from": "2025-11-01",
-    "items": 62016,
+    "items": 82923,
     "duplicates": 0,
     "gaps": 1
    },
    "ytd": {
     "from": "2025-12-01",
-    "items": 60290,
+    "items": 81161,
     "duplicates": 0,
     "gaps": 1
    },
    "24m": {
     "from": "2024-11-01",
-    "items": 85389,
+    "items": 103848,
     "duplicates": 0,
     "gaps": 4
    },
    "all": {
     "from": "2023-10-01",
-    "items": 100073,
+    "items": 117065,
     "duplicates": 0,
     "gaps": 5
    }
@@ -81,22 +81,32 @@
   ],
   "material6m": [
    "Facilities with changes: 92 (unique facilities \u00b7 91 with original-category changes)",
-   "Total changes: 303 (one per facility and type \u00b7 259 original + 44 additional)"
+   "Total changes: 305 (one per facility and type \u00b7 259 original + 46 additional)"
   ],
   "adverse6m": [
-   "Facilities with changes: 72 (unique facilities \u00b7 70 with original-category changes)",
-   "Total changes: 168 (one per facility and type \u00b7 157 original + 11 additional)"
+   "Facilities with changes: 90 (unique facilities \u00b7 73 with original-category changes)",
+   "Total changes: 243 (one per facility and type \u00b7 166 original + 77 additional)"
   ]
  },
  "page_script_errors": [],
+ "named_cases": {
+  "106151 all history": "Added to CMS list kept; compared 01/01/2024 to 11/01/2026 (partial coverage stated); 7,345 fine, staffing 7.62 to 5.03 hours (from the first quarter CMS reported) shown",
+  "106151 Oct 2025 to Mar 2026": "7,345 fine shown with no Fine ID (none published by the end release)",
+  "495102 Mar 2026 to Nov 2026, Adverse changes only": "overall rating 1 to 2 stars kept, with history 1>2>1>2 and a downgrade-during-the-period label; facility Mixed"
+ },
+ "layout": {
+  "views_checked": 45,
+  "views_with_problems": 0,
+  "script_errors": []
+ },
  "exports": {
   "excel_sheets": [
    "Executive Summary (29 rows)",
-   "Facility Summary (97)",
-   "Detailed Changes (314)",
-   "Methodology (18)"
+   "Facility Summary (104)",
+   "Detailed Changes (470)",
+   "Methodology (20)"
   ],
-  "pdf_pages_portfolios_last_6_months": 34,
+  "pdf_pages_portfolios_last_6_months": 58,
   "phone_horizontal_overflow_px": 0
  },
  "unchanged_features": {
@@ -104,6 +114,7 @@
   "hud_screening_defaults_facilities": 10913,
   "sff_only": 88,
   "ownership_supported_pages_correct": "48 of 48",
+  "ownership_transactions": 5340,
   "ownership_register": {
    "exact": 5285,
    "supported": 48,
