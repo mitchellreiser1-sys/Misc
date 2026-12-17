@@ -46,9 +46,7 @@ a:hover{text-decoration:underline}
   background:linear-gradient(100deg,#071427 0%,#0e2643 62%,#143355 100%);border-bottom:3px solid var(--sky);color:#e8eef6}
 .brand{display:flex;align-items:center;gap:14px;white-space:nowrap;color:#fff}
 .brand:hover{text-decoration:none}
-.wordmark{display:inline-flex;flex-direction:column;align-items:center;line-height:1}
-.wm-bravo{font-family:Georgia,"Times New Roman",serif;font-size:21px;font-weight:400;letter-spacing:.055em;color:#fff}
-.wm-capital{font-size:7.5px;font-weight:700;letter-spacing:.34em;text-indent:.34em;color:#c8d7e8;margin-top:5px;text-transform:uppercase}
+.brand-logo{display:block;height:32px;width:auto;flex:none}
 .brand-sub{border-left:1px solid rgba(255,255,255,.22);padding-left:14px;font-size:13.5px;font-weight:650;color:#eaf1f8;letter-spacing:.02em}
 .top nav{display:flex;gap:2px;align-self:stretch;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .top nav::-webkit-scrollbar{display:none}
