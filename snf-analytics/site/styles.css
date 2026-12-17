@@ -571,3 +571,13 @@ details.mcfac .mcname a{font-weight:650}
 dl.mcmethod dt{font-weight:600;margin-top:8px}
 dl.mcmethod dd{margin:2px 0 0}
 @media print{details.mcfac>summary{display:block!important;list-style:none;margin-bottom:4px}details.mcfac>summary::-webkit-details-marker{display:none}details.mcfac{break-inside:avoid;page-break-inside:avoid}.mctiles button.mccard *{white-space:normal!important}.mctiles button.mccard{display:block!important;white-space:normal;box-shadow:none;border:1px solid #c9d2de}.mctiles{break-inside:avoid;page-break-inside:avoid}}
+
+/* Portfolio rating history */
+.rhist th,.rhist td{white-space:nowrap}
+.rhist th.n,.rhist td.n{padding-left:6px;padding-right:6px;text-align:center;min-width:34px}
+.rhist td:first-child,.rhist th:first-child{position:sticky;left:0;background:var(--card);min-width:220px;max-width:280px;white-space:normal;z-index:1}
+.rhist th:first-child{z-index:3}
+.rhist td.up{background:var(--goodbg);color:var(--good);font-weight:650}
+.rhist td.dn{background:var(--badbg);color:var(--bad);font-weight:650}
+.rhist tr.rhavg td{font-weight:650;border-top:1px solid var(--line)}
+@media print{.rhist td:first-child,.rhist th:first-child{position:static!important}}

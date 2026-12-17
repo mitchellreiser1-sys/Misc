@@ -422,7 +422,38 @@
     return out;
   }
 
-  var api = { compare: compare, isAdverse: isAdverse, isFavorable: isFavorable, fineIdAt: fineIdAt, meets: meets, presetStart: presetStart, facilityDirection: facilityDirection, applyFilter: applyFilter, chainAt: chainAt, chainChanges: chainChanges,
+  /* Published star ratings of a set of facilities at every release on hand.
+     A value is null when CMS did not publish the rating or the facility was not in that release.
+     The average is the simple average of the facilities rated in that release; the membership is
+     the list passed in, applied to every release. */
+  function ratingHistory(tl, ccns) {
+    var c = Ctx(tl), n = tl.releases.length, fac = {}, avg = {};
+    RATING.forEach(function (k) { avg[k] = []; for (var i = 0; i < n; i++) avg[k].push({ sum: 0, n: 0 }); });
+    ccns.forEach(function (ccn) {
+      var s = tl.s[ccn];
+      if (!s || fac[ccn]) return;
+      var o = { listed: [] };
+      for (var i = 0; i < n; i++) o.listed.push(present(s, i));
+      RATING.forEach(function (k) {
+        o[k] = o.listed.map(function (on, i) {
+          var v = on ? runAt(s[c.f[k]], i) : null;
+          if (v == null) return null;
+          avg[k][i].sum += v; avg[k][i].n++;
+          return v;
+        });
+      });
+      fac[ccn] = o;
+    });
+    var out = { dates: tl.releases.map(function (r) { return r[0]; }), facilities: fac, average: {}, rated: {}, listed: [] };
+    for (var i = 0; i < n; i++) out.listed.push(Object.keys(fac).filter(function (k) { return fac[k].listed[i]; }).length);
+    RATING.forEach(function (k) {
+      out.average[k] = avg[k].map(function (x) { return x.n ? Math.round(x.sum / x.n * 100) / 100 : null; });
+      out.rated[k] = avg[k].map(function (x) { return x.n; });
+    });
+    return out;
+  }
+
+  var api = { ratingHistory: ratingHistory, RATING: RATING, compare: compare, isAdverse: isAdverse, isFavorable: isFavorable, fineIdAt: fineIdAt, meets: meets, presetStart: presetStart, facilityDirection: facilityDirection, applyFilter: applyFilter, chainAt: chainAt, chainChanges: chainChanges,
     gaps: gaps, DEFAULTS: DEFAULTS, ORIGINAL: ORIGINAL, ADDITIONAL: ADDITIONAL, runAt: runAt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Monthly = api;

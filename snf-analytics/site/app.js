@@ -989,7 +989,9 @@
       '<details style="margin-top:10px"><summary class="small">View rating distribution as a table</summary><div class="card" style="margin-top:10px"><div class="scroll"><table style="max-width:680px"><thead><tr><th>Rating</th><th class="n">Overall</th><th class="n">Health inspection</th><th class="n">Staffing</th><th class="n">Quality measures</th></tr></thead><tbody>' +
       [5, 4, 3, 2, 1, 'unrated'].map(function (k) {
         return '<tr><td>' + (k === 'unrated' ? '<span class="na">Not rated</span>' : stars(k)) + '</td>' + ['overall', 'health', 'staffing', 'qm'].map(function (c) { return '<td class="n">' + D[c][k] + '</td>'; }).join('') + '</tr>';
-      }).join('') + '</tbody></table></div></div></details>';
+      }).join('') + '</tbody></table></div></div></details>' +
+      (rows.length && rows.length <= 500 ? '<details id="phist" style="margin-top:10px"><summary class="small">View rating history by facility (every CMS release on hand)</summary><div id="phistbody" style="margin-top:10px"></div></details>' :
+        rows.length ? '<p class="muted small" style="margin-top:10px">Rating history by facility is in the Excel download, Rating history tab.</p>' : '');
 
     /* Risk indicators */
     function risk(label, value, sub, share, cls) {
@@ -1209,7 +1211,7 @@
       });
 
       document.getElementById('pxlsx').addEventListener('click', function () {
-        var sheets = portfolioSheets(o.title, rows, s, missing);
+        var sheets = portfolioSheets(o.title, rows, s, missing), btn = this, label = btn.textContent;
         if (o.owner) {
           var out = [];
           rows.forEach(function (r) { (o.owner.roles[r[0]] || []).forEach(function (x) { out.push([r[0], r[IX.name], r[IX.city], r[IX.state], x[0], x[1], o.owner.since[r[0]] || '']); }); });
@@ -1217,7 +1219,36 @@
             columns: [{ header: 'CCN', width: 9 }, { header: 'Facility', width: 44 }, { header: 'City', width: 18 }, { header: 'State', width: 7 }, { header: 'Role at this facility', width: 46 }, { header: 'Ownership', width: 12 }, { header: 'Associated since (earliest role)', width: 22 }],
             rows: out });
         }
-        exportXlsx(fileSafe(o.title) + (o.owner ? '_owner_' : '_portfolio_') + S.manifest.processing_date + '.xlsx', sheets, this);
+        // The rating history tab needs the release history, which is loaded only when asked for
+        btn.disabled = true; btn.textContent = 'Preparing…';
+        getTimeline().then(function (got) { if (rows.length) sheets.splice(2, 0, ratingHistorySheet(o.title, rows, got[0])); }).catch(function () { /* export without the tab */ })
+          .then(function () { btn.disabled = false; btn.textContent = label; return exportXlsx(fileSafe(o.title) + (o.owner ? '_owner_' : '_portfolio_') + S.manifest.processing_date + '.xlsx', sheets, btn); });
+      });
+      var ph = document.getElementById('phist');
+      if (ph) ph.addEventListener('toggle', function () {
+        var box = document.getElementById('phistbody');
+        if (!ph.open || box.dataset.done) return;
+        box.dataset.done = '1';
+        box.innerHTML = '<p class="muted small">Loading release history…</p>';
+        getTimeline().then(function (got) {
+          var H = Monthly.ratingHistory(got[0], rows.map(function (r) { return r[0]; })), n = H.dates.length, key = 'overall';
+          function cell(v, prev) { return '<td class="n' + (v != null && prev != null && v !== prev ? (v > prev ? ' up' : ' dn') : '') + '">' + (v == null ? '' : v) + '</td>'; }
+          function draw() {
+            var by = rows.slice().sort(function (a, b) { return String(a[IX.name]).localeCompare(String(b[IX.name])); });
+            box.innerHTML = '<div class="mcseg" role="group" aria-label="Rating shown">' + Monthly.RATING.map(function (k) { return '<button data-rh="' + k + '"' + (k === key ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + RH_LABEL[k] + '</button>'; }).join('') + '</div>' +
+              '<div class="card" style="margin-top:10px"><div class="scroll tall"><table class="rhist"><thead><tr><th>Facility</th>' + H.dates.map(function (d) { return '<th class="n" title="CMS processing date ' + fdate(d).replace(/<[^>]+>/g, '') + '">' + monthLabel(d).replace(' 20', ' ’') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+              by.map(function (r) {
+                var f = H.facilities[r[0]], v = f ? f[key] : [];
+                return '<tr><td><a href="#/f/' + esc(r[0]) + '">' + esc(r[IX.name]) + '</a><div class="muted small">' + esc(r[0]) + ' · ' + esc(r[IX.city]) + ', ' + esc(r[IX.state]) + '</div></td>' + H.dates.map(function (d, i) { return cell(v[i], i ? v[i - 1] : null); }).join('') + '</tr>';
+              }).join('') +
+              '<tr class="rhavg"><td>Portfolio average<div class="muted small">simple average of rated facilities</div></td>' + H.average[key].map(function (v) { return '<td class="n">' + (v == null ? '' : fmt(v, 2)) + '</td>'; }).join('') + '</tr>' +
+              '<tr class="rhavg"><td>Facilities rated</td>' + H.rated[key].map(function (v) { return '<td class="n">' + v + '</td>'; }).join('') + '</tr>' +
+              '</tbody></table></div></div>' +
+              '<p class="src">' + RH_LABEL[key] + ' star rating as CMS published it in each release, ' + monthLabel(H.dates[0]) + ' to ' + monthLabel(H.dates[n - 1]) + ' (' + n + ' releases; a month with no column had no CMS release on hand). Blank: not rated, not published by CMS, or the facility was not in that release. Green marks an upgrade from the prior release and red a downgrade. The average uses the facilities in this list today for every release. The same history is in the Excel download, Rating history tab.</p>';
+            Array.prototype.forEach.call(box.querySelectorAll('[data-rh]'), function (b) { b.addEventListener('click', function () { key = b.dataset.rh; draw(); }); });
+          }
+          draw();
+        }).catch(function () { box.dataset.done = ''; box.innerHTML = '<p class="muted small">The release history could not be loaded. Close and reopen this section to try again.</p>'; });
       });
       if (o.owner) { ownerTrack(rows, o.owner.since); labelCells(app); }
       setPrintFooter('Bravo Capital · SNF Analytics · ' + o.title + ' · ' + s.facilities + ' facilities · CMS data as of ' + fdate(S.manifest.processing_date));
@@ -1259,7 +1290,7 @@
       wb.created = new Date();
       var INK = 'FF141A26', MUTED = 'FF5B6578', HEAD = 'FFE8F1FC', LINE = 'FFD0D5DD';
       sheets.forEach(function (sh) {
-        var ws = wb.addWorksheet(sh.name.slice(0, 31), { views: [{ state: 'frozen', ySplit: 5, showGridLines: false }] });
+        var ws = wb.addWorksheet(sh.name.slice(0, 31), { views: [{ state: 'frozen', ySplit: 5, xSplit: sh.freezeCols || 0, showGridLines: false }] });
         ws.getRow(1).height = 36;
         if (logo != null) ws.addImage(logo, { tl: { col: 0, row: 0.12 }, ext: { width: 99, height: 30 }, editAs: 'oneCell' });
         else { ws.getCell('A1').value = 'Bravo Capital'; ws.getCell('A1').font = { name: 'Calibri', size: 12, bold: true, color: { argb: INK } }; }
@@ -1279,12 +1310,12 @@
         });
         hr.height = 30;
         sh.rows.forEach(function (r, ri) {
-          var row = ws.getRow(6 + ri);
+          var row = ws.getRow(6 + ri), rs = sh.rowStyle ? sh.rowStyle(r) || {} : {};
           r.forEach(function (v, i) {
             var c = sh.columns[i] || {}, cell = row.getCell(i + 1);
             cell.value = v == null ? null : v;
-            cell.font = { name: 'Calibri', size: 10, color: { argb: INK }, bold: !!(sh.boldFirst && i === 0) };
-            if (c.fmt && typeof v === 'number') cell.numFmt = c.fmt;
+            cell.font = { name: 'Calibri', size: 10, color: { argb: INK }, bold: !!(sh.boldFirst && i === 0) || !!rs.bold };
+            if (c.fmt && typeof v === 'number') cell.numFmt = rs.fmt || c.fmt;
             cell.alignment = { vertical: 'top', wrapText: !!c.wrap, horizontal: c.fmt && typeof v === 'number' ? 'right' : 'left' };
             cell.border = { bottom: { style: 'hair', color: { argb: LINE } } };
           });
@@ -1357,6 +1388,21 @@
       columns: [{ header: 'Name', width: 40 }, { header: 'Role', width: 46 }, { header: 'Type', width: 14 }, { header: 'Ownership', width: 16 }, { header: 'Associated since', width: 14 }],
       rows: f.owners.map(function (o) { return [o[2], o[0], o[1], o[3], (o[4] || '').replace(/^since\s+/i, '')]; }) });
     return sheets;
+  }
+
+  var RH_LABEL = { overall: 'Overall', health: 'Health inspection', staffing: 'Staffing', qm: 'Quality measures' };
+  function ratingHistorySheet(title, rows, tl) {
+    var H = Monthly.ratingHistory(tl, rows.map(function (r) { return r[0]; })), out = [];
+    Monthly.RATING.forEach(function (k) {
+      rows.forEach(function (r) { var f = H.facilities[r[0]]; out.push([r[0], r[IX.name], r[IX.city], r[IX.state], RH_LABEL[k]].concat(f ? f[k] : H.dates.map(function () { return null; }))); });
+      out.push(['', 'Portfolio average', '', '', RH_LABEL[k]].concat(H.average[k]));
+      out.push(['', 'Facilities rated', '', '', RH_LABEL[k]].concat(H.rated[k]));
+    });
+    return { name: 'Rating history', title: title + ': published star ratings by facility and CMS release, ' + monthLabel(H.dates[0]) + ' to ' + monthLabel(H.dates[H.dates.length - 1]),
+      note: 'One row per facility and rating; filter the Rating column to view one rating. Columns are CMS releases by processing month; a month with no column had no CMS release on hand. Blank: not rated, not published by CMS, or the facility was not in that release. Portfolio average is the simple average of the facilities rated in that release, using the facilities in this list today for every release.',
+      freezeCols: 5, rowStyle: function (r) { return r[1] === 'Portfolio average' && r[0] === '' ? { bold: true, fmt: '0.00' } : r[1] === 'Facilities rated' && r[0] === '' ? { bold: true } : null; },
+      columns: [{ header: 'CCN', width: 9 }, { header: 'Facility', width: 40 }, { header: 'City', width: 16 }, { header: 'State', width: 7 }, { header: 'Rating', width: 16 }]
+        .concat(H.dates.map(function (d) { return { header: monthLabel(d), width: 6.5, fmt: '0' }; })), rows: out };
   }
 
   function portfolioSheets(title, rows, s, missing) {

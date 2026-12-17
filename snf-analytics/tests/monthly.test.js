@@ -444,3 +444,30 @@ test('live 245596: fines first published in May 2026 and revised later keep thei
   assert.strictEqual(byId('138414').newInPeriod.proc, '2026-05-01');
   assert.deepStrictEqual(nf.events.filter(e => e.fineId === '138414').map(e => [e.firstAmount, e.amount]), [[216000, 107550]]);
 });
+
+/* ---- Portfolio rating history ---- */
+test('rating history: one value per facility and release; suppressed and unlisted are blank, never zero', () => {
+  const tl = timeline({ s: {
+    A: fac({ overall: [[0, 3], [2, 1], [4, 2]], health: [[0, 2]], staffing: [[0, 4], [3, null]], qm: [[0, 5]] }),
+    B: fac({ from: 2, overall: [[2, 5]], health: [[2, 4]], staffing: [[2, 4]], qm: [[2, 4]], presence: [[2, 1]] }),
+    C: fac({ overall: [[0, 4]], presence: [[0, 1], [3, 0]] }) } });
+  const h = M.ratingHistory(tl, ['A', 'B', 'C', 'ZZZ', 'A']);
+  assert.deepStrictEqual(h.dates, ['2026-01-01', '2026-02-01', '2026-03-01', '2026-05-01', '2026-06-01']);
+  assert.deepStrictEqual(Object.keys(h.facilities), ['A', 'B', 'C'], 'unknown CCNs are left out and a repeat is counted once');
+  assert.deepStrictEqual(h.facilities.A.overall, [3, 3, 1, 1, 2]);
+  assert.deepStrictEqual(h.facilities.A.staffing, [4, 4, 4, null, null], 'suppressed is blank');
+  assert.deepStrictEqual(h.facilities.B.overall, [null, null, 5, 5, 5], 'blank before CMS first listed it');
+  assert.deepStrictEqual(h.facilities.C.overall, [4, 4, 4, null, null], 'blank after it left the CMS list');
+  assert.deepStrictEqual(h.average.overall, [3.5, 3.5, 3.33, 3, 3.5]);
+  assert.deepStrictEqual(h.rated.overall, [2, 2, 3, 2, 2]);
+  assert.deepStrictEqual(h.rated.staffing, [2, 2, 3, 1, 1]);
+  assert.deepStrictEqual(h.listed, [2, 2, 3, 2, 2]);
+});
+
+test('rating history: live 495102 matches the facility page history for every release', () => {
+  const tl = LIVE.timeline, h = M.ratingHistory(tl, ['495102']);
+  assert.strictEqual(h.dates.length, 33);
+  assert.deepStrictEqual(h.facilities['495102'].overall, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 1, 1, 2]);
+  assert.deepStrictEqual(h.average.overall, h.facilities['495102'].overall);
+  assert.deepStrictEqual(M.ratingHistory(tl, []).average.overall.every(v => v === null), true);
+});
