@@ -343,14 +343,6 @@ def check_chow(providers, official, release_date):
                    f"{matched} of the {len(flagged)} facilities CMS flags as changed ownership have a transaction on file; the rest show an estimated date.")
 
 
-def check_vbp(providers, vbp, fy):
-    if vbp is None:
-        return _result("vbp", "SNF Value-Based Purchasing (supplementary)", "info", False,
-                       "The VBP facility file was not available or its layout changed. The VBP section is left out of this release.")
-    known = {r[CCN] for r in providers}
-    matched = sum(1 for c in vbp if c in known)
-    return _result("vbp", "SNF Value-Based Purchasing file loaded (supplementary)", "info", True,
-                   f"FY {fy}: {len(vbp):,} facilities in the VBP file, {matched:,} of them in the current facility list.")
 
 
 def run_all(headers, meta, data, previous_manifest=None):

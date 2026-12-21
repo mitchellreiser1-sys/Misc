@@ -156,10 +156,6 @@ for fn in sorted(os.listdir(ARCH)):
     for m in meta.values(): m.update(modified=date, released=fn[:10], next_update=None, url="")
     json.dump(meta, open(os.path.join(work, "meta.json"), "w"))
     supp = {}
-    v = [x for x in names if "SNF_VBP_Facility" in x]
-    if v:
-        with z.open(v[0]) as src, open(os.path.join(raw, os.path.basename(v[0])), "wb") as dst: shutil.copyfileobj(src, dst)
-        supp["vbp"] = {"fy": int(re.search(r"FY_(\d{4})", v[0]).group(1)), "title": "", "url": "", "file": os.path.basename(v[0]), "modified": date, "released": fn[:10]}
     if os.environ.get("CHOW_FILE") and os.environ.get("CHOW_SKIP") != fn[:10]:
         shutil.copy(os.environ["CHOW_FILE"], os.path.join(raw, "SNF_CHOW_test.csv"))
         supp["chow"] = {"version": "2026-09-01", "title": "", "url": "", "file": "SNF_CHOW_test.csv", "modified": date}

@@ -189,48 +189,6 @@ def load_shared_portfolios(path):
     return out
 
 
-VBP_REQUIRED = [CCN, "SNF VBP Program Ranking", "Performance Score", "Incentive Payment Multiplier"]
-
-
-def vbp_by_ccn(rows):
-    out = {}
-    for r in rows:
-        out[r[CCN]] = {"ranking": num(r["SNF VBP Program Ranking"]), "score": num(r["Performance Score"]),
-                       "multiplier": num(r["Incentive Payment Multiplier"])}
-    return out
-
-
-MAX_VBP_YEARS = 8
-
-
-def load_vbp_seed(path):
-    """{fiscal year: {ccn: multiplier}} built once from CMS's archived VBP files."""
-    import gzip
-    if not os.path.exists(path):
-        return {}
-    with gzip.open(path, "rt", encoding="utf-8") as f:
-        return json.load(f)
-
-
-def merge_vbp_years(seed, saved, current, current_fy):
-    """Combine the seed, the saved state, and this release's multipliers into
-    {fiscal year (text): {ccn: multiplier}}. Saved state wins over the seed and
-    the current file wins over both for its own year. Keeps the newest years."""
-    out = {str(k): dict(v) for k, v in (seed or {}).items()}
-    for k, v in (saved or {}).items():
-        out[str(k)] = dict(v)
-    if current and current_fy:
-        out[str(current_fy)] = {c: v["multiplier"] for c, v in current.items() if v.get("multiplier") is not None}
-    for old in sorted(out, key=int)[:-MAX_VBP_YEARS]:
-        del out[old]
-    return out
-
-
-def vbp_series(vbp_years, ccn):
-    """[[fiscal year, multiplier], ...] oldest first, for the years a facility was in the program."""
-    return [[int(fy), vbp_years[fy][ccn]] for fy in sorted(vbp_years, key=int) if ccn in vbp_years[fy]]
-
-
 CHOW_FLAG = "Provider Changed Ownership in Last 12 Months"
 CHOW_LOOKBACK_DAYS = 550   # the flag covers 12 months and can lag a quarter; allow for both
 

@@ -155,8 +155,6 @@ DATASETS = {
 # dataset for each period. If one is missing or its layout changes, the
 # section that depends on it is left out and the Data status page says so;
 # the core refresh is not blocked.
-CATALOG = "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items"
-VBP_TITLE = r"^FY (\d{4}) SNF VBP Facility-Level Dataset$"
 DATA_JSON = "https://data.cms.gov/data.json"
 PBJ_TITLE = "Payroll Based Journal Daily Nurse Staffing"
 CHOW_TITLE = r"^Skilled Nursing Facility Change of Ownership : (\d{4}-\d{2}-\d{2})$"

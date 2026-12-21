@@ -20,7 +20,7 @@ from . import build as builder
 from . import changes as changes_mod
 from . import extras, history, ledger as ledger_mod, validate
 from .metrics import num
-from .sources import API, CATALOG, CHOW_TITLE, ENROLL_TITLE, DATA_JSON, DATASETS, PBJ_TITLE, VBP_TITLE
+from .sources import API, CHOW_TITLE, ENROLL_TITLE, DATA_JSON, DATASETS, PBJ_TITLE
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -62,18 +62,6 @@ def unchanged(meta, previous):
         return False
     old = previous.get("datasets", {})
     return all(k in old and old[k]["modified"] == m["modified"] and old[k]["url"] == m["url"] for k, m in meta.items())
-
-
-def find_vbp():
-    """Latest fiscal year SNF VBP facility-level dataset, or None."""
-    best = None
-    for d in json.loads(_get(CATALOG)):
-        m = re.match(VBP_TITLE, d.get("title", ""))
-        if m and (best is None or int(m.group(1)) > best["fy"]):
-            url = d["distribution"][0]["downloadURL"]
-            best = {"fy": int(m.group(1)), "title": d["title"], "url": url, "file": url.rsplit("/", 1)[-1],
-                    "modified": d.get("modified"), "released": d.get("released")}
-    return best
 
 
 def find_pbj(period_start):
@@ -227,7 +215,6 @@ def main(argv=None):
             supp = json.load(open(supp_path)) if os.path.exists(supp_path) else {}
         else:
             supp = {}
-            fetch_supplementary("vbp", find_vbp, raw, supp)
             fetch_supplementary("chow", find_chow, raw, supp)
             fetch_supplementary("enroll", find_enroll, raw, supp)
             if period_start:
@@ -246,21 +233,6 @@ def main(argv=None):
         results.append(r)
         if r["status"] == "pass":
             extra["pbj"], extra["pbj_quarter"], extra["pbj_period"] = pbj, quarter, period_label
-
-        vbp = None
-        if "vbp" in supp:
-            try:
-                vh, vrows = load(os.path.join(raw, supp["vbp"]["file"]), lenient=True)
-                if all(c in vh for c in extras.VBP_REQUIRED):
-                    vbp = extras.vbp_by_ccn(vrows)
-                    supp["vbp"]["rows"] = len(vrows)
-            except Exception as e:
-                print(f"Value-based purchasing file could not be read: {type(e).__name__}: {e}")
-                vbp = None
-        r = validate.check_vbp(data["provider"], vbp, supp.get("vbp", {}).get("fy"))
-        results.append(r)
-        if r["status"] == "pass":
-            extra["vbp"], extra["vbp_fy"] = vbp, supp["vbp"]["fy"]
 
         # Supplementary: a problem with this file must never stop a release. If it cannot be
         # read, the CHOW page falls back to estimated dates and says so.
@@ -333,13 +305,7 @@ def main(argv=None):
                       f"{counts['unmatched']} unmatched. Enrollments file: {enroll_version or 'not available'}{' (saved copy)' if cached else ''}.")
             except Exception as e:
                 print(f"Change of ownership linking skipped: {type(e).__name__}: {e}")
-        # Incentive payment multipliers by fiscal year, kept so a facility's
-        # multiplier can be compared with the year before. Prior years come from
-        # the saved state, backed by the seed built from CMS's archives.
-        vbp_years = extras.merge_vbp_years(extras.load_vbp_seed(os.path.join(HERE, "seed", "vbp_history.json.gz")), hist.get("vbp"),
-                                           extra.get("vbp"), extra.get("vbp_fy"))
-        hist["vbp"] = vbp_years
-        extra["vbp_years"] = vbp_years
+        hist.pop("vbp", None)   # value-based purchasing was removed; drop its saved years
         extra["history"] = hist
         prev_date = history.previous_date(hist, date)
         # Every penalty and serious citation on file, kept so the next release can be compared
