@@ -510,6 +510,19 @@ tr.excluded td:first-child,tr.excluded td:nth-child(2){opacity:1}
   .subh{font-size:10pt;margin:10px 0 6px}
   button.mktcard{display:flex!important;border:1px solid #cfd4dc;box-shadow:none;background:#fff;padding:7px 10px}
   .mktcard .v{font-size:14pt}
+  /* Charts on paper: plain vector drawing only. The pointer targets are invisible overlays that some
+     printer drivers (PostScript, Adobe PDF) draw as a band over the plot, so they are left out, and
+     the chart is given a fixed size instead of a clamped one. */
+  .hc-hit{display:none!important}
+  .hcard svg{height:.78in!important;max-height:none!important;overflow:visible}
+  .hcard.dual svg{height:1.9in!important}
+  .hc-dot{stroke:#fff}
+  .drillcard{position:static!important}
+  .drillcard .hcard,.rgrid>.hcard{height:100%!important;box-sizing:border-box;margin:0!important;display:flex;flex-direction:column;justify-content:space-between}
+  #pdetail .hc-head,#pocc .hc-head{min-height:2.5em;align-items:flex-start;gap:6px;line-height:1.25}
+  #pdetail .hc-head b,#pocc .hc-head b{line-height:1;white-space:nowrap}
+  #pdetail>details:not([open]){display:none}
+  #pocc .rgrid.three{margin-top:0!important}
   .mktcard .k,.mktcard .s{font-size:7.5pt}
   .mkt{gap:8px;margin-bottom:8px}
   button.linkbtn{display:inline!important;color:inherit;font-weight:500;box-shadow:none!important;background:none!important}
